@@ -10,8 +10,10 @@ overrides:
   '@voidzero-dev/vite-plus-core>vue-tsc': '-'
   '@voidzero-dev/vite-plus-core>@vue/language-core': '-'
 
-# Exact versions: Vite+ minors break. `group:vitePlus` in renovate.json bumps both together.
+# Exact versions: Vite+ minors break. `group:vitePlus` in renovate.json bumps them together.
 catalog:
+  # The version of the Vitest inside Vite+
+  '@vitest/coverage-v8': 5.1.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vite-plus: 1.12.0
 
