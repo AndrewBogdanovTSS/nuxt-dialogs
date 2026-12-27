@@ -1,0 +1,64 @@
+{
+  "name": "nuxt-dialogs",
+  "version": "0.0.0",
+  "type": "module",
+  "description": "Headless, typed, promise-based dialog stack for Nuxt.",
+  "keywords": [
+    "nuxt",
+    "nuxt-module",
+    "vue",
+    "dialog",
+    "modal",
+    "headless"
+  ],
+  "license": "MIT",
+  "author": "Andrii Bohdanov",
+  "homepage": "https://github.com/AndrewBogdanovTSS/nuxt-dialogs#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AndrewBogdanovTSS/nuxt-dialogs.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AndrewBogdanovTSS/nuxt-dialogs/issues"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "sideEffects": false,
+  "main": "./dist/module.mjs",
+  "types": "./dist/module.d.mts",
+  "exports": {
+    ".": {
+      "types": "./dist/module.d.mts",
+      "import": "./dist/module.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vp pack",
+    "lint": "vp lint --deny-warnings",
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vp test",
+    "check:commits": "node scripts/check-commits.ts",
+    "prepare": "vp config"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "@nuxt/kit": "^4.0.0"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/core": "^0.18.5",
+    "@nuxt/schema": "^4.7.1",
+    "@types/node": "^26.6.12",
+    "publint": "^0.3.25",
+    "typescript": "^7.1.2",
+    "vite-plus": "catalog:"
+  }
+}
