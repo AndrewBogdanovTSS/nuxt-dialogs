@@ -3,6 +3,7 @@ dist/
 coverage/
 .nuxt/
 .output/
+test/examples/generated/
 *.tgz
 
 # One working copy only, never history: evidence.local.md, private notes

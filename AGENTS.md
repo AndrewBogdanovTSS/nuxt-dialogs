@@ -55,6 +55,7 @@ The least code still has its tests, its types, its page in the playground and it
 | A test in a real Nuxt app                                 | `test/nuxt/*.nuxt.ts`, with the app in `test/fixtures/`   |
 | A test in an app without Nuxt                             | `test/vue/*.vue-app.ts`, with `test/fixtures/vue/`        |
 | A test of the types that an app gets                      | `test/types/`                                             |
+| What an example of the documentation leaves out           | `test/examples/around/`                                   |
 | A presentation to copy                                    | `playground/base/app/components/`, with its page          |
 | A choice that is hard to undo                             | `docs/decisions/`                                         |
 

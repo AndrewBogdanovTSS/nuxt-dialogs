@@ -205,9 +205,15 @@ adaptive, modal, alert, panel, side panel, banner, popover dialog, mega menu and
 With an `anchor`, a surface stands at an element, such as a cart below its button. It closes when that element goes, and one
 whose anchor is inside a modal renders in that modal.
 
-```ts
+```vue
+<script setup lang="ts">
 const button = useTemplateRef('button')
 const cart = defineSurface(MiniCart, { presentation: 'popover', anchor: button })
+</script>
+
+<template>
+  <button ref="button" @click="cart.open({ items: [] })">Cart</button>
+</template>
 ```
 
 The package finds the element, and the presentation finds the place, with CSS or with a library.
