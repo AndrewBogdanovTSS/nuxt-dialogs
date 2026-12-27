@@ -42,7 +42,7 @@ quickShop.open({ productId }, { anchor: event.currentTarget })
 - The package passes the anchor to the presentation and never computes a position. The presentation
   does that with CSS anchor positioning or a library, or ignores the anchor.
 - When the anchor leaves the page, or the dialog that holds it closes, the anchored dialog is
-  dismissed with the reason `unmounted`.
+  dismissed with the reason `unmounted`. It also renders inside that dialog (DEC-0007).
 - The mode `replace` skips the dialog that holds the anchor. A menu inside a modal does not close the
   modal.
 

@@ -1,0 +1,78 @@
+---
+id: DEC-0007
+status: accepted
+date: 2026-12-27
+supersedes: null
+invariants:
+  - The package renders no element of its own, sets no role and never moves focus; enforced by `pnpm evidence`.
+  - A dialog whose anchor is inside another dialog renders inside that dialog and leaves it active; enforced by `pnpm evidence`.
+  - Every presentation type of this record has a section in the documentation and a page in the playground; enforced by `pnpm evidence`.
+review_by: 2027-12-27
+enforce_owner: Andrii Bohdanov
+---
+
+# DEC-0007: the presentation owns the element, the role and the focus
+
+## Context
+
+The package opens a modal, a tooltip and a mega menu in the same way, but they are not the same thing
+on the page. The native `<dialog>` has the role `dialog`, and only `alertdialog` may replace it, so it
+is wrong for a tooltip, a menu or a banner. They also treat focus in different ways.
+
+A presentation cannot get the focus right on its own. It does not know which dialogs are open above
+it, that it is closed but kept in the page, or where the focus was before.
+
+## Decision
+
+The package renders no element of its own, sets no role and never moves focus. The presentation does,
+and the package tells it what it needs.
+
+### What the package gives
+
+| Name       | Meaning                                                                                                       |
+|------------|---------------------------------------------------------------------------------------------------------------|
+| `open`     | False for a closed dialog that is kept in the page, and from the start of the leave transition                |
+| `isActive` | False while a dialog is open above that is not inside this one. `isTop` is only about the order of closing     |
+| `opener`   | The element that had the focus at `open()`. With `replace`, the opener of the replaced dialog. Null when it is gone |
+| `anchor`   | The element from DEC-0005                                                                                     |
+| `level`    | The number for the z-index                                                                                    |
+
+A dialog whose anchor is inside another dialog renders inside that dialog, unless it has a
+`<DialogHost>` of its own. So a menu in a modal is within the reach of the modal's focus trap, and a
+native modal `<dialog>` does not make it inert.
+
+### What a modal presentation does
+
+1. On opening it moves the focus inside. Until the content has loaded, the focus is on the window
+   itself.
+2. It holds the focus while `open` and `isActive` are both true.
+3. On closing it returns the focus to `opener`, but only when the focus is still inside.
+
+### The types
+
+| Type            | Example                  | Element and role                               | Focus                              |
+|-----------------|--------------------------|------------------------------------------------|------------------------------------|
+| Adaptive        | The default: any form    | `<dialog>` with `showModal()`                  | Held                               |
+| Modal           | Address form             | `<dialog>` with `showModal()`                  | Held                               |
+| Alert           | Delete confirmation      | The same, with the role `alertdialog`          | Held, starts at the safe answer    |
+| Modal panel     | Filters on a phone       | `<dialog>` with `showModal()`                  | Held                               |
+| Side panel      | Help beside the page     | `<dialog>` with `show()`                       | Moves in, can leave                |
+| Banner          | Promo                    | `<aside>` or `<section>` with a label          | Stays on the page                  |
+| Popover dialog  | Mini-cart, quick shop    | `<dialog popover>`                             | Moves in, can leave                |
+| Mega menu       | Shop navigation          | `<nav>`, its button has `aria-expanded`        | Stays on the button                |
+| Tooltip         | Hint for an icon         | Role `tooltip`, trigger has `aria-describedby` | Stays on the trigger               |
+| None            | A dialog with its own window | Whatever the component renders             | The component does all of the above |
+
+The package does not ship these. Each one is a component to copy: documented with its element, role,
+focus and keys, and shown in the playground. A new type comes with both.
+
+## Consequences
+
+- A focus trap switched on when the component mounts is a mistake: a kept dialog is mounted while it is
+  closed. The trap follows `open` and `isActive`.
+- A dialog that is open in the first HTML has no opener. A native `<dialog open>` from the server is not
+  modal: the presentation closes it and calls `showModal()` after hydration.
+- A dialog rendered inside another one can be cut off by its `overflow`. The top layer, which
+  `popover` uses, avoids that.
+- Scroll lock belongs to the presentation too.
+- There is no code yet. Until the tests for this exist, `pnpm evidence` passes without checking it.

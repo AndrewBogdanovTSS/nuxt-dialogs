@@ -17,8 +17,8 @@ All dialogs of an app share one stack, wherever they render. Each rule below is 
 a change that looks harmless.
 
 Some dialogs do not block the page, such as a promo banner or a tooltip. On top of the stack, a banner
-would be closed in place of the modal below it, and a modal under a tooltip would release its focus
-trap. Rule 9 is for them.
+would be closed in place of the modal below it, and the modal would release its focus trap. Rule 9 is
+for them.
 
 ## Decision
 
@@ -31,9 +31,9 @@ trap. Rule 9 is for them.
 6. `closeAll()` works on a snapshot from the top down. A dialog opened in response stays open.
 7. Two `open()` calls in one tick give two entries in call order.
 8. `open()` before the host mounts waits and then shows.
-9. A dialog with the mode `detached` stays outside the order: `closeTop()`, `replace` and the `isTop`
-   of other dialogs do not see it, and its own `isTop` is false. `closeAll()` closes it after the
-   stack. Navigation and a lost anchor close it like any other dialog.
+9. A dialog with the mode `detached` stays outside the order: `closeTop()`, `replace`, and the `isTop`
+   and `isActive` (DEC-0007) of other dialogs do not see it. Its own are false. `closeAll()` closes it
+   after the stack. Navigation and a lost anchor close it like any other dialog.
 
 The stack belongs to one Nuxt app and never to a module: on the server, requests share modules.
 
