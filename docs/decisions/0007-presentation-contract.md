@@ -41,6 +41,7 @@ a prop: a prop that the presentation does not declare would end up on its root e
 | `opener`   | The element that had the focus when the dialog opened. When it belongs to a dialog that is no longer open, such as a replaced one or one below that closed first, the opener of that dialog. Null when there is none or it is gone |
 | `anchor`   | The element from DEC-0005                                                                                     |
 | `level`    | The number for the z-index                                                                                    |
+| `presentation` | Its name, or null when nothing stands around the dialog (DEC-0004) |
 | `resolve`, `dismiss` | For a component deep inside. The dialog itself and the presentation can emit these events |
 
 A dialog whose anchor is inside another dialog renders inside that dialog, unless it has a

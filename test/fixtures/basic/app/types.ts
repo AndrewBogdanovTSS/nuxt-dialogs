@@ -18,5 +18,12 @@ export const answer = async (): Promise<boolean> => {
 void confirm.open()
 // @ts-expect-error the type is wrong
 void useDialogs().open(LazyConfirm, { message: 1 })
+// The names come from the config of the app
+void confirm.open({ message: 'Delete?' }, { presentation: 'panel' })
+void confirm.open({ message: 'Delete?' }, { presentation: { base: false, lg: 'modal' } })
+// @ts-expect-error nobody has registered it
+void confirm.open({ message: 'Delete?' }, { presentation: 'drawer' })
+// @ts-expect-error there is no such breakpoint
+void confirm.open({ message: 'Delete?' }, { presentation: { base: 'panel', xl: 'modal' } })
 // @ts-expect-error the value is a boolean
 useDialogContext<boolean>().resolve('yes')

@@ -1,7 +1,5 @@
-import { computed, defineComponent, h, onMounted, onUnmounted, ref } from 'vue'
+import { defineComponent, h, onMounted, onUnmounted, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { currentDialogs } from '../../src/core/app'
-import { KeptDialog } from '../../src/core/host'
 import { defineDialog, DialogHost, useDialogContext, useDialogs } from '../../src/runtime'
 import type { DialogContext } from '../../src/runtime'
 import { app, errors, Modal, rests, root, start, transition, until } from './setup'
@@ -121,16 +119,7 @@ describe('when it opens and closes', () => {
   })
 
   it('with a presentation, hides that', async () => {
-    const Page = defineComponent({
-      setup() {
-        const { places, stack: entries } = currentDialogs()
-        const place = { dialog: links, hasOneInstance: true }
-        places.add(place)
-        const own = computed(() => places.take(entries.value, place))
-        return () => h(KeptDialog, { entries: own.value, component: Links, presentation: Modal })
-      }
-    })
-    start(undefined, { page: () => h(Page) })
+    start(Modal, { page: kept() })
     const article = root.querySelector('article')
     expect(article?.style.display).toBe('none')
     expect(article?.contains(section())).toBe(true)

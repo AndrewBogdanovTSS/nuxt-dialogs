@@ -1,6 +1,7 @@
 /** What the package tells a presentation and the components inside a dialog (DEC-0007). */
 import { inject } from 'vue'
 import type { InjectionKey, Ref } from 'vue'
+import type { PresentationName } from './types'
 
 export interface DialogContext<Value = unknown> {
   /** False from the start of the leave transition. */
@@ -9,6 +10,8 @@ export interface DialogContext<Value = unknown> {
   readonly isTop: Readonly<Ref<boolean>>
   /** No dialog of the order is open above, except those inside this one. A focus trap follows it. */
   readonly isActive: Readonly<Ref<boolean>>
+  /** What stands around the dialog, or null for nothing. The same until it closes. */
+  readonly presentation: Readonly<Ref<PresentationName | null>>
   /** For the z-index. */
   readonly level: Readonly<Ref<number>>
   /**

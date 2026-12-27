@@ -5,6 +5,8 @@ import { readAnchor, setAnchor } from './anchor'
 import { focused, setOpener } from './opener'
 import { createPlaces } from './places'
 import type { Places } from './places'
+import { createPresentations } from './presentation'
+import type { PresentationOptions } from './presentation'
 import { dialogAround } from './roots'
 import { createDialogStack } from './stack'
 import type { DialogEntry, DialogStackOptions } from './stack'
@@ -16,7 +18,11 @@ export interface AppDialogs extends Dialogs {
   readonly ssr: boolean
   readonly openEntry: <Value>(content: DialogContent, options?: DialogOptions) => DialogEntry<DialogContent, Value>
   readonly places: Places
+  /** What stands around a dialog with these options, at the width of this moment. */
+  readonly presentationOf: (options: DialogOptions) => DialogContent['presentation']
 }
+
+export interface DialogsOptions extends DialogStackOptions<DialogContent>, PresentationOptions {}
 
 const KEY: InjectionKey<AppDialogs> = Symbol('nuxt-dialogs')
 
@@ -25,8 +31,14 @@ const inPage: AppDialogs[] = []
 
 const isBrowser = () => typeof window !== 'undefined'
 
-const createAppDialogs = ({ ssr = false, onOpen, onClose }: DialogStackOptions<DialogContent>): AppDialogs => {
+const createAppDialogs = ({ ssr = false, onOpen, onClose, ...names }: DialogsOptions): AppDialogs => {
   const places = createPlaces()
+  const choose = createPresentations(names)
+  const presentationOf: AppDialogs['presentationOf'] = ({ presentation, presentationProps }) => {
+    const chosen = choose(presentation)
+    return chosen && { ...chosen, props: presentationProps }
+  }
+
   const stack = createDialogStack<DialogContent>({
     ssr,
     onOpen,
@@ -37,8 +49,12 @@ const createAppDialogs = ({ ssr = false, onOpen, onClose }: DialogStackOptions<D
   })
   const isOpen = (entry: object) => stack.entries.some((other) => other === entry)
 
-  const openEntry = <Value>(content: DialogContent, { mode, anchor }: DialogOptions = {}) => {
+  const openEntry = <Value>(content: DialogContent, options: DialogOptions = {}) => {
     if (ssr) return stack.open<Value>(content)
+
+    // First of all: a wrong name is an error, and nothing has changed then
+    const presentation = presentationOf(options)
+    const { mode, anchor } = options
 
     // Before the dialog opens: with the mode `replace` another one closes first and can move the focus
     const opener = focused()
@@ -53,7 +69,7 @@ const createAppDialogs = ({ ssr = false, onOpen, onClose }: DialogStackOptions<D
     // An element in a dialog that is closing will soon be gone
     const isLost = parent !== undefined && !isOpen(parent)
 
-    const entry = stack.open<Value>(content, { mode: hasReplaced ? 'stack' : mode, parent: isLost ? undefined : parent })
+    const entry = stack.open<Value>({ ...content, presentation }, { mode: hasReplaced ? 'stack' : mode, parent: isLost ? undefined : parent })
     setOpener(entry, opener, isOpen)
     if (element && !isLost) setAnchor(entry, element, () => entry.dismiss('unmounted'))
     return entry
@@ -67,7 +83,8 @@ const createAppDialogs = ({ ssr = false, onOpen, onClose }: DialogStackOptions<D
     closeTop: stack.closeTop,
     closeAll: stack.closeAll,
     stack: computed(() => stack.entries),
-    places
+    places,
+    presentationOf
   }
 }
 
@@ -81,9 +98,9 @@ export const currentDialogs = (): AppDialogs => {
 }
 
 /** The Vue plugin that gives an app its stack. `ssr` follows from where it runs. */
-export const createDialogs = ({ ssr = !isBrowser(), ...listeners }: DialogStackOptions<DialogContent> = {}) => ({
+export const createDialogs = ({ ssr = !isBrowser(), ...options }: DialogsOptions = {}) => ({
   install(app: App): void {
-    const dialogs = createAppDialogs({ ssr, ...listeners })
+    const dialogs = createAppDialogs({ ssr, ...options })
     app.provide(KEY, dialogs)
     if (ssr) return
     inPage.push(dialogs)

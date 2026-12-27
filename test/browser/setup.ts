@@ -4,6 +4,12 @@ import type { App, Component, VNodeChild } from 'vue'
 import { afterEach, beforeEach, expect, vi } from 'vite-plus/test'
 import { AutomaticHost } from '../../src/core/dialog-host'
 import { createDialogs } from '../../src/runtime'
+import type { DialogsOptions } from '../../src/runtime'
+
+declare module '../../src/core/types' {
+  interface DialogPresentations { modal: true, panel: true }
+  interface DialogBreakpoints { md: true, lg: true }
+}
 
 /** Resolves with its answer, and shows its text. */
 export const Ask = defineComponent({
@@ -21,23 +27,32 @@ export const Modal = defineComponent({
 })
 
 export const errors: unknown[] = []
+/** What the package itself warns about. */
+export const warnings: string[] = []
 export let app: App
 export let root: HTMLElement
 let style: HTMLStyleElement
 
+interface StartOptions { mount?: boolean, page?: () => VNodeChild }
+
 /** An app with the automatic host, and with a page when the test gives one. */
-export const start = (presentation?: Component, { mount = true, page }: { mount?: boolean, page?: () => VNodeChild } = {}) => {
+export const startWith = (options: DialogsOptions, { mount = true, page }: StartOptions = {}) => {
   const isMounted = shallowRef(mount)
-  const host = () => isMounted.value ? h(AutomaticHost, { presentation }) : null
-  app = createApp({ render: () => page ? [h('main', [page()]), host()] : host() }).use(createDialogs())
+  const host = () => isMounted.value ? h(AutomaticHost) : null
+  app = createApp({ render: () => page ? [h('main', [page()]), host()] : host() }).use(createDialogs(options))
   app.config.errorHandler = (error) => errors.push(error)
   app.config.warnHandler = (warning) => {
+    if (warning.startsWith('[nuxt-dialogs]')) return void warnings.push(warning)
     // Vue says this after each error in `setup`
     if (!warning.includes('missing template or render function')) throw new Error(warning)
   }
   app.mount(root)
   return isMounted
 }
+
+/** The same with one presentation for all dialogs, or with none. */
+export const start = (presentation?: Component, options?: StartOptions) =>
+  startWith(presentation ? { presentations: { adaptive: presentation } } : {}, options)
 
 export const texts = () => [...root.querySelectorAll('section')].map((section) => section.firstElementChild?.textContent)
 export const click = (selector: string) => root.querySelector<HTMLElement>(selector)?.click()
@@ -57,6 +72,7 @@ export const transition = (name: 'enter' | 'leave', selector: string) => new Pro
 
 beforeEach(() => {
   errors.length = 0
+  warnings.length = 0
   root = document.createElement('div')
   style = document.createElement('style')
   style.textContent = `
