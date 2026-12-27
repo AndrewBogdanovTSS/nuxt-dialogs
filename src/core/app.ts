@@ -4,7 +4,7 @@ import type { App, Component, InjectionKey } from 'vue'
 import { readAnchor, setAnchor } from './anchor'
 import { focused, setOpener } from './opener'
 import { createPlaces } from './places'
-import type { Places } from './places'
+import type { Place, Places } from './places'
 import { createPresentations } from './presentation'
 import type { PresentationOptions } from './presentation'
 import { dialogAround } from './roots'
@@ -12,11 +12,15 @@ import { createDialogStack } from './stack'
 import type { DialogEntry, DialogStackOptions } from './stack'
 import type { DialogContent, DialogOptions, DialogProps, Dialogs, DialogValue, OpenArguments } from './types'
 
+/** What opens. `props` are those that `open()` got. */
+type Opening = Pick<DialogContent, 'component' | 'props' | 'dialog'>
+
 /** The dialogs of one app. */
 export interface AppDialogs extends Dialogs {
   /** On the server nothing opens. */
   readonly ssr: boolean
-  readonly openEntry: <Value>(content: DialogContent, options?: DialogOptions) => DialogEntry<DialogContent, Value>
+  /** `host` is the place that opens the dialog itself. */
+  readonly openEntry: <Value>(opening: Opening, options?: DialogOptions, host?: Place) => DialogEntry<DialogContent, Value>
   readonly places: Places
   /** What stands around a dialog with these options, at the width of this moment. */
   readonly presentationOf: (options: DialogOptions) => DialogContent['presentation']
@@ -49,8 +53,9 @@ const createAppDialogs = ({ ssr = false, onOpen, onClose, ...names }: DialogsOpt
   })
   const isOpen = (entry: object) => stack.entries.some((other) => other === entry)
 
-  const openEntry = <Value>(content: DialogContent, options: DialogOptions = {}) => {
-    if (ssr) return stack.open<Value>(content)
+  const openEntry = <Value>(opening: Opening, options: DialogOptions = {}, host = places.named(opening.dialog)) => {
+    const { dialog, props: ownProps } = opening
+    if (ssr) return stack.open<Value>({ ...opening, ownProps })
 
     // First of all: a wrong name is an error, and nothing has changed then
     const presentation = presentationOf(options)
@@ -61,7 +66,7 @@ const createAppDialogs = ({ ssr = false, onOpen, onClose, ...names }: DialogsOpt
     const element = readAnchor(anchor)
     const parent = dialogAround(element)
 
-    const old = places.inTheWay(stack.entries, content.dialog)
+    const old = places.inTheWay(stack.entries, dialog)
     // Otherwise the mode `replace` would also close the dialog below the old one
     const hasReplaced = mode === 'replace' && old.some(({ isTop }) => isTop)
     for (const entry of old) entry.dismiss('replaced')
@@ -70,7 +75,7 @@ const createAppDialogs = ({ ssr = false, onOpen, onClose, ...names }: DialogsOpt
     const isLost = parent !== undefined && !isOpen(parent)
 
     const entry = stack.open<Value>(
-      { ...content, presentation, closeOnNavigation },
+      { ...opening, props: { ...host?.props, ...ownProps }, ownProps, presentation, closeOnNavigation },
       { mode: hasReplaced ? 'stack' : mode, parent: isLost ? undefined : parent }
     )
     setOpener(entry, opener, isOpen)

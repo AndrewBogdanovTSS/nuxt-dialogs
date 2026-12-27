@@ -12,6 +12,8 @@ export interface Place {
   readonly dialog: Dialog
   /** The place shows one dialog at a time: it keeps that one mounted, or has a model (DEC-0006). */
   readonly hasOneInstance: boolean
+  /** For the props that `open()` does not get. */
+  readonly props?: object
   /** A dialog of this place has closed. */
   readonly onResult?: (result: DialogResult) => void
 }
@@ -19,6 +21,8 @@ export interface Place {
 export interface Places {
   readonly add: (place: Place) => void
   readonly remove: (place: Place) => void
+  /** The place that would render this dialog if it opened now. */
+  readonly named: (dialog?: Dialog) => Place | undefined
   /** The dialogs that belong to this place or into this dialog, or to the automatic host when none is given. */
   readonly take: (entries: readonly Entry[], host?: Place | Entry) => readonly Entry[]
   /** This place opened the dialog itself. */
@@ -49,6 +53,7 @@ export const createPlaces = (): Places => {
 
   return {
     remove,
+    named,
     add: (place) => {
       places = [...places, place]
     },

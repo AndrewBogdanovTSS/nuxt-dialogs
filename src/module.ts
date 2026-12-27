@@ -32,6 +32,8 @@ export default defineNuxtPlugin({
     const { vueApp, hook } = nuxtApp
     vueApp.use(createDialogs({
       ssr: import.meta.server,
+      onOpen: (dialog) => nuxtApp.callHook('dialogs:open', dialog),
+      onClose: (dialog, result) => nuxtApp.callHook('dialogs:close', dialog, result),
       presentations: { ${Object.entries(presentations).map(([name, component]) => `${JSON.stringify(name)}: ${component}`).join(', ')} },
       breakpoints: ${JSON.stringify(breakpoints)}
     }))
@@ -62,12 +64,21 @@ export default defineNuxtRouteMiddleware((to, from) => {
 
 const keys = (names: object) => Object.keys(names).map((name) => `${JSON.stringify(name)}: true`).join(', ')
 
-/** So that a name without a component is a type error. */
-const types = (presentations: object, breakpoints: object) => `declare module '${RUNTIME}' {
+/** So that a name without a component is a type error, and the hooks have their types. */
+const types = (presentations: object, breakpoints: object) => `import type { DialogContent, DialogEntry, DialogResult } from '${RUNTIME}'
+
+declare module '${RUNTIME}' {
   interface DialogPresentations { ${keys(presentations)} }
   interface DialogBreakpoints { ${keys(breakpoints)} }
 }
-export {}
+declare module '#app' {
+  interface RuntimeNuxtHooks {
+    /** A dialog has opened. */
+    'dialogs:open': (dialog: DialogEntry<DialogContent>) => void | Promise<void>
+    /** A dialog has closed. Its leave transition can still run. */
+    'dialogs:close': (dialog: DialogEntry<DialogContent>, result: DialogResult) => void | Promise<void>
+  }
+}
 `
 
 // The explicit type is for `vp pack`: without it the declaration file cannot name the inferred one.

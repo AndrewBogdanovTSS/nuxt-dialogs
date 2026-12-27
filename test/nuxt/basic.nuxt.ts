@@ -56,6 +56,22 @@ describe('an app with server rendering', async () => {
     await page.close()
   })
 
+  it('calls its hooks once for each dialog that opens or closes', async () => {
+    const { page, complaints } = await openPage(url('/'))
+    await page.click('#close-top')
+    await page.click('#ask')
+    await page.click('#ask-here')
+    await page.click('#close-top')
+    await page.click('#close')
+    await page.waitForSelector('.confirm', { state: 'detached' })
+    await page.click('#close-top')
+    expect(await page.evaluate(() => (window as { hooks?: string[] }).hooks)).toEqual([
+      'open Delete? 1', 'open Here? 2', 'close Here? close', 'close Delete? close'
+    ])
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
   it('sends no dialog in the HTML', async () => {
     const html = await $fetch<string>('/')
     expect(html).toContain('id="ask"')

@@ -62,7 +62,10 @@ export interface DialogOptions {
 /** What a host renders. */
 export interface DialogContent {
   readonly component: Component
+  /** What it opened with: the props that `open()` got, and those of its `<DialogHost>` for the others. */
   readonly props: object
+  /** Only those that `open()` got. The host can change the others while the dialog is open. */
+  readonly ownProps: object
   /** What `defineDialog` returned. None when `useDialogs().open()` opened the component. */
   readonly dialog?: Dialog
   /** What stands around it. None when it brings its own window. */

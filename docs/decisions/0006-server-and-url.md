@@ -43,6 +43,8 @@ Which host
 - When several hosts name one dialog, the one that came last takes it. An open dialog stays in its host.
 - `props` are the props for the dialog, and those that `open()` gets win. The type of `open()` does not
   know the host, so it still asks for each required prop.
+- In the stack and in the hooks, a dialog has all the props it opened with, those of its host too. When
+  the host changes them later, the open dialog gets the new ones, and the stack keeps the first.
 - When a host unmounts, or `<KeepAlive>` puts its page aside, its open dialog is dismissed with the
   reason `unmounted`.
 

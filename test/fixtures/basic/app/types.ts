@@ -27,3 +27,17 @@ void confirm.open({ message: 'Delete?' }, { presentation: 'drawer' })
 void confirm.open({ message: 'Delete?' }, { presentation: { base: 'panel', xl: 'modal' } })
 // @ts-expect-error the value is a boolean
 useDialogContext<boolean>().resolve('yes')
+
+export const listen = () => {
+  const { hook } = useNuxtApp()
+  hook('dialogs:open', ({ level, content }) => {
+    const isConfirm: boolean = content.dialog === confirm
+    const text: string = level.toFixed()
+    void [isConfirm, text]
+  })
+  hook('dialogs:close', (_dialog, result) => {
+    // @ts-expect-error it may be dismissed
+    void result.value
+    if (result.status === 'dismissed') void result.reason
+  })
+}
