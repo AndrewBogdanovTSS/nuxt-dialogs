@@ -86,7 +86,7 @@ page while the next one loads. So the module calls those two functions itself, a
 
 What only Nuxt can give stays in the module: auto-imports, components by name, so that a layer overrides them,
 the types of the names from the config, the hooks, and closing for the error page. A Vue app gives the
-components themselves, and declares the names for its types.
+components themselves, and declares the names for its types, as `test/fixtures/vue/src/app.ts` does.
 
 ### What belongs here
 
@@ -111,5 +111,5 @@ components themselves, and declares the names for its types.
   new address, because npm checks it when it publishes with provenance.
 - `vue-hoverboard` was free on npm on 2026-12-27. Nobody has looked for trademarks yet.
 - `test/package.test.ts` holds the package to its two entries, the first one to `vue` alone, and `@nuxt/kit` to
-  an optional peer. `test/browser/router.browser.ts` holds the call to this with Vue Router. A real app without
-  Nuxt has no test yet: issue 84.
+  an optional peer. `test/browser/router.browser.ts` holds the call to this with Vue Router, and `test/vue` does
+  so in a whole app without Nuxt: its types, its server and Chromium.
