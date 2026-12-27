@@ -57,4 +57,5 @@ reaches the app that was installed last in the browser page. On the server it op
   closes. So a tooltip shows above its modal, and a modal that opens later shows above a banner.
 - A detached dialog is the app's choice and never a default, also not for a dialog with an anchor.
 - `test/stack.test.ts` covers the modes and the nine rules, except the second half of rule 7: no dialog
-  has one instance yet.
+  has one instance yet. The evidence step `coverage` fails when a line or a branch of the stack has no
+  test there.

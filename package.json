@@ -47,6 +47,7 @@
     "lint": "vp lint --deny-warnings",
     "typecheck": "tsc --noEmit",
     "test:unit": "vp test",
+    "test:coverage": "vp test test/stack.test.ts --coverage --coverage.reporter=text --coverage.thresholds.100",
     "test:types": "pnpm --filter nuxt-dialogs-type-tests exec vue-tsc --noEmit",
     "check:commits": "node scripts/check-commits.ts",
     "check:steps": "node scripts/check-steps.ts",
@@ -103,6 +104,13 @@
         "why": "The unit tests."
       },
       {
+        "name": "coverage",
+        "kind": "coverage",
+        "command": "pnpm test:coverage",
+        "timeoutMs": 60000,
+        "why": "The rules of the stack are easy to break unseen. Its own tests have to run every line and branch of it."
+      },
+      {
         "name": "commits",
         "kind": "commits",
         "command": "pnpm check:commits",
@@ -133,6 +141,7 @@
     "@arethetypeswrong/core": "^0.18.5",
     "@nuxt/schema": "^4.7.1",
     "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "catalog:",
     "evidence-layer": "0.23.0",
     "publint": "^0.3.25",
     "typescript": "^7.1.2",

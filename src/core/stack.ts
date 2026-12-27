@@ -82,7 +82,7 @@ export const createDialogStack = <Content>(
     const top = ordered().at(-1)
     if (mode === 'replace' && top && !isWithin(parent, top)) top.dismiss('replaced')
 
-    let answer: (result: DialogResult<T>) => void = () => {}
+    let answer!: (result: DialogResult<T>) => void
     const result = new Promise<DialogResult<T>>((resolve) => {
       answer = resolve
     })
