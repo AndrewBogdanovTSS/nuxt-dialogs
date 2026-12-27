@@ -1,12 +1,31 @@
 /** The entry `nuxt-dialogs/runtime`: what an app calls. It imports only `vue`. */
 import { computed, hasInjectionContext, inject } from 'vue'
-import type { App, Component, ComputedRef, InjectionKey } from 'vue'
+import type { App, Component, ComputedRef, InjectionKey, VNodeProps } from 'vue'
 import { createDialogStack } from './core/stack'
 import type { DialogEntry, DialogMode, DialogResult, DialogStackOptions } from './core/stack'
 
 export type { DialogEntry, DialogMode, DialogResult, DialogStackOptions, DismissReason } from './core/stack'
 
-export type DialogProps = Record<string, unknown>
+/** What a component takes, its events too. A generic component is a function, the others have `new`. */
+type ComponentProps<C> =
+  C extends (props: infer Props, ...rest: any[]) => any ? Props
+    : C extends new (...args: any[]) => { $props: infer Props } ? Props : any
+
+/** `any` when the type of the component says nothing. Keeps props that depend on each other. */
+type WithoutOwn<Props> = Props extends unknown ? Omit<Props, keyof VNodeProps | 'onResolve' | 'onDismiss'> : never
+
+/** The props that `open()` takes. The package itself listens to `resolve` and `dismiss`. */
+export type DialogProps<C> = WithoutOwn<ComponentProps<C>>
+
+/** The value of the event `resolve`: `undefined` when it has none, `unknown` when there is no such event. */
+export type DialogValue<C> =
+  ComponentProps<C> extends { onResolve?: infer Listener }
+    ? NonNullable<Listener> extends (...args: infer Args) => any ? Args[0] : unknown
+    : unknown
+
+/** The props can be left out when none of them is required. */
+type OpenArguments<Props> =
+  {} extends Props ? [props?: Props, options?: DialogOptions] : [props: Props, options?: DialogOptions]
 
 export interface DialogOptions {
   /** How the dialog joins the others. `stack` by default. */
@@ -16,14 +35,14 @@ export interface DialogOptions {
 /** What a host renders. */
 export interface DialogContent {
   readonly component: Component
-  readonly props: DialogProps
+  readonly props: object
   /** What `defineDialog` returned. None when `useDialogs().open()` opened the component. */
   readonly dialog?: Dialog
 }
 
-export interface Dialog {
+export interface Dialog<Props = any, Value = unknown> {
   /** Options given here win over those of `defineDialog`. */
-  readonly open: (props?: DialogProps, options?: DialogOptions) => Promise<DialogResult>
+  readonly open: (...args: OpenArguments<Props>) => Promise<DialogResult<Value>>
   /** Dismisses it with the reason `close`, each time it is open. */
   readonly close: () => void
   /** Reactive. */
@@ -31,7 +50,7 @@ export interface Dialog {
 }
 
 export interface Dialogs {
-  readonly open: (component: Component, props?: DialogProps, options?: DialogOptions) => Promise<DialogResult>
+  readonly open: <C extends Component>(component: C, ...args: OpenArguments<DialogProps<C>>) => Promise<DialogResult<DialogValue<C>>>
   readonly closeTop: () => void
   readonly closeAll: () => void
   /** From the bottom to the top, detached ones too. */
@@ -40,7 +59,7 @@ export interface Dialogs {
 
 /** The dialogs of one app. */
 interface AppDialogs extends Dialogs {
-  readonly openContent: (content: DialogContent, options?: DialogOptions) => Promise<DialogResult>
+  readonly openContent: <Value>(content: DialogContent, options?: DialogOptions) => Promise<DialogResult<Value>>
 }
 
 const KEY: InjectionKey<AppDialogs> = Symbol('nuxt-dialogs')
@@ -52,10 +71,10 @@ const isBrowser = () => typeof window !== 'undefined'
 
 const createAppDialogs = (options: DialogStackOptions<DialogContent>): AppDialogs => {
   const stack = createDialogStack(options)
-  const openContent: AppDialogs['openContent'] = (content, { mode } = {}) => stack.open(content, { mode }).result
+  const openContent = <Value>(content: DialogContent, { mode }: DialogOptions = {}) => stack.open<Value>(content, { mode }).result
   return {
     openContent,
-    open: (component, props = {}, own) => openContent({ component, props }, own),
+    open: (component, ...[props, options]) => openContent({ component, props: props ?? {} }, options),
     closeTop: stack.closeTop,
     closeAll: stack.closeAll,
     stack: computed(() => stack.entries)
@@ -87,10 +106,13 @@ export const createDialogs = ({ ssr = !isBrowser(), ...listeners }: DialogStackO
  * A dialog that can be opened from anywhere. Safe at module level: it looks for the app only when it is
  * used, and keeps nothing itself.
  */
-export const defineDialog = (component: Component, defaults: DialogOptions = {}): Dialog => {
+export const defineDialog = <C extends Component>(
+  component: C, defaults: DialogOptions = {}
+): Dialog<DialogProps<C>, DialogValue<C>> => {
   const own = () => currentDialogs().stack.value.filter(({ content }) => content.dialog === dialog)
-  const dialog: Dialog = {
-    open: (props = {}, options) => currentDialogs().openContent({ component, props, dialog }, { ...defaults, ...options }),
+  const dialog: Dialog<DialogProps<C>, DialogValue<C>> = {
+    open: (...[props, options]) =>
+      currentDialogs().openContent({ component, props: props ?? {}, dialog }, { ...defaults, ...options }),
     close: () => {
       for (const entry of own().reverse()) entry.dismiss('close')
     },

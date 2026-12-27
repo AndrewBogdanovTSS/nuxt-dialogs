@@ -1,6 +1,14 @@
+# The type tests need TypeScript 6: `vue-tsc` does not run on 7.
+packages:
+  - test/types
+
 overrides:
   # Vite+ bundles its own Vite build; every `vite` in the tree resolves to it.
   vite@*: 'catalog:'
+  # Optional peers of Vite+. Without this, pnpm gives it the `vue-tsc` of the type tests, with the wrong
+  # TypeScript.
+  '@voidzero-dev/vite-plus-core>vue-tsc': '-'
+  '@voidzero-dev/vite-plus-core>@vue/language-core': '-'
 
 # Exact versions: Vite+ minors break. `group:vitePlus` in renovate.json bumps both together.
 catalog:

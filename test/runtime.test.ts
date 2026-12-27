@@ -3,8 +3,8 @@ import type { Component } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { createDialogs, defineDialog, useDialogs } from '../src/runtime'
 
-const Confirm = defineComponent({ name: 'Confirm' })
-const Banner = defineComponent({ name: 'Banner' })
+const Confirm = defineComponent({ name: 'Confirm', props: { message: String } })
+const Banner = defineComponent({ name: 'Banner', props: { text: String } })
 
 const install = (options: Parameters<typeof createDialogs>[0] = { ssr: false }) => createApp({}).use(createDialogs(options))
 type InstalledApp = ReturnType<typeof install>

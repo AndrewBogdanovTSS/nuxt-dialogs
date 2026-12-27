@@ -47,6 +47,7 @@
     "lint": "vp lint --deny-warnings",
     "typecheck": "tsc --noEmit",
     "test:unit": "vp test",
+    "test:types": "pnpm --filter nuxt-dialogs-type-tests exec vue-tsc --noEmit",
     "check:commits": "node scripts/check-commits.ts",
     "check:steps": "node scripts/check-steps.ts",
     "evidence": "evidence-layer gather",
