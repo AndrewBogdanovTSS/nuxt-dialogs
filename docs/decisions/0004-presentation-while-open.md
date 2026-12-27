@@ -4,24 +4,47 @@ status: accepted
 date: 2026-12-27
 supersedes: null
 invariants:
-  - An open dialog never changes its presentation; enforced by `pnpm evidence`.
+  - A resize never remounts an open dialog and never swaps its presentation component; enforced by `pnpm evidence`.
 review_by: 2027-12-27
 enforce_owner: Andrii Bohdanov
 ---
 
-# DEC-0004: the presentation is fixed while a dialog is open
+# DEC-0004: one presentation for every width, or a separate one for each
 
 ## Context
 
-The same content can show as a modal on a wide screen and as a panel on a narrow one. The two are
-different components, so a switch between them remounts the content and loses what the user typed.
+The same content can look different on a wide and on a narrow screen. Apps get there in two ways:
+
+- **One component.** Only the look differs, and CSS changes it.
+- **Independent components**, such as a modal and a panel that differ in structure or behaviour. A
+  switch between them remounts the content and loses what the user typed.
+
+Each way fits some dialogs, so the package supports both.
 
 ## Decision
 
-The presentation is chosen by the screen width at the moment the dialog opens. It stays until the
-dialog closes, also when the window is resized or the device is turned.
+The form of the `presentation` option chooses the strategy, for each dialog on its own:
+
+```ts
+// One component. Its CSS changes the look, also while the dialog is open.
+defineDialog(AddressForm, { presentation: 'adaptive' })
+
+// Independent components. The screen width at the moment of opening chooses one.
+defineDialog(AddressForm, { presentation: { base: 'panel', lg: 'modal' } })
+```
+
+- With one name, the package never looks at the screen width.
+- With names by breakpoint, the choice stays until the dialog closes, also when the window is
+  resized or the device is turned.
 
 ## Consequences
 
-- A dialog opened before a resize can look out of place until it closes. That is the lesser harm.
+- With one component, a resize changes the look at once and loses nothing.
+- With independent components, a dialog opened before a resize can look out of place until it
+  closes. That is the lesser harm.
+- `presentationProps` and the presentation name that the content sees do not follow the width. With
+  one component, everything that depends on the width belongs in CSS. Behaviour that depends on it,
+  such as a focus trap on narrow screens only, needs independent components.
+- The `breakpoints` of the module serve only independent components. An app that uses both
+  strategies has to keep them equal to the breakpoints of its CSS.
 - There is no code yet. Until the tests for this exist, `pnpm evidence` passes without checking it.
