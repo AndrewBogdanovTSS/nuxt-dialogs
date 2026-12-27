@@ -44,9 +44,19 @@ const start = (presentation?: Component, { mount = true } = {}) => {
 
 const texts = () => [...root.querySelectorAll('section')].map((section) => section.firstElementChild?.textContent)
 const click = (selector: string) => root.querySelector<HTMLElement>(selector)?.click()
-const shows = (...expected: string[]) => vi.waitFor(() => expect(texts()).toEqual(expected))
+const until = (check: () => void) => vi.waitFor(check, { interval: 10, timeout: 3000 })
+const shows = (...expected: string[]) => until(() => expect(texts()).toEqual(expected))
+/** Its enter transition has ended. A dialog that closes before that may have nothing to fade out. */
+const rests = () => until(() => expect(root.querySelector('[class*=dialog-]')).toBeNull())
 /** Not even a placeholder of a closed dialog is left. */
-const isEmpty = () => vi.waitFor(() => expect(root.innerHTML).toBe(''))
+const isEmpty = () => until(() => expect(root.innerHTML).toBe(''))
+
+/** Settles when the transition begins, so that no test has to catch it in time. */
+const transition = (name: 'enter' | 'leave', selector: string) => new Promise<void>((resolve) => {
+  root.addEventListener('transitionrun', ({ target }) => {
+    if ((target as Element).matches(`${selector}.dialog-${name}-active`)) resolve()
+  })
+})
 
 beforeEach(() => {
   errors.length = 0
@@ -74,18 +84,21 @@ describe.each([['with a presentation', Modal], ['without a presentation', undefi
     await shows('ask')
     expect(root.childElementCount).toBe(1)
     expect(root.firstElementChild?.matches(outermost)).toBe(true)
+    await rests()
+    const leaves = transition('leave', outermost)
     click('section button')
     expect(await result).toEqual({ status: 'resolved', value: 'ask' })
     expect(texts()).toEqual(['ask'])
-    await vi.waitFor(() => expect(root.querySelector(`${outermost}.dialog-leave-active`)).not.toBeNull())
+    await leaves
     await isEmpty()
   })
 
   it('a dialog comes in with the transition', async () => {
     start(presentation)
+    const enters = transition('enter', outermost)
     void defineDialog(Ask).open()
-    await vi.waitFor(() => expect(root.querySelector(`${outermost}.dialog-enter-active`)).not.toBeNull())
-    await vi.waitFor(() => expect(root.querySelector('.dialog-enter-active')).toBeNull())
+    await enters
+    await rests()
   })
 
   it('keeps the component alive until the transition has ended', async () => {
@@ -100,8 +113,10 @@ describe.each([['with a presentation', Modal], ['without a presentation', undefi
     const alive = defineDialog(Alive)
     void alive.open()
     await shows('alive')
+    await rests()
+    const leaves = transition('leave', outermost)
     alive.close()
-    await vi.waitFor(() => expect(root.querySelector('.dialog-leave-active')).not.toBeNull())
+    await leaves
     expect(unmounted).not.toHaveBeenCalled()
     await isEmpty()
     expect(unmounted).toHaveBeenCalledOnce()
@@ -130,7 +145,7 @@ describe.each([['with a presentation', Modal], ['without a presentation', undefi
     })))
     start(presentation)
     const result = slow.open()
-    await vi.waitFor(() => expect(slow.isOpen).toBe(true))
+    await until(() => expect(slow.isOpen).toBe(true))
     await new Promise((resolve) => setTimeout(resolve, 20))
     slow.close()
     expect(await result).toEqual({ status: 'dismissed', reason: 'close' })
@@ -188,7 +203,7 @@ describe.each([['with a presentation', Modal], ['without a presentation', undefi
     void whole.open()
     await shows('whole')
     isBroken.value = true
-    await vi.waitFor(() => expect(errors).toMatchObject([{ message: 'part' }]))
+    await until(() => expect(errors).toMatchObject([{ message: 'part' }]))
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect([whole.isOpen, texts()]).toEqual([true, ['whole']])
   })
@@ -264,7 +279,7 @@ it('dismisses its dialogs with the reason `unmounted` when it unmounts', async (
   await shows('ask')
   isMounted.value = false
   expect(await result).toEqual({ status: 'dismissed', reason: 'unmounted' })
-  await vi.waitFor(() => expect(root.childElementCount).toBe(0))
+  await until(() => expect(root.childElementCount).toBe(0))
 })
 
 it('adds no element, also when nothing is open', async () => {
@@ -282,9 +297,12 @@ it('shows a new dialog while the last one is still leaving', async () => {
   const ask = defineDialog(Ask)
   void ask.open({ text: 'old' })
   await shows('old')
+  await rests()
+  const leaves = transition('leave', 'section')
   ask.close()
   void ask.open({ text: 'new' })
-  await shows('old', 'new')
+  await leaves
+  expect(texts()).toEqual(['old', 'new'])
   const element = root.lastElementChild
   await shows('new')
   expect(root.firstElementChild).toBe(element)
@@ -305,7 +323,7 @@ it('a dialog that opens while another one loads does not hide the failure of tha
   const Broken = defineComponent({ setup: () => new Promise<never>((_resolve, reject) => { fail = reject }) })
   start()
   const result = defineDialog(Broken).open()
-  await vi.waitFor(() => expect(app.runWithContext(useDialogs).stack.value).toHaveLength(1))
+  await until(() => expect(app.runWithContext(useDialogs).stack.value).toHaveLength(1))
   await new Promise((resolve) => setTimeout(resolve, 20))
   void defineDialog(Ask).open()
   await shows('ask')
@@ -334,7 +352,7 @@ it('takes a presentation without an element of its own out at once', async () =>
   app.config.warnHandler = () => {}
   const ask = defineDialog(Ask)
   void ask.open()
-  await vi.waitFor(() => expect(document.querySelector('.portal section')).not.toBeNull())
+  await until(() => expect(document.querySelector('.portal section')).not.toBeNull())
   ask.close()
-  await vi.waitFor(() => expect(document.querySelector('.portal')).toBeNull())
+  await until(() => expect(document.querySelector('.portal')).toBeNull())
 })

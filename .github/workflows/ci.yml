@@ -46,6 +46,8 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: true
+      # For the step `browser`. The step itself needs no network.
+      - run: pnpm exec playwright install --only-shell chromium
       - run: pnpm evidence --all
       # A failed run is evidence too.
       - if: ${{ !cancelled() }}

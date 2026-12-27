@@ -112,6 +112,14 @@
         "why": "The rules of the stack are easy to break unseen. Its own tests have to run every line and branch of it."
       },
       {
+        "name": "browser",
+        "kind": "tests",
+        "command": "pnpm test:browser",
+        "reader": "vitest",
+        "timeoutMs": 120000,
+        "why": "The host in Chromium. Transitions and focus do not exist in Node."
+      },
+      {
         "name": "commits",
         "kind": "commits",
         "command": "pnpm check:commits",
