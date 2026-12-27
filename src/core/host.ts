@@ -20,49 +20,59 @@ const isBlank = (vnode?: VNode) => vnode?.el?.nodeType === Node.COMMENT_NODE
 const componentProp = [Object, Function] as PropType<Component>
 
 /**
- * One dialog, from its opening until its leave transition has ended. It stays mounted all that time and
- * is hidden, not removed: so the component keeps its props and its state while it leaves.
+ * One dialog. It stays mounted until its leave transition has ended, and is hidden, not removed: so the
+ * component keeps its props and its state while it leaves.
  */
 const DialogView = defineComponent({
   props: {
-    entry: { type: Object as PropType<Entry>, required: true },
+    component: { type: componentProp, required: true },
+    contentProps: { type: Object, required: true },
+    /** None while a kept dialog is closed. */
+    entry: Object as PropType<Entry>,
     open: { type: Boolean, required: true },
     presentation: componentProp
   },
   emits: {
     /** From now on something of the dialog can be seen. */
-    entered: (_entry: Entry) => true,
+    entered: () => true,
     /** The leave transition has ended. */
-    gone: (_entry: Entry) => true
+    gone: () => true,
+    /** Nothing is left of the component. Only a new one can work again. */
+    failed: () => true
   },
   setup(props, { emit, slots }) {
     const { places, stack } = currentDialogs()
     /** The dialogs that stand at an element of this one. They render inside it, within its focus trap. */
-    const within = computed(() => places.take(stack.value, props.entry))
+    const within = computed(() => props.entry ? places.take(stack.value, props.entry) : [])
     const root = shallowRef<Element>()
+    watch([root, () => props.entry], ([element, entry]) => {
+      if (element && entry) setRoot(entry, element)
+    }, { flush: 'sync' })
+
     let hasMounted = false
     let hasFailed = false
     /** The dialog itself, and what stands around it. The same when nothing does. */
     let inner: VNode | undefined
     let outer: VNode | undefined
 
-    const onDismiss = () => props.entry.dismiss('user')
+    const onDismiss = () => props.entry?.dismiss('user')
     provide(CONTEXT, {
       open: toRef(() => props.open),
-      isTop: toRef(() => props.entry.isTop),
-      isActive: toRef(() => props.entry.isActive),
-      level: toRef(() => props.entry.level),
-      opener: toRef(() => openerOf(props.entry)),
-      anchor: toRef(() => anchorOf(props.entry)),
-      resolve: (value) => props.entry.resolve(value),
+      isTop: toRef(() => props.entry?.isTop ?? false),
+      isActive: toRef(() => props.entry?.isActive ?? false),
+      level: toRef(() => props.entry?.level ?? 0),
+      opener: toRef(() => props.entry ? openerOf(props.entry) : null),
+      anchor: toRef(() => props.entry ? anchorOf(props.entry) : null),
+      resolve: (value) => props.entry?.resolve(value),
       dismiss: onDismiss
     })
 
     const fail = (error: unknown) => {
       hasFailed = true
-      props.entry.dismiss('error', error)
+      emit('failed')
+      props.entry?.dismiss('error', error)
       // Nothing is left that could leave with a transition
-      if (!props.presentation || isBlank(outer)) emit('gone', props.entry)
+      if (!props.presentation || isBlank(outer)) emit('gone')
     }
 
     // Before the dialog has shown, nobody can answer it. Later the error is one like any other in the
@@ -75,6 +85,8 @@ const DialogView = defineComponent({
         return
       }
       fail(error)
+      // Nobody has opened it, so there is no result that could have the error
+      if (!props.entry) return
       const handler = instance?.$.appContext.config.errorHandler
       if (handler) handler(error, instance, info)
       else console.error(error)
@@ -82,12 +94,12 @@ const DialogView = defineComponent({
     })
 
     return (): VNodeChild => {
-      const { entry, open, presentation } = props
+      const { open, presentation } = props
       const others = () => h(StackHost, { entries: within.value, presentation })
-      const content = () => inner = h(entry.content.component, {
-        ...entry.content.props,
+      const content = () => inner = h(props.component, {
+        ...props.contentProps,
         onDismiss,
-        onResolve: (value: unknown) => entry.resolve(value),
+        onResolve: (value: unknown) => props.entry?.resolve(value),
         onVnodeMounted: () => {
           hasMounted = true
         }
@@ -102,10 +114,9 @@ const DialogView = defineComponent({
         persisted: true,
         onBeforeEnter: (element: Element) => {
           root.value = element
-          setRoot(entry, element)
-          emit('entered', entry)
+          emit('entered')
         },
-        onAfterLeave: () => emit('gone', entry)
+        onAfterLeave: () => emit('gone')
       }
       return [
         h(Suspense, null, () => h(Transition, transition, () => outer = withDirectives(dialog(), [[vShow, open]]))),
@@ -121,6 +132,8 @@ export const StackHost = defineComponent({
   props: {
     /** From the bottom to the top. */
     entries: { type: Array as PropType<readonly Entry[]>, required: true },
+    /** For the props that `open()` did not get. */
+    defaults: Object,
     /** What stands around each dialog. */
     presentation: componentProp
   },
@@ -141,25 +154,79 @@ export const StackHost = defineComponent({
       shown.value = [...shown.value.filter((entry) => entries.includes(entry) || entered.has(entry)), ...added]
     }, { immediate: true })
 
-    const onEntered = (entry: Entry) => {
-      entered.add(entry)
-    }
-    const onGone = (entry: Entry) => {
-      shown.value = shown.value.filter((other) => other !== entry)
-    }
-
     onBeforeUnmount(() => {
       for (const entry of [...props.entries].reverse()) entry.dismiss('unmounted')
     })
 
     return () => shown.value.map((entry) => h(DialogView, {
       key: keys.get(entry),
+      component: entry.content.component,
+      contentProps: props.defaults ? { ...props.defaults, ...entry.content.props } : entry.content.props,
       entry,
       open: props.entries.includes(entry),
       presentation: props.presentation,
-      onEntered,
-      onGone
+      onEntered: () => {
+        entered.add(entry)
+      },
+      onGone: () => {
+        shown.value = shown.value.filter((other) => other !== entry)
+      }
       // Without slots the dialog is updated only when it changes itself
     }, Object.keys(slots).length > 0 ? slots : undefined))
+  }
+})
+
+/** One dialog that stays mounted while it is closed (DEC-0006). The slots go to its component. */
+export const KeptDialog = defineComponent({
+  props: {
+    /** The open dialogs of this place: one at most. */
+    entries: { type: Array as PropType<readonly Entry[]>, required: true },
+    /** What the closed dialog shows. */
+    component: { type: componentProp, required: true },
+    /** For the closed dialog, and for the props that `open()` did not get. */
+    defaults: Object,
+    presentation: componentProp
+  },
+  setup(props, { slots }) {
+    /** The open dialog, or the one that is still leaving. */
+    const current = shallowRef<Entry>()
+    const attempt = shallowRef(0)
+    let hasEntered = false
+    let hasFailed = false
+
+    watch(() => props.entries.at(-1), (entry) => {
+      // It loaded while it was open, and nobody has seen it: there is no transition to wait for
+      if (!entry && !hasEntered) current.value = undefined
+      if (!entry) return
+      current.value = entry
+      if (hasFailed) attempt.value++
+      hasFailed = false
+    }, { immediate: true })
+
+    onBeforeUnmount(() => {
+      for (const entry of props.entries) entry.dismiss('unmounted')
+    })
+
+    return () => {
+      const entry = current.value
+      return h(DialogView, {
+        key: attempt.value,
+        component: entry?.content.component ?? props.component,
+        contentProps: { ...props.defaults, ...entry?.content.props },
+        entry,
+        open: entry !== undefined && props.entries.includes(entry),
+        presentation: props.presentation,
+        onEntered: () => {
+          hasEntered = true
+        },
+        onGone: () => {
+          hasEntered = false
+          current.value = undefined
+        },
+        onFailed: () => {
+          hasFailed = true
+        }
+      }, slots)
+    }
   }
 })

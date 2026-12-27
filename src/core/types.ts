@@ -44,7 +44,8 @@ export interface DialogContent {
 
 export interface Dialog<Props = any, Value = unknown> {
   /** Options given here win over those of `defineDialog`. */
-  readonly open: (...args: OpenArguments<Props>) => Promise<DialogResult<Value>>
+  // A method and not a property, so that a dialog fits where the type of its props is not known
+  open(this: void, ...args: OpenArguments<Props>): Promise<DialogResult<Value>>
   /** Dismisses it with the reason `close`, each time it is open. */
   readonly close: () => void
   /** Reactive. */
