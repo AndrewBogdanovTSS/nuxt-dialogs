@@ -30,16 +30,16 @@ export interface AppSurfaces extends Surfaces {
   readonly isLeaving: ShallowRef<boolean>
 }
 
-export interface HoverboardOptions extends Omit<SurfaceStackOptions<SurfaceContent>, 'isShown'>, PresentationOptions, SizeOptions {}
+export interface AppSurfacesOptions extends Omit<SurfaceStackOptions<SurfaceContent>, 'isShown'>, PresentationOptions, SizeOptions {}
 
 const KEY: InjectionKey<AppSurfaces> = Symbol('vue-hoverboard')
 
 /** The apps in this browser page, for calls outside of a component. Stays empty on the server. */
 const inPage: AppSurfaces[] = []
 
-const isBrowser = () => typeof window !== 'undefined'
+export const isBrowser = () => typeof window !== 'undefined'
 
-const createAppSurfaces = ({ ssr = false, onOpen, onClose, ...names }: HoverboardOptions): AppSurfaces => {
+const createAppSurfaces = ({ ssr = false, onOpen, onClose, ...names }: AppSurfacesOptions): AppSurfaces => {
   const places = createPlaces()
   const choose = createPresentations(names)
   const sizeOf = createSizes(names)
@@ -119,15 +119,14 @@ export const currentSurfaces = (): AppSurfaces => {
   return createAppSurfaces({ ssr: true })
 }
 
-/** The Vue plugin that gives an app its stack. `ssr` follows from where it runs. */
-export const createHoverboard = ({ ssr = !isBrowser(), ...options }: HoverboardOptions = {}) => ({
-  install(app: App): void {
-    const surfaces = createAppSurfaces({ ssr, ...options })
-    app.provide(KEY, surfaces)
-    if (ssr) return
-    inPage.push(surfaces)
-    app.onUnmount(() => {
-      inPage.splice(inPage.indexOf(surfaces), 1)
-    })
-  }
-})
+/** Gives an app its surfaces, and nothing that shows them. */
+export const provideSurfaces = (app: App, options: AppSurfacesOptions): AppSurfaces => {
+  const surfaces = createAppSurfaces(options)
+  app.provide(KEY, surfaces)
+  if (options.ssr) return surfaces
+  inPage.push(surfaces)
+  app.onUnmount(() => {
+    inPage.splice(inPage.indexOf(surfaces), 1)
+  })
+  return surfaces
+}

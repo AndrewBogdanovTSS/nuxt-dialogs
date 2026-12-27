@@ -1,6 +1,7 @@
 import { computed, createApp, createRenderer, defineComponent } from 'vue'
 import type { Component } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { provideSurfaces } from '../src/core/app'
 import { createHoverboard, defineSurface, useSurfaces } from '../src/index'
 
 const Confirm = defineComponent({ name: 'Confirm', props: { message: String } })
@@ -132,7 +133,9 @@ describe('two apps', () => {
       createElement: node, createText: node, createComment: node, insert: nothing, remove: nothing, setText: nothing,
       setElementText: nothing, patchProp: nothing, parentNode: nothing, nextSibling: nothing
     })
-    const two = renderer.createApp({ render: nothing }).use(createHoverboard({ ssr: false }))
+    // Without the automatic host, which needs a page
+    const two = renderer.createApp({ render: nothing })
+    provideSurfaces(two, {})
     two.mount({})
     two.unmount()
     void defineSurface(Confirm).open()
@@ -160,6 +163,13 @@ describe('on the server', () => {
     expect(await app.runWithContext(() => confirm.open())).toEqual(ssr)
     expect(await confirm.open()).toEqual(ssr)
     expect(anchor).not.toHaveBeenCalled()
+  })
+
+  it('leaves the router alone', async () => {
+    const copy = await freshCopy()
+    const router = { beforeEach: vi.fn(), afterEach: vi.fn(), isReady: vi.fn() }
+    createApp({}).use(copy.createHoverboard({ router }))
+    for (const call of Object.values(router)) expect(call).not.toHaveBeenCalled()
   })
 
   it('keeps no app for the next request', async () => {

@@ -75,7 +75,8 @@ Which host
   come later in the page than its host.
 - `closeOnNavigation` dismisses only surfaces that opened before the navigation began, so a surface that
   the new page opens stays. So does one that a middleware opens before it sends the user elsewhere: a
-  navigation begins before every middleware of the app, and a redirect does not begin a new one.
+  navigation begins before every middleware of the app, and a redirect does not begin a new one. DEC-0008 says
+  when it begins in an app without Nuxt.
 - The surfaces close when the navigation has ended. One that the app refuses, or that another one
   overtakes, closes nothing.
 
@@ -121,5 +122,6 @@ Both
 - In an app without pages, a redirect by a middleware does begin a new navigation: the router of Nuxt does
   not say where it came from.
 - `test/server.test.ts` covers the HTML, `test/browser/hydration.browser.ts` how the browser takes it over, and
-  `test/nuxt` both in a real app. The other files in `test/browser` cover the hosts without a router.
-  `test/navigation.test.ts` and `test/nuxt` cover `closeOnNavigation`.
+  `test/nuxt` both in a real app. `test/browser/router.browser.ts` does the same with Vue Router alone, and the
+  other files in `test/browser` cover the hosts without a router. `test/navigation.test.ts` covers
+  `closeOnNavigation`.
