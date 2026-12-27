@@ -1,9 +1,12 @@
 /** The entry `nuxt-dialogs/runtime`: what an app calls. It imports only `vue`. */
 import { computed, hasInjectionContext, inject } from 'vue'
 import type { App, Component, ComputedRef, InjectionKey, VNodeProps } from 'vue'
+import { focused, setOpener } from './core/opener'
 import { createDialogStack } from './core/stack'
 import type { DialogEntry, DialogMode, DialogResult, DialogStackOptions } from './core/stack'
 
+export { useDialogContext } from './core/context'
+export type { DialogContext } from './core/context'
 export type { DialogEntry, DialogMode, DialogResult, DialogStackOptions, DismissReason } from './core/stack'
 
 /** What a component takes, its events too. A generic component is a function, the others have `new`. */
@@ -71,7 +74,13 @@ const isBrowser = () => typeof window !== 'undefined'
 
 const createAppDialogs = (options: DialogStackOptions<DialogContent>): AppDialogs => {
   const stack = createDialogStack(options)
-  const openContent = <Value>(content: DialogContent, { mode }: DialogOptions = {}) => stack.open<Value>(content, { mode }).result
+  const openContent = <Value>(content: DialogContent, { mode }: DialogOptions = {}) => {
+    // Before the dialog opens: with the mode `replace` another one closes first and can move the focus
+    const element = focused()
+    const entry = stack.open<Value>(content, { mode })
+    setOpener(entry, element, (other) => stack.entries.some((open) => open === other))
+    return entry.result
+  }
   return {
     openContent,
     open: (component, ...[props, options]) => openContent({ component, props: props ?? {} }, options),

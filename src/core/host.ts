@@ -1,7 +1,11 @@
 /** Renders the dialogs of a stack and adds no element of its own. */
-import { defineComponent, h, onBeforeUnmount, onErrorCaptured, shallowRef, Suspense, Transition, vShow, watch, withDirectives } from 'vue'
+import {
+  defineComponent, h, onBeforeUnmount, onErrorCaptured, provide, shallowRef, Suspense, toRef, Transition, vShow, watch, withDirectives
+} from 'vue'
 import type { Component, PropType, VNode } from 'vue'
 import type { DialogContent } from '../runtime'
+import { CONTEXT } from './context'
+import { openerOf, setRoot } from './opener'
 import type { DialogEntry } from './stack'
 
 type Entry = DialogEntry<DialogContent>
@@ -34,6 +38,17 @@ const DialogView = defineComponent({
     let inner: VNode | undefined
     let outer: VNode | undefined
 
+    const onDismiss = () => props.entry.dismiss('user')
+    provide(CONTEXT, {
+      open: toRef(() => props.open),
+      isTop: toRef(() => props.entry.isTop),
+      isActive: toRef(() => props.entry.isActive),
+      level: toRef(() => props.entry.level),
+      opener: toRef(() => openerOf(props.entry)),
+      resolve: (value) => props.entry.resolve(value),
+      dismiss: onDismiss
+    })
+
     const fail = (error: unknown) => {
       hasFailed = true
       props.entry.dismiss('error', error)
@@ -59,7 +74,6 @@ const DialogView = defineComponent({
 
     return () => {
       const { entry, open, presentation } = props
-      const onDismiss = () => entry.dismiss('user')
       const content = () => inner = h(entry.content.component, {
         ...entry.content.props,
         onDismiss,
@@ -76,7 +90,10 @@ const DialogView = defineComponent({
         appear: true,
         // `v-show` starts the transition, not the mounting
         persisted: true,
-        onBeforeEnter: () => emit('entered', entry),
+        onBeforeEnter: (root: Element) => {
+          setRoot(entry, root)
+          emit('entered', entry)
+        },
         onAfterLeave: () => emit('gone', entry)
       }
       return h(Suspense, null, () => h(Transition, transition, () => outer = withDirectives(dialog(), [[vShow, open]])))
