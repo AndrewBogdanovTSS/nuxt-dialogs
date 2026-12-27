@@ -1,9 +1,9 @@
-/** An app that has nothing but the host, for the tests in Chromium. Each test gets a new one. */
+/** An app for the tests in Chromium. Each test gets a new one. */
 import { createApp, defineComponent, h, shallowRef } from 'vue'
-import type { App, Component } from 'vue'
+import type { App, Component, VNodeChild } from 'vue'
 import { afterEach, beforeEach, expect, vi } from 'vite-plus/test'
-import { StackHost } from '../../src/core/host'
-import { createDialogs, useDialogs } from '../../src/runtime'
+import { AutomaticHost } from '../../src/core/dialog-host'
+import { createDialogs } from '../../src/runtime'
 
 /** Resolves with its answer, and shows its text. */
 export const Ask = defineComponent({
@@ -25,15 +25,11 @@ export let app: App
 export let root: HTMLElement
 let style: HTMLStyleElement
 
-/** An app that has nothing but the host. */
-export const start = (presentation?: Component, { mount = true } = {}) => {
+/** An app with the automatic host, and with a page when the test gives one. */
+export const start = (presentation?: Component, { mount = true, page }: { mount?: boolean, page?: () => VNodeChild } = {}) => {
   const isMounted = shallowRef(mount)
-  app = createApp({
-    setup() {
-      const { stack } = useDialogs()
-      return () => isMounted.value ? h(StackHost, { entries: stack.value, presentation }) : null
-    }
-  }).use(createDialogs())
+  const host = () => isMounted.value ? h(AutomaticHost, { presentation }) : null
+  app = createApp({ render: () => page ? [h('main', [page()]), host()] : host() }).use(createDialogs())
   app.config.errorHandler = (error) => errors.push(error)
   app.config.warnHandler = (warning) => {
     // Vue says this after each error in `setup`

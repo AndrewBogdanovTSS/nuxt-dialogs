@@ -34,6 +34,14 @@ Three kinds of dialogs need more:
 <DialogHost v-model:open="open" :dialog="quickShop" :props="{ id }" @result="onResult" />
 ```
 
+Which host
+
+- A `<DialogHost>` renders the dialog that it names, and the automatic host renders every other one. All
+  share one stack. The slots of a `<DialogHost>` go to the component of the dialog.
+- When several hosts name one dialog, the one that came last takes it. An open dialog stays in its host.
+- When a host unmounts, or `<KeepAlive>` puts its page aside, its open dialog is dismissed with the
+  reason `unmounted`.
+
 `keep-mounted`
 
 - The closed dialog is hidden, not removed. The package sets `display: none` on the root of its
@@ -78,4 +86,5 @@ Both
 - A modal that is open in the first HTML is visible at once, but blocks the page only after hydration.
 - A URL with a path of its own, such as `/products/1` over `/products`, works from the parent page with
   `closeOnNavigation: false`. The parent page has to stay mounted.
-- There is no code yet. Until the tests for this exist, `pnpm evidence` passes without checking it.
+- `test/browser/dialog-host.browser.ts` covers which host renders a dialog. There is no code yet for
+  `keep-mounted`, `v-model:open` and the server, so nothing checks those.
