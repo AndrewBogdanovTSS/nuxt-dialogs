@@ -203,7 +203,7 @@ describe.each([['with a presentation', Modal], ['without a presentation', undefi
     void whole.open()
     await shows('whole')
     isBroken.value = true
-    await vi.waitFor(() => expect(errors).toMatchObject([{ message: 'part' }]))
+    await until(() => expect(errors).toMatchObject([{ message: 'part' }]))
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect([whole.isOpen, texts()]).toEqual([true, ['whole']])
   })
