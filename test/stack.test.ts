@@ -1,0 +1,191 @@
+import { computed } from 'vue'
+import { describe, expect, it, vi } from 'vite-plus/test'
+import { createDialogStack } from '../src/core/stack'
+
+const contentOf = (stack: { entries: readonly { content: string }[] }) => stack.entries.map(({ content }) => content)
+
+/** The result when it is there by now, or `pending`. */
+const settled = (result: Promise<unknown>) => Promise.race([result, Promise.resolve('pending')])
+
+describe('rule 1: every open() settles exactly once', () => {
+  it('with the value it is resolved with', async () => {
+    const entry = createDialogStack<string>().open<number>('a')
+    entry.resolve(1)
+    expect(await entry.result).toEqual({ status: 'resolved', value: 1 })
+  })
+
+  it('and ignores everything after the first answer', async () => {
+    const onClose = vi.fn()
+    const entry = createDialogStack<string>({ onClose }).open<number>('a')
+    entry.dismiss('user')
+    entry.resolve(1)
+    entry.dismiss('close')
+    expect(await entry.result).toEqual({ status: 'dismissed', reason: 'user' })
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('when the component throws', async () => {
+    const stack = createDialogStack<string>()
+    const entry = stack.open('a')
+    const error = new Error('setup')
+    entry.dismiss('error', error)
+    expect(await entry.result).toEqual({ status: 'dismissed', reason: 'error', error })
+    expect(stack.entries).toEqual([])
+  })
+
+  it('when the host unmounts', async () => {
+    const entry = createDialogStack<string>().open('a')
+    entry.dismiss('unmounted')
+    expect(await entry.result).toEqual({ status: 'dismissed', reason: 'unmounted' })
+  })
+
+  it('on the server, where nothing opens', async () => {
+    const onOpen = vi.fn()
+    const onClose = vi.fn()
+    const stack = createDialogStack<string>({ ssr: true, onOpen, onClose })
+    expect(await stack.open('a').result).toEqual({ status: 'dismissed', reason: 'ssr' })
+    expect(stack.entries).toEqual([])
+    expect(onOpen).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+})
+
+it('rule 2: an entry joins the stack in open(), and reading never changes the order', () => {
+  const stack = createDialogStack<string>()
+  const rendered = computed(() => contentOf(stack))
+  stack.open('a')
+  const b = stack.open('b')
+  expect(rendered.value).toEqual(['a', 'b'])
+  stack.open('c')
+  b.dismiss('close')
+  expect(rendered.value).toEqual(['a', 'c'])
+  stack.open('b')
+  expect(rendered.value).toEqual(['a', 'c', 'b'])
+})
+
+it('rule 3: a dialog leaves by identity, so a lower one can close first', async () => {
+  const stack = createDialogStack<string>()
+  const lower = stack.open('same')
+  const upper = stack.open('same')
+  lower.dismiss('close')
+  expect(stack.entries).toEqual([upper])
+  expect(await settled(upper.result)).toBe('pending')
+})
+
+it('rule 4: three nested dialogs close one by one from the top', () => {
+  const stack = createDialogStack<string>()
+  for (const content of ['a', 'b', 'c']) stack.open(content)
+  stack.closeTop()
+  expect(contentOf(stack)).toEqual(['a', 'b'])
+  stack.closeTop()
+  expect(contentOf(stack)).toEqual(['a'])
+  stack.closeTop()
+  expect(contentOf(stack)).toEqual([])
+})
+
+describe('rule 5: closeTop()', () => {
+  it('does nothing and calls nothing when nothing is open', () => {
+    const onClose = vi.fn()
+    createDialogStack<string>({ onClose }).closeTop()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('dismisses with the reason `close`', async () => {
+    const stack = createDialogStack<string>()
+    const { result } = stack.open('a')
+    stack.closeTop()
+    expect(await result).toEqual({ status: 'dismissed', reason: 'close' })
+  })
+})
+
+describe('rule 6: closeAll()', () => {
+  it('closes from the top down', () => {
+    const closed: string[] = []
+    const stack = createDialogStack<string>({ onClose: ({ content }) => closed.push(content) })
+    for (const content of ['a', 'b', 'c']) stack.open(content)
+    stack.closeAll()
+    expect(closed).toEqual(['c', 'b', 'a'])
+    expect(stack.entries).toEqual([])
+  })
+
+  it('leaves a dialog open that was opened in response', () => {
+    const stack = createDialogStack<string>({ onClose: ({ content }) => content === 'b' && stack.open('response') })
+    stack.open('a')
+    stack.open('b')
+    stack.closeAll()
+    expect(contentOf(stack)).toEqual(['response'])
+  })
+
+  it('closes a dialog once when closing another one already closed it', () => {
+    const closed: string[] = []
+    const stack = createDialogStack<string>({
+      onClose: ({ content }) => {
+        closed.push(content)
+        if (content === 'b') a.dismiss('unmounted')
+      }
+    })
+    const a = stack.open('a')
+    stack.open('b')
+    stack.closeAll()
+    expect(closed).toEqual(['b', 'a'])
+  })
+})
+
+it('rule 7: two open() calls in one tick give two entries in call order', async () => {
+  const stack = createDialogStack<string>()
+  const [first, second] = [stack.open<string>('a'), stack.open<string>('b')]
+  expect(stack.entries).toEqual([first, second])
+  second.resolve('second')
+  first.resolve('first')
+  expect(await Promise.all([first.result, second.result])).toEqual([
+    { status: 'resolved', value: 'first' }, { status: 'resolved', value: 'second' }
+  ])
+})
+
+it('rule 8: a dialog opened before there is a host waits in the stack', async () => {
+  const stack = createDialogStack<string>()
+  const { result } = stack.open('early')
+  await new Promise((resolve) => setTimeout(resolve))
+  expect(await settled(result)).toBe('pending')
+  // The host that mounts now
+  expect(computed(() => contentOf(stack)).value).toEqual(['early'])
+})
+
+describe('level', () => {
+  it('puts a new dialog above every open one', () => {
+    const stack = createDialogStack<string>()
+    expect(['a', 'b', 'c'].map((content) => stack.open(content).level)).toEqual([1, 2, 3])
+  })
+
+  it('stays the same while the dialog is open, and is never shared', () => {
+    const stack = createDialogStack<string>()
+    const a = stack.open('a')
+    const b = stack.open('b')
+    a.dismiss('close')
+    const c = stack.open('c')
+    expect([b.level, c.level]).toEqual([2, 3])
+  })
+
+  it('starts again when everything is closed', () => {
+    const stack = createDialogStack<string>()
+    stack.open('a').dismiss('close')
+    expect(stack.open('b').level).toBe(1)
+  })
+})
+
+it('keeps the stacks of two apps apart', () => {
+  const [one, two] = [createDialogStack<string>(), createDialogStack<string>()]
+  one.open('a')
+  expect(two.entries).toEqual([])
+  expect(two.open('b').level).toBe(1)
+})
+
+it('calls onOpen when the dialog is in the stack, and onClose when it has left', async () => {
+  const seen: unknown[] = []
+  const stack = createDialogStack<string>({
+    onOpen: ({ content }) => seen.push(['open', content, stack.entries.length]),
+    onClose: ({ content }, result) => seen.push(['close', content, stack.entries.length, result])
+  })
+  stack.open<number>('a').resolve(1)
+  expect(seen).toEqual([['open', 'a', 1], ['close', 'a', 0, { status: 'resolved', value: 1 }]])
+})

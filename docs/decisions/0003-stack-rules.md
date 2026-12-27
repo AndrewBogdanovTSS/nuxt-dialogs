@@ -51,7 +51,7 @@ The stack belongs to one Nuxt app and never to a module: on the server, requests
 ## Consequences
 
 - The stack lives in code that renders nothing, so that a unit test can hold it to each rule.
-- `level` counts every open dialog, detached ones too. So a tooltip shows above its modal, and a
-  modal that opens later shows above a banner.
+- `level` is one above the highest open dialog, detached ones too, and stays the same until the dialog
+  closes. So a tooltip shows above its modal, and a modal that opens later shows above a banner.
 - A detached dialog is the app's choice and never a default, also not for a dialog with an anchor.
 - There is no code yet. Until those tests exist, `pnpm evidence` passes without checking this.
