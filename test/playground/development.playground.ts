@@ -7,7 +7,7 @@ import { root } from './static'
 const copy = `${root}/hot.local.d`
 rmSync(copy, { recursive: true, force: true })
 mkdirSync(copy)
-for (const path of ['app', 'breakpoints.ts', 'uno.config.ts', 'nuxt.config.ts', 'package.json']) {
+for (const path of ['app', 'layers', 'breakpoints.ts', 'uno.config.ts', 'nuxt.config.ts', 'package.json']) {
   cpSync(`${root}/${path}`, `${copy}/${path}`, { recursive: true })
 }
 

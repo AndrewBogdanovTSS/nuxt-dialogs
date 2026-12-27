@@ -23,7 +23,12 @@ const groups = {
     { to: '/features/host', title: 'Host' },
     { to: '/features/context', title: 'Context' },
     { to: '/features/loading', title: 'Loading' },
-    { to: '/features/error', title: 'Error' }
+    { to: '/features/error', title: 'Error' },
+    { to: '/features/navigation', title: 'Navigation' },
+    { to: '/features/url', title: 'URL' },
+    { to: '/features/server', title: 'Server' },
+    { to: '/features/layers', title: 'Layers' },
+    { to: '/features/hooks', title: 'Hooks' }
   ]
 }
 const link = 'block rounded-md px-3 py-1.5 hover:bg-slate-100'

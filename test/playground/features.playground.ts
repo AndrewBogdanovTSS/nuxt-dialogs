@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { BUTTON } from './static'
-import { DIALOG, visit } from './visit'
+import { address, DIALOG, newPage, visit } from './visit'
 
-const button = (text: string) => `main .button:text-is("${text}")`
+const button = (text: string) => `main button:text-is("${text}")`
 
 describe('the page about the result', () => {
   it('shows a value with its type, and an answer without one', async () => {
@@ -150,5 +150,105 @@ it('the page about errors ends a surface that fails before it shows, and keeps o
   expect(complaints.some((text) => text.includes('There is no stock data'))).toBe(true)
   expect(complaints.some((text) => text.includes('The button is broken'))).toBe(true)
   expect(complaints.filter((text) => !/no stock data|button is broken/.test(text))).toEqual([])
+  await page.close()
+})
+
+it('the page about navigation loses its modal on a new page only, and the panel never', async () => {
+  const { page, complaints, open, gone, result } = await visit('features/navigation')
+  const back = async () => {
+    await page.click('nav a[href="/features/navigation"]')
+    await page.waitForSelector('h1:text-is("Navigation")')
+  }
+  const isHome = () => page.waitForSelector('h1:has-text("vue-hoverboard")')
+  await open()
+  await page.click(`${DIALOG} a:text-is("A new query")`)
+  await page.waitForURL('**/features/navigation?step=2')
+  await page.waitForTimeout(300)
+  expect(await page.locator(`${DIALOG}:visible`).count()).toBe(1)
+  await page.click(`${DIALOG} a:text-is("Another page")`)
+  await isHome()
+  await gone()
+  await back()
+  expect(await result()).toEqual({ status: 'dismissed', reason: 'navigation' })
+  await page.click(button('One that stays'))
+  await page.click(`${DIALOG} a:text-is("Another page")`)
+  await isHome()
+  await page.waitForTimeout(300)
+  await page.click(`${DIALOG} button:text-is("Close")`)
+  await gone()
+  await back()
+  expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
+  expect(complaints).toEqual([])
+  await page.close()
+})
+
+it('the page about the URL opens the product of the address, and closing it cleans the address', async () => {
+  const { page, complaints, gone, result } = await visit('features/url?product=2&color=red')
+  const shows = (name: string) => page.waitForSelector(`${DIALOG} h2:text-is("${name}")`)
+  await shows('Wool socks')
+  await page.keyboard.press('Escape')
+  // While it leaves, it still has its product
+  expect(await page.textContent(`${DIALOG} h2:not(.sr-only)`)).toContain('Wool socks')
+  await gone()
+  expect(new URL(page.url()).search).toBe('?color=red')
+  expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
+  await page.goBack()
+  await shows('Wool socks')
+  await page.goForward()
+  await gone()
+  expect(await result()).toEqual({ status: 'dismissed', reason: 'close' })
+  await page.click('main a:text-is("Rain jacket")')
+  await shows('Rain jacket')
+  expect(new URL(page.url()).search).toBe('?color=red&product=3')
+  await page.click(`${DIALOG} .button-main`)
+  await gone()
+  expect(await result()).toEqual({ status: 'resolved', value: { name: 'Rain jacket', size: 'M' } })
+  expect(complaints).toEqual([])
+  await page.close()
+})
+
+it('the page about the server has the closed menu and the open banner in its HTML', async () => {
+  const html = await (await fetch(address('/features/server'))).text()
+  expect(/<nav[^>]*aria-label="Shop"[^>]*>/.exec(html)?.[0]).toContain('display:none')
+  expect(html).toContain('href="/presentations/side-panel"')
+  expect(/<aside[^>]*>/.exec(html)?.[0]).toContain('aria-label="Spring sale"')
+  const quiet = await newPage({ javaScriptEnabled: false })
+  await quiet.goto(address('/features/server'))
+  expect(await quiet.getByRole('complementary', { name: 'Spring sale' }).isVisible()).toBe(true)
+  await quiet.close()
+  const { page, complaints, result } = await visit('features/server')
+  await expect.poll(() => page.textContent('[data-html]')).toMatch(/<nav [^]*<aside /)
+  await page.click('aside button:text-is("Use the code")')
+  await page.waitForSelector('aside', { state: 'detached' })
+  expect(await result()).toEqual({ status: 'resolved', value: 'SPRING20' })
+  expect(complaints).toEqual([])
+  await page.close()
+})
+
+it('the page about layers has the surface and the card of the app, and the other surface of the layer', async () => {
+  const { page, complaints, gone } = await visit('features/layers')
+  for (const [name, title] of [['Welcome', 'Welcome from the app'], ['Contact', 'Contact from the layer']] as const) {
+    await page.click(button(name))
+    await page.waitForSelector(`[data-from=app] h2:text-is("${title}")`)
+    await page.keyboard.press('Escape')
+    await gone()
+  }
+  expect(complaints).toEqual([])
+  await page.close()
+})
+
+it('the page about the hooks writes down each surface once', async () => {
+  const { page, complaints, open, gone } = await visit('features/hooks')
+  const log = async () => (await page.locator('main ol li').allTextContents()).map((text) => text.trim())
+  await open()
+  await page.click(`${DIALOG} button:text-is("Red")`)
+  await gone()
+  await open()
+  await page.keyboard.press('Escape')
+  await gone()
+  const opened = 'surface:open, Choose a color'
+  const closed = 'surface:close, Choose a color'
+  expect(await log()).toEqual([opened, `${closed}, resolved`, opened, `${closed}, user`])
+  expect(complaints).toEqual([])
   await page.close()
 })
