@@ -34,11 +34,16 @@ const onCancel = (event: Event) => {
   event.preventDefault()
   emit('dismiss')
 }
+
+/** A `<form method="dialog">` in the content closes the element without the event `cancel`. */
+const onClose = () => {
+  if (open.value && !dialog.value?.open) emit('dismiss')
+}
 </script>
 
 <template>
   <!-- `closedby` lets a click outside cancel it, in browsers that know the attribute -->
-  <dialog ref="dialog" closedby="any" class="fixed z-10 overflow-y-auto bg-white text-slate-900 shadow-xl" @cancel="onCancel">
+  <dialog ref="dialog" closedby="any" class="fixed z-10 overflow-y-auto bg-white text-slate-900 shadow-xl" @cancel="onCancel" @close="onClose">
     <slot />
   </dialog>
 </template>
