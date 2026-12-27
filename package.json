@@ -49,7 +49,8 @@
     "test:unit": "vp test",
     "test:coverage": "vp test test/stack.test.ts --coverage --coverage.reporter=text --coverage.thresholds.100",
     "test:browser": "vp test --config vite.browser.config.ts",
-    "test:nuxt": "pnpm --filter nuxt-dialogs-fixture-basic typecheck && vp test --config vite.nuxt.config.ts",
+    "test:nuxt": "pnpm test:nuxt-types && vp test --config vite.nuxt.config.ts",
+    "test:nuxt-types": "pnpm --filter nuxt-dialogs-fixture-basic exec nuxt prepare && pnpm --filter nuxt-dialogs-fixture-basic exec vue-tsc --build --noEmit",
     "test:types": "pnpm --filter nuxt-dialogs-type-tests exec vue-tsc --noEmit",
     "check:commits": "node scripts/check-commits.ts",
     "check:steps": "node scripts/check-steps.ts",
@@ -119,6 +120,14 @@
         "reader": "vitest",
         "timeoutMs": 120000,
         "why": "The host in Chromium. Transitions and focus do not exist in Node."
+      },
+      {
+        "name": "nuxt",
+        "kind": "tests",
+        "command": "pnpm test:nuxt",
+        "reader": "vitest",
+        "timeoutMs": 180000,
+        "why": "The module in a real Nuxt app, built and in development, with the types that a page gets. Reads dist/."
       },
       {
         "name": "commits",
