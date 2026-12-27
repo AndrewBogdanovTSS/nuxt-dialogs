@@ -22,14 +22,25 @@ for them.
 
 ## Decision
 
+The option `mode` says how a dialog joins:
+
+- `stack`, the default: on top of the others.
+- `replace`: the top dialog is dismissed first, with the reason `replaced`. When the top dialog holds
+  the anchor of the new one, nothing is dismissed (DEC-0005).
+- `detached`: outside the order, see rule 9.
+
+The rules:
+
 1. Every `open()` settles exactly once: also when the component throws, on the server, and when the
    host unmounts.
-2. An entry joins the stack in `open()`, not on render. A re-render never changes the order.
+2. An entry joins the stack when the dialog opens, by `open()` or by the model of its host (DEC-0006),
+   not on render. A re-render never changes the order.
 3. A dialog leaves the stack by identity, so a lower one can close first.
 4. Any depth works: three nested dialogs close one by one from the top.
 5. `closeTop()` with nothing open does nothing and fires no hook.
 6. `closeAll()` works on a snapshot from the top down. A dialog opened in response stays open.
-7. Two `open()` calls in one tick give two entries in call order.
+7. Two `open()` calls in one tick give two entries in call order. When the dialog has one instance
+   (DEC-0006), the second dismisses the first.
 8. `open()` before the host mounts waits and then shows.
 9. A dialog with the mode `detached` stays outside the order: `closeTop()`, `replace`, and the `isTop`
    and `isActive` (DEC-0007) of other dialogs do not see it. Its own are false. `closeAll()` closes it

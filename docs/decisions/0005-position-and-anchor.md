@@ -31,26 +31,35 @@ Over the page is the default. The `anchor` option names the element for the seco
 defineDialog(AddressForm)
 
 // At an element, also when the code that opens it is far from the header
-const miniCart = defineDialog(MiniCart, { anchor: () => document.querySelector('#cart-icon') })
+const miniCart = defineDialog(MiniCart, {
+  presentation: 'popover',
+  anchor: () => document.querySelector('#cart-icon')
+})
 
 // At the element that was clicked
+const quickShop = defineDialog(QuickShop, { presentation: 'popover' })
 quickShop.open({ productId }, { anchor: event.currentTarget })
 ```
 
 - `anchor` is an element, a ref or a getter. It is read when the dialog opens, and that element stays
   the anchor until the dialog closes. When there is no element, the dialog opens over the page.
+- An anchor does not change the presentation. The default `adaptive` is a modal (DEC-0007), so a dialog
+  at an element names its own.
 - The package passes the anchor to the presentation and never computes a position. The presentation
   does that with CSS anchor positioning or a library, or ignores the anchor.
 - When the anchor leaves the page, or the dialog that holds it closes, the anchored dialog is
-  dismissed with the reason `unmounted`. It also renders inside that dialog (DEC-0007).
-- The mode `replace` skips the dialog that holds the anchor. A menu inside a modal does not close the
-  modal.
+  dismissed with the reason `unmounted`. It also renders inside that dialog, unless it has a
+  `<DialogHost>` of its own (DEC-0007).
+- When the top dialog holds the anchor, the mode `replace` dismisses nothing. A menu inside a modal does
+  not close the modal, nor a dialog below it.
 
 ## Consequences
 
 - The position does not depend on the presentation strategy of DEC-0004. A mini-cart can be one
-  component whose CSS uses the anchor on wide screens only, or two components of which only one reads
-  the anchor.
+  component whose CSS uses the anchor on wide screens only, when one focus rule fits both widths.
+  Otherwise it is two components, of which only one reads the anchor.
+- A native modal makes everything outside it inert. So a dialog that opens from a modal at an element
+  outside it, such as the mini-cart, needs `replace`, which closes the modal first.
 - The presentation has the anchor, so it can leave a click on it out of "click outside". Otherwise
   that click would close the dialog and open it again.
 - Hover, delays and the attributes of the trigger, such as `aria-expanded`, belong to the app and to

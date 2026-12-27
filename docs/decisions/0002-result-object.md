@@ -23,9 +23,19 @@ treat a page navigation as consent, and the types would not object.
 type DialogResult<T> =
   | { status: 'resolved', value: T }
   | { status: 'dismissed', reason: DismissReason, error?: unknown }
+
+type DismissReason = 'user' | 'close' | 'replaced' | 'navigation' | 'unmounted' | 'ssr' | 'error'
 ```
 
-`value` cannot be read until `status` is checked.
+`value` cannot be read until `status` is checked. The reasons:
+
+- `user`: the dialog or its presentation emitted `dismiss`;
+- `close`: the app closed it, with `close()`, `closeTop()`, `closeAll()` or the model of its host;
+- `replaced`: another dialog took its place;
+- `navigation`: the path changed;
+- `unmounted`: its host, its anchor or the dialog that holds the anchor went away;
+- `ssr`: `open()` was called on the server;
+- `error`: the component threw, and `error` has what it threw.
 
 ## Consequences
 

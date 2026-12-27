@@ -39,6 +39,7 @@ defineDialog(AddressForm, { presentation: { base: 'panel', lg: 'modal' } })
 - The app gives the name `adaptive` a component, as it does for any other name. Without one, the
   dialog renders with nothing around it, and its own CSS does the work. Any other name without a
   component is an error.
+- `presentation: false` renders a dialog with nothing around it, also when `adaptive` has a component.
 - With names by breakpoint, the choice stays until the dialog closes, also when the window is
   resized or the device is turned.
 

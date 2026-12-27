@@ -36,9 +36,9 @@ Three kinds of dialogs need more:
 
 `keep-mounted`
 
-- The closed dialog is hidden, not removed. It joins the stack when it opens, like any other.
-- There is one instance. A second `open()` dismisses the first with the reason `replaced` and passes
-  its props on.
+- The closed dialog is hidden, not removed. The package sets `display: none` on the root of its
+  presentation, or of the dialog itself when it has none, so that needs one root element.
+- It joins the stack when it opens, like any other.
 
 `v-model:open`
 
@@ -55,8 +55,11 @@ Three kinds of dialogs need more:
 
 Both
 
-- The presentation has to be one name. The server does not know the screen width, so with names by
-  breakpoint (DEC-0004) the dialog renders in the browser only, with a warning in development.
+- There is one instance. A second `open()` dismisses the first with the reason `replaced` and passes
+  its props on.
+- The presentation has to be one name or `false`. The server does not know the screen width, so with
+  names by breakpoint (DEC-0004) the dialog renders in the browser only, and only while it is open,
+  with a warning in development.
 - An anchor (DEC-0005) is read in the browser, after hydration.
 
 ## Consequences
@@ -69,6 +72,9 @@ Both
 - A presentation cannot teleport to `body` on the server: Nuxt renders only the target `#teleports`.
 - A kept dialog adds its content to the HTML of every page it stands on, and its code loads at once.
   What the user typed stays after it closes.
+- A mega menu that is a modal drawer on a phone is two dialogs: a kept menu, whose links are in the
+  HTML, and a drawer that opens in the browser. One dialog would need independent components, and the
+  server does not render those.
 - A modal that is open in the first HTML is visible at once, but blocks the page only after hydration.
 - A URL with a path of its own, such as `/products/1` over `/products`, works from the parent page with
   `closeOnNavigation: false`. The parent page has to stay mounted.
