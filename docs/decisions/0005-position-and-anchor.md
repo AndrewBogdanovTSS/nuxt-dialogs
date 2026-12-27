@@ -55,6 +55,6 @@ quickShop.open({ productId }, { anchor: event.currentTarget })
   that click would close the dialog and open it again.
 - Hover, delays and the attributes of the trigger, such as `aria-expanded`, belong to the app and to
   the presentation.
-- Nothing opens on the server, so the links of a mega menu are not in the HTML that the server sends.
-  An app that needs them there has to render them in the page itself.
+- The links of a mega menu are in the HTML that the server sends only when its host keeps it mounted
+  (DEC-0006).
 - There is no code yet. Until the tests for this exist, `pnpm evidence` passes without checking it.
