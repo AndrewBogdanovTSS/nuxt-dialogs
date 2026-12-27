@@ -1,7 +1,7 @@
 import { computed, createApp, createRenderer, defineComponent } from 'vue'
 import type { Component } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createHoverboard, defineSurface, useSurfaces } from '../src/runtime'
+import { createHoverboard, defineSurface, useSurfaces } from '../src/index'
 
 const Confirm = defineComponent({ name: 'Confirm', props: { message: String } })
 const Banner = defineComponent({ name: 'Banner', props: { text: String } })
@@ -13,9 +13,9 @@ const stackOf = (app: InstalledApp) => app.runWithContext(useSurfaces).stack
 const componentsOf = (app: InstalledApp): Component[] => stackOf(app).value.map(({ content }) => content.component)
 
 /** A copy of the entry that has seen no app yet. */
-const freshRuntime = async () => {
+const freshCopy = async () => {
   vi.resetModules()
-  return import('../src/runtime')
+  return import('../src/index')
 }
 
 afterEach(() => {
@@ -34,12 +34,12 @@ describe('defineSurface', () => {
 
   it('needs no app until it opens', async () => {
     vi.stubGlobal('window', {})
-    const runtime = await freshRuntime()
-    const confirm = runtime.defineSurface(Confirm)
+    const copy = await freshCopy()
+    const confirm = copy.defineSurface(Confirm)
     expect(() => confirm.open()).toThrow('createHoverboard')
-    const app = createApp({}).use(runtime.createHoverboard())
+    const app = createApp({}).use(copy.createHoverboard())
     void confirm.open()
-    expect(app.runWithContext(runtime.useSurfaces).stack.value).toHaveLength(1)
+    expect(app.runWithContext(copy.useSurfaces).stack.value).toHaveLength(1)
   })
 
   it('says whether it is open, also when it was opened twice', () => {
@@ -144,29 +144,29 @@ describe('on the server', () => {
   const ssr = { status: 'dismissed', reason: 'ssr' }
 
   it('opens nothing, in a component and outside of one', async () => {
-    const runtime = await freshRuntime()
-    const app = createApp({}).use(runtime.createHoverboard())
-    const confirm = runtime.defineSurface(Confirm)
+    const copy = await freshCopy()
+    const app = createApp({}).use(copy.createHoverboard())
+    const confirm = copy.defineSurface(Confirm)
     expect(await app.runWithContext(() => confirm.open())).toEqual(ssr)
     expect(await confirm.open()).toEqual(ssr)
     expect(confirm.isOpen).toBe(false)
   })
 
   it('does not look for the anchor', async () => {
-    const runtime = await freshRuntime()
-    const app = createApp({}).use(runtime.createHoverboard())
+    const copy = await freshCopy()
+    const app = createApp({}).use(copy.createHoverboard())
     const anchor = vi.fn()
-    const confirm = runtime.defineSurface(Confirm, { anchor })
+    const confirm = copy.defineSurface(Confirm, { anchor })
     expect(await app.runWithContext(() => confirm.open())).toEqual(ssr)
     expect(await confirm.open()).toEqual(ssr)
     expect(anchor).not.toHaveBeenCalled()
   })
 
   it('keeps no app for the next request', async () => {
-    const runtime = await freshRuntime()
-    createApp({}).use(runtime.createHoverboard())
+    const copy = await freshCopy()
+    createApp({}).use(copy.createHoverboard())
     vi.stubGlobal('window', {})
-    expect(() => runtime.useSurfaces()).toThrow('createHoverboard')
+    expect(() => copy.useSurfaces()).toThrow('createHoverboard')
   })
 })
 

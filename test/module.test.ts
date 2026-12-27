@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test'
-import module from '../src/module'
+import module from '../src/nuxt'
 
 describe('module', () => {
-  it('reads its options from `surfaces` and asks for Nuxt 4', async () => {
+  it('reads its options from `hoverboard` and asks for Nuxt 4', async () => {
     expect(await module.getMeta?.()).toMatchObject({
       name: 'vue-hoverboard',
       configKey: 'hoverboard',

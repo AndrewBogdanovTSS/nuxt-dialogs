@@ -1,4 +1,4 @@
-import type { SurfaceResult } from 'vue-hoverboard/runtime'
+import type { SurfaceResult } from 'vue-hoverboard'
 
 /** Keeps what `open()` returned, so that the page can show it. */
 export const useResult = () => {

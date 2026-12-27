@@ -1,4 +1,4 @@
-/** The entry `vue-hoverboard/runtime`: what an app calls. It imports only `vue`. */
+/** The entry `vue-hoverboard`: what an app calls. It imports only `vue`. */
 import { markRaw } from 'vue'
 import type { Component } from 'vue'
 import { currentSurfaces } from './core/app'

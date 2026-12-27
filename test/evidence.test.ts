@@ -28,7 +28,7 @@ describe('evidenceProblems', () => {
     ['failed', { unit: block('tests-000002', 'pnpm test:unit', '1') }, 'the step `unit` failed'],
     ['stopped', { unit: block('tests-000002', 'pnpm test:unit', '124 (timeout)') }, 'the step `unit` failed'],
     ['missing', { unit: '' }, 'the step `unit` did not run'],
-    ['uncommitted', { tree: ' M src/module.ts' }, 'it was gathered with changes that are not committed']
+    ['uncommitted', { tree: ' M src/nuxt.ts' }, 'it was gathered with changes that are not committed']
   ])('refuses a bundle with a %s part', (_, parts, problem) => {
     expect(evidenceProblems(bundle(parts), sha, steps)).toEqual([problem])
   })

@@ -2,7 +2,7 @@ import { defineAsyncComponent, defineComponent, h } from 'vue'
 import type { Component } from 'vue'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { userEvent } from 'vite-plus/test/browser/context'
-import { defineSurface, SurfaceHost } from '../../src/runtime'
+import { defineSurface, SurfaceHost } from '../../src/index'
 import { Native, Reka } from './presentations'
 import { Ask, isEmpty, rests, root, shows, start, texts, until } from './setup'
 

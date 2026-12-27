@@ -1,7 +1,7 @@
 import { breakpoints } from './breakpoints'
 
 export default defineNuxtConfig({
-  modules: ['vue-hoverboard', '@unocss/nuxt'],
+  modules: ['vue-hoverboard/nuxt', '@unocss/nuxt'],
   hoverboard: {
     presentations: {
       adaptive: 'AppAdaptive',

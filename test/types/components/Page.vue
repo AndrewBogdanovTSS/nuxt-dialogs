@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { defineSurface, SurfaceHost } from 'vue-hoverboard/runtime'
+import { defineSurface, SurfaceHost } from 'vue-hoverboard'
 import Confirm from './Confirm.vue'
 import Pick from './Pick.vue'
 

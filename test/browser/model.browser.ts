@@ -1,8 +1,8 @@
 import { computed, defineComponent, h, KeepAlive, ref } from 'vue'
 import type { VNodeChild } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { defineSurface, SurfaceHost, setLeaving, useSurfaceContext, useSurfaces } from '../../src/runtime'
-import type { SurfaceContext, SurfaceResult } from '../../src/runtime'
+import { defineSurface, SurfaceHost, setLeaving, useSurfaceContext, useSurfaces } from '../../src/index'
+import type { SurfaceContext, SurfaceResult } from '../../src/index'
 import { app, click, rests, root, start, texts, transition, until } from './setup'
 
 let context: SurfaceContext | undefined

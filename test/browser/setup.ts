@@ -4,8 +4,8 @@ import type { App, Component, VNodeChild } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, beforeEach, expect, vi } from 'vite-plus/test'
 import { AutomaticHost } from '../../src/core/surface-host'
-import { createHoverboard } from '../../src/runtime'
-import type { HoverboardOptions } from '../../src/runtime'
+import { createHoverboard } from '../../src/index'
+import type { HoverboardOptions } from '../../src/index'
 
 declare module '../../src/core/types' {
   interface SurfacePresentations { modal: true, panel: true }

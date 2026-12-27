@@ -121,8 +121,8 @@ export default defineConfig({
 
   pack: {
     entry: {
-      module: 'src/module.ts',
-      runtime: 'src/runtime.ts'
+      index: 'src/index.ts',
+      nuxt: 'src/nuxt.ts'
     },
     format: ['esm'],
     platform: 'neutral',

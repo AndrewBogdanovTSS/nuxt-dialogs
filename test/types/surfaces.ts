@@ -4,8 +4,8 @@
  */
 import { defineAsyncComponent, defineComponent, ref } from 'vue'
 import type { Component, DefineComponent } from 'vue'
-import { defineSurface, useSurfaceContext, useSurfaces } from 'vue-hoverboard/runtime'
-import type { SurfaceResult } from 'vue-hoverboard/runtime'
+import { defineSurface, useSurfaceContext, useSurfaces } from 'vue-hoverboard'
+import type { SurfaceResult } from 'vue-hoverboard'
 import Address from './components/Address.vue'
 import Confirm from './components/Confirm.vue'
 import Help from './components/Help.vue'

@@ -2,7 +2,7 @@ import { defineComponent, h, ref } from 'vue'
 import type { Component } from 'vue'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { page } from 'vite-plus/test/browser/context'
-import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/runtime'
+import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/index'
 import { app, Ask, isEmpty, root, shows, startWith, transition, until, warnings } from './setup'
 
 const names: (string | null)[] = []

@@ -1,7 +1,7 @@
 import { defineAsyncComponent, defineComponent, h, ref } from 'vue'
 import type { Component } from 'vue'
 import { describe, expect, it } from 'vite-plus/test'
-import { defineSurface, SurfaceHost, useSurfaces } from '../../src/runtime'
+import { defineSurface, SurfaceHost, useSurfaces } from '../../src/index'
 import { app, click, isEmpty, Modal, root, shows, start, until } from './setup'
 
 /** What Vite calls when somebody saves a file: a new template, or a new component when the script has changed. */
