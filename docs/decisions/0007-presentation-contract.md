@@ -104,7 +104,7 @@ hoverboard: {
 | Adaptive        | The default: any form    | `<dialog>` with `showModal()`                  | Held                               |
 | Modal           | Address form             | `<dialog>` with `showModal()`                  | Held                               |
 | Alert           | Delete confirmation      | The same, with the role `alertdialog`          | Held, starts at the safe answer    |
-| Modal panel     | Filters on a phone       | `<dialog>` with `showModal()`                  | Held                               |
+| Panel           | Filters on a phone       | `<dialog>` with `showModal()`                  | Held                               |
 | Side panel      | Help beside the page     | `<dialog>` with `show()`                       | Moves in, can leave                |
 | Banner          | Promo                    | `<aside>` or `<section>` with a label          | Stays on the page                  |
 | Popover dialog  | Mini-cart, quick shop    | `<dialog popover>`                             | Moves in, can leave                |

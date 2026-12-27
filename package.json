@@ -49,6 +49,7 @@
     "lint": "vp lint --deny-warnings",
     "typecheck": "tsc --noEmit",
     "playground": "pnpm build && pnpm --filter nuxt-dialogs-playground dev",
+    "playground:reka-ui": "pnpm build && pnpm --filter vue-hoverboard-playground-reka-ui dev",
     "test:unit": "vp test",
     "test:coverage": "vp test test/stack.test.ts --coverage --coverage.reporter=text --coverage.thresholds.100",
     "test:browser": "vp test --config vite.browser.config.ts",
@@ -56,6 +57,7 @@
     "test:nuxt-types": "pnpm --filter nuxt-dialogs-fixture-basic exec nuxt prepare && pnpm --filter nuxt-dialogs-fixture-basic exec vue-tsc --build --noEmit",
     "test:playground": "pnpm test:playground-types && vp test --config vite.playground.config.ts",
     "test:playground-types": "pnpm --filter nuxt-dialogs-playground exec nuxt prepare && pnpm --filter nuxt-dialogs-playground exec vue-tsc --build --noEmit",
+    "test:playground-reka-ui": "pnpm --filter vue-hoverboard-playground-reka-ui typecheck && vp test --config vite.playground-reka-ui.config.ts",
     "test:vue": "pnpm test:vue-types && vp test --config vite.vue.config.ts",
     "test:vue-types": "pnpm --filter vue-hoverboard-fixture-vue exec vue-tsc --noEmit",
     "test:types": "pnpm --filter nuxt-dialogs-type-tests exec vue-tsc --noEmit",
@@ -153,6 +155,15 @@
         "timeoutMs": 180000,
         "on": "ci",
         "why": "The playground is what people copy from. Its types, its static build, every page in Chromium, and edits of an open surface in development. In CI only: it builds a whole app."
+      },
+      {
+        "name": "playground-reka-ui",
+        "kind": "tests",
+        "command": "pnpm test:playground-reka-ui",
+        "reader": "vitest",
+        "timeoutMs": 180000,
+        "on": "ci",
+        "why": "The pages of the playground once more, with `reka-ui` in place of the native element: the package works with a library, and with a presentation that replaces one of a layer. In CI only: it builds a whole app."
       },
       {
         "name": "commits",

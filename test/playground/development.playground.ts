@@ -1,7 +1,7 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createPage, setup, url } from '@nuxt/test-utils/e2e'
 import { afterAll, afterEach, describe, expect, it } from 'vite-plus/test'
-import { modals, root } from './static'
+import { root } from './static'
 
 /** The tests edit files, so they do it in a copy. Git ignores it, and it finds the packages of the playground. */
 const copy = `${root}/hot.local.d`
@@ -12,8 +12,8 @@ for (const path of ['app', 'breakpoints.ts', 'uno.config.ts', 'nuxt.config.ts', 
 }
 
 const FORM = 'AddressForm.vue'
-const MODAL = 'BaseModal.vue'
-const before = new Map([FORM, MODAL].map((name) => [name, readFileSync(`${copy}/app/components/${name}`, 'utf8')]))
+const BASE = 'BaseDialog.vue'
+const before = new Map([FORM, BASE].map((name) => [name, readFileSync(`${copy}/app/components/${name}`, 'utf8')]))
 
 /** Saves the file with other text in it. */
 const edit = (name: string, from: string, to: string) => {
@@ -33,27 +33,6 @@ afterAll(() => {
 /** Without an error handler, as every Nuxt app in development: an error stops Vue in the middle of its work. */
 describe('in development', async () => {
   await setup({ rootDir: copy, browser: true, dev: true })
-
-  it('no example has a warning, neither from Vue nor from `reka-ui`', async () => {
-    const page = await createPage()
-    page.setDefaultTimeout(10_000)
-    const complaints: string[] = []
-    let at = ''
-    page.on('console', (message) => {
-      if (['warning', 'error'].includes(message.type())) complaints.push(`${at}: ${message.text()}`)
-    })
-    page.on('pageerror', (error) => complaints.push(`${at}: ${String(error)}`))
-    for (const { name, button, library } of modals) {
-      at = `${name}, ${library}`
-      await page.goto(url(`/${name}`), { waitUntil: 'hydration' })
-      await page.click(button)
-      await page.waitForSelector(':is([role=dialog], [role=alertdialog], dialog)')
-      await page.keyboard.press('Escape')
-      await page.waitForSelector(':is([role=dialog], [role=alertdialog], dialog)', { state: 'detached' })
-    }
-    expect(complaints).toEqual([])
-    await page.close()
-  }, 60_000)
 
   const open = async () => {
     const page = await createPage()
@@ -76,7 +55,7 @@ describe('in development', async () => {
 
   it.each([
     ['dialog', FORM, "const address = reactive({ name: ''", "const address = reactive({ name: 'edited'", 'edited'],
-    ['presentation', MODAL, 'const show = ', 'const edited = true\nvoid edited\nconst show = ', '']
+    ['presentation', BASE, 'const show = ', 'const edited = true\nvoid edited\nconst show = ', '']
   ])('a new script of the %s starts it again, still open, and it can answer', async (_name, file, from, to, name) => {
     const { page, result, typed } = await open()
     edit(file, from, to)

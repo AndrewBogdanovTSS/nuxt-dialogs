@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** What each modal here is made of: the element of the browser, which holds the focus and knows Escape. */
+/** What each modal and panel here is made of: the element of the browser, which holds the focus and knows Escape. */
 defineProps<{
   /** The name of the dialog for a screen reader. */
   title?: string
@@ -63,10 +63,16 @@ const onClose = () => {
 <style>
 .surface-enter-active, .surface-leave-active { transition: opacity 200ms, translate 200ms; }
 .surface-enter-from, .surface-leave-to { opacity: 0; translate: var(--surface-from, 0 1rem); }
-dialog::backdrop { background: rgb(15 23 42 / 40%); }
+dialog { --dim: rgb(15 23 42 / 40%); }
+dialog::backdrop { background-color: var(--dim); transition: background-color 300ms ease-out; }
+@starting-style {
+  dialog::backdrop { background-color: transparent; }
+}
+/* The backdrop goes at once when the element closes. Its color stays as a shadow, which fades with the dialog. */
+dialog.surface-leave-active { box-shadow: 0 0 0 100vmax var(--dim); }
 /* The page behind does not scroll */
 html:has(dialog:modal) { overflow: hidden; padding-right: var(--scrollbar, 0); }
 @media (prefers-reduced-motion: reduce) {
-  .surface-enter-active, .surface-leave-active { transition-duration: 1ms; }
+  .surface-enter-active, .surface-leave-active, dialog::backdrop { transition-duration: 1ms; }
 }
 </style>

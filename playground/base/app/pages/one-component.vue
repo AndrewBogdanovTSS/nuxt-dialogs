@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { LazyAddressForm } from '#components'
-import adaptive from '~/components/AppAdaptive.vue?raw'
-import base from '~/components/BaseModal.vue?raw'
-import form from '~/components/AddressForm.vue?raw'
+import adaptive from '../components/AppAdaptive.vue?raw'
+import base from '~/components/BaseDialog.vue?raw'
+import form from '../components/AddressForm.vue?raw'
 import source from './one-component.vue?raw'
-import { breakpoints } from '~~/breakpoints'
+import { breakpoints } from '../../breakpoints'
 
 const addressForm = defineSurface(LazyAddressForm, { presentationProps: { title: 'Delivery address' } })
 const { result, show } = useResult()
@@ -13,7 +13,7 @@ const { result, show } = useResult()
 <template>
   <ExamplePage
     title="One component" :result
-    :sources="{ 'one-component.vue': source, 'AppAdaptive.vue': adaptive, 'BaseModal.vue': base, 'AddressForm.vue': form }"
+    :sources="{ 'one-component.vue': source, 'AppAdaptive.vue': adaptive, 'BaseDialog.vue': base, 'AddressForm.vue': form }"
   >
     <p>
       The default. One component stands around the dialog, and its CSS gives it another look on another screen:
