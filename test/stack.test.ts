@@ -318,3 +318,30 @@ describe('isTop and isActive', () => {
     expect([modal.isActive, other.isActive]).toEqual([false, true])
   })
 })
+
+describe('a listener that throws', () => {
+  const failing = () => {
+    throw new Error('listener')
+  }
+
+  it('does not stop closeAll(), and its error is not lost', () => {
+    const later: (() => void)[] = []
+    vi.stubGlobal('queueMicrotask', (task: () => void) => later.push(task))
+    const stack = createDialogStack<string>({ onClose: failing })
+    stack.open('a')
+    stack.open('b')
+    stack.closeAll()
+    vi.unstubAllGlobals()
+    expect(stack.entries).toEqual([])
+    expect(later).toHaveLength(2)
+    expect(later[0]).toThrow('listener')
+  })
+
+  it('does not keep the opened dialog from its caller', () => {
+    vi.stubGlobal('queueMicrotask', () => {})
+    const stack = createDialogStack<string>({ onOpen: failing })
+    const entry = stack.open('a')
+    vi.unstubAllGlobals()
+    expect(stack.entries).toEqual([entry])
+  })
+})

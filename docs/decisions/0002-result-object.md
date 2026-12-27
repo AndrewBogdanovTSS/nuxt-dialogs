@@ -42,5 +42,5 @@ type DismissReason = 'user' | 'close' | 'replaced' | 'navigation' | 'unmounted' 
 - The result is always truthy, so `if (await open())` is still a mistake. Code that uses the answer
   does not compile without the check, but a dialog whose answer is only yes or no stays exposed.
   The README has to show the `status` check first.
-- `test/stack.test.ts` holds the stack to this. `useDialogs()` does not exist yet, so nothing checks what
-  an app gets from it.
+- `test/stack.test.ts` and `test/runtime.test.ts` hold `open()` to this. The type of `value` does not come
+  from the component yet.

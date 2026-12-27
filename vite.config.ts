@@ -115,14 +115,15 @@ export default defineConfig({
 
   pack: {
     entry: {
-      module: 'src/module.ts'
+      module: 'src/module.ts',
+      runtime: 'src/runtime.ts'
     },
     format: ['esm'],
     platform: 'neutral',
     target: 'es2022',
     outDir: 'dist',
     deps: {
-      neverBundle: ['@nuxt/kit', '@nuxt/schema']
+      neverBundle: ['@nuxt/kit', '@nuxt/schema', 'vue']
     },
     dts: true,
     clean: true,
