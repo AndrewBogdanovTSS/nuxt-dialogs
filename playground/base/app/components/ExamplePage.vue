@@ -10,6 +10,9 @@ defineProps<{
   /** The code by file name. What another playground can replace is imported with `~`, so that it shows its own. */
   sources: Record<string, string>
 }>()
+
+/** An error has nothing that JSON shows. */
+const textOf = (value: unknown) => JSON.stringify(value, (_key, part: unknown) => part instanceof Error ? part.message : part, 2)
 </script>
 
 <template>
@@ -34,7 +37,7 @@ defineProps<{
       What <code>open()</code> returned
     </h2>
     <output class="mt-3 block overflow-x-auto rounded-md border border-slate-200 bg-white p-4 text-sm font-mono whitespace-pre">{{
-      result === undefined ? 'Nobody has opened it yet' : result === 'waiting' ? 'It is open' : JSON.stringify(result, null, 2)
+      result === undefined ? 'Nobody has opened it yet' : result === 'waiting' ? 'It is open' : textOf(result)
     }}</output>
 
     <h2 class="mt-10 text-xl font-semibold">

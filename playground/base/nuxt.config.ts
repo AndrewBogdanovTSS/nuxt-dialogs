@@ -6,6 +6,7 @@ export default defineNuxtConfig({
     presentations: {
       adaptive: 'AppAdaptive',
       modal: 'AppModal',
+      skeleton: 'AppSkeleton',
       alert: 'AppAlert',
       panel: 'AppPanel',
       sidePanel: 'AppSidePanel',
@@ -14,7 +15,8 @@ export default defineNuxtConfig({
       megaMenu: 'AppMegaMenu',
       tooltip: 'AppTooltip'
     },
-    breakpoints
+    breakpoints,
+    sizes: { modal: { md: { minWidth: 320, minHeight: 220 } } }
   },
   app: { head: { title: 'vue-hoverboard', htmlAttrs: { lang: 'en' } } },
   compatibilityDate: '2026-12-01',

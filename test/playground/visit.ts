@@ -1,0 +1,65 @@
+/** Opens a page of the playground in Chromium, with what the tests ask it again and again. */
+import process from 'node:process'
+import { chromium } from 'playwright'
+import type { Browser, BrowserContextOptions } from 'playwright'
+import { afterAll, beforeAll } from 'vite-plus/test'
+import { BUTTON } from './static'
+
+export const NARROW = { width: 400, height: 760 }
+export const WIDE = { width: 1280, height: 760 }
+export const DIALOG = ':is([role=dialog], [role=alertdialog], dialog)'
+
+let browser: Browser
+
+beforeAll(async () => {
+  browser = await chromium.launch()
+})
+afterAll(() => browser.close())
+
+export const newPage = (options: BrowserContextOptions) => browser.newPage(options)
+
+/** `build.ts` has built the playground once for all files, and serves it. */
+export const address = (path: string) => `${process.env.PLAYGROUND_ADDRESS}${path}`
+
+export const visit = async (name: string, viewport = NARROW) => {
+  const page = await newPage({ viewport })
+  page.setDefaultTimeout(5000)
+  const complaints: string[] = []
+  page.on('console', (message) => {
+    if (['warning', 'error'].includes(message.type())) complaints.push(message.text())
+  })
+  page.on('pageerror', (error) => complaints.push(String(error)))
+  await page.goto(address(`/${name}`), { waitUntil: 'load' })
+  // Before the hydration a click does nothing
+  await page.waitForFunction(() => (window as { useNuxtApp?: () => { isHydrating?: boolean } }).useNuxtApp?.().isHydrating === false)
+  /** It stands still when its enter transition has ended. */
+  const rests = async () => {
+    await page.waitForSelector(DIALOG)
+    await page.waitForFunction(() => !document.querySelector('[class*=surface-enter]'))
+  }
+  const open = async () => {
+    await page.click(BUTTON)
+    await rests()
+  }
+  const size = () => page.viewportSize() ?? viewport
+  const box = async () => {
+    const { x, y, width, height } = await page.locator(DIALOG).boundingBox() ?? { x: -1, y: -1, width: -1, height: -1 }
+    return { left: x, right: size().width - x - width, bottom: size().height - y - height }
+  }
+  const gone = () => page.waitForSelector(DIALOG, { state: 'detached' })
+  const result = async (): Promise<unknown> => JSON.parse(await page.textContent('output') ?? '')
+  const focused = () => page.evaluate(() => document.activeElement?.getAttribute('name') ?? document.activeElement?.textContent?.trim())
+  const isInside = () => page.evaluate((dialog) => document.querySelector(dialog)?.contains(document.activeElement), DIALOG)
+  /** How far the page goes when somebody turns the wheel. */
+  const scrolls = async () => {
+    const top = () => page.evaluate(() => window.scrollY)
+    const before = await top()
+    await page.mouse.move(200, 20)
+    await page.mouse.wheel(0, before > 0 ? -100 : 100)
+    await page.waitForTimeout(100)
+    return Math.abs(await top() - before)
+  }
+  /** Where the heading of the page begins, which moves when the page gets wider. */
+  const heading = async () => (await page.locator('main h1').boundingBox())?.width
+  return { page, complaints, rests, open, box, gone, result, focused, isInside, scrolls, heading }
+}

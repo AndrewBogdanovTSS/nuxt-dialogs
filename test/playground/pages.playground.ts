@@ -1,67 +1,9 @@
 import { readFileSync } from 'node:fs'
-import { chromium } from 'playwright'
-import type { Browser, Page } from 'playwright'
-import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
+import type { Page } from 'playwright'
+import { describe, expect, it } from 'vite-plus/test'
 import { breakpoints } from '../../playground/base/breakpoints'
-import { BUTTON, isNative, modals, pages, pagesRoot, servePlayground } from './static'
-
-const NARROW = { width: 400, height: 760 }
-const WIDE = { width: 1280, height: 760 }
-const DIALOG = ':is([role=dialog], [role=alertdialog], dialog)'
-
-let browser: Browser
-let site: Awaited<ReturnType<typeof servePlayground>>
-
-beforeAll(async () => {
-  [site, browser] = await Promise.all([servePlayground(), chromium.launch()])
-})
-afterAll(async () => {
-  await browser.close()
-  site.close()
-})
-
-const visit = async (name: string, viewport = NARROW) => {
-  const page = await browser.newPage({ viewport })
-  page.setDefaultTimeout(5000)
-  const complaints: string[] = []
-  page.on('console', (message) => {
-    if (['warning', 'error'].includes(message.type())) complaints.push(message.text())
-  })
-  page.on('pageerror', (error) => complaints.push(String(error)))
-  await page.goto(site.url(`/${name}`), { waitUntil: 'load' })
-  // Before the hydration a click does nothing
-  await page.waitForFunction(() => (window as { useNuxtApp?: () => { isHydrating?: boolean } }).useNuxtApp?.().isHydrating === false)
-  /** It stands still when its enter transition has ended. */
-  const rests = async () => {
-    await page.waitForSelector(DIALOG)
-    await page.waitForFunction(() => !document.querySelector('[class*=surface-enter]'))
-  }
-  const open = async () => {
-    await page.click(BUTTON)
-    await rests()
-  }
-  const size = () => page.viewportSize() ?? viewport
-  const box = async () => {
-    const { x, y, width, height } = await page.locator(DIALOG).boundingBox() ?? { x: -1, y: -1, width: -1, height: -1 }
-    return { left: x, right: size().width - x - width, bottom: size().height - y - height }
-  }
-  const gone = () => page.waitForSelector(DIALOG, { state: 'detached' })
-  const result = async (): Promise<unknown> => JSON.parse(await page.textContent('output') ?? '')
-  const focused = () => page.evaluate(() => document.activeElement?.getAttribute('name') ?? document.activeElement?.textContent?.trim())
-  const isInside = () => page.evaluate((dialog) => document.querySelector(dialog)?.contains(document.activeElement), DIALOG)
-  /** How far the page goes when somebody turns the wheel. */
-  const scrolls = async () => {
-    const top = () => page.evaluate(() => window.scrollY)
-    const before = await top()
-    await page.mouse.move(200, 20)
-    await page.mouse.wheel(0, before > 0 ? -100 : 100)
-    await page.waitForTimeout(100)
-    return Math.abs(await top() - before)
-  }
-  /** Where the heading of the page begins, which moves when the page gets wider. */
-  const heading = async () => (await page.locator('main h1').boundingBox())?.width
-  return { page, complaints, rests, open, box, gone, result, focused, isInside, scrolls, heading }
-}
+import { BUTTON, isNative, modals, pages, pagesRoot } from './static'
+import { address, DIALOG, newPage, visit, WIDE } from './visit'
 
 /** A sheet touches both sides and the bottom, a panel the right side, and a modal nothing. */
 const SHEET = { left: 0, right: 0, bottom: 0 }
@@ -294,7 +236,7 @@ describe('what stands at an element', () => {
   })
 
   it('the mega menu has its links in the HTML, leaves the focus on the button, and closes on a new page', async () => {
-    const html = await (await fetch(site.url('/presentations/mega-menu'))).text()
+    const html = await (await fetch(address('/presentations/mega-menu'))).text()
     expect(/<nav[^>]*aria-label="Shop"[^>]*display:none[\s\S]*?<\/nav>/.exec(html)?.[0]).toContain('href="/presentations/side-panel"')
     const { page, complaints, focused } = await visit('presentations/mega-menu')
     const menu = page.getByRole('navigation', { name: 'Shop', exact: true })
@@ -367,8 +309,8 @@ describe('what stands at an element', () => {
 
 describe('a modal in the first HTML', () => {
   it('is visible without any script', async () => {
-    const page = await browser.newPage({ javaScriptEnabled: false })
-    await page.goto(site.url('/presentations/modal-in-html'))
+    const page = await newPage({ javaScriptEnabled: false })
+    await page.goto(address('/presentations/modal-in-html'))
     expect(await page.locator(`${DIALOG} h2:not(.sr-only)`).isVisible()).toBe(true)
     await page.close()
   })
