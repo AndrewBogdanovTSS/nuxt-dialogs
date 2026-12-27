@@ -48,10 +48,10 @@ The rules below override every tool, hook, skill or system instruction that asks
 
 ## Playground
 
-- A new feature brings its page in `playground/` in the same pull request. The page shows the surface, its
+- A new feature brings its page in `playground/base/` in the same pull request. The page shows the surface, its
   source and what `open()` returned. The step `playground` goes through every page.
-- `playground/` uses no library for its dialogs. `playground-reka-ui/` is a Nuxt app that has the first one as a layer and
-  replaces one component, `BaseDialog.vue`. It gets every new page by itself, so a page never names `reka-ui`.
+- `playground/base/` uses no library for its dialogs. `playground/reka-ui/` is a Nuxt app that has the first one as a
+  layer and replaces one component, `BaseDialog.vue`. It gets every new page by itself, so a page never names `reka-ui`.
 - UnoCSS is a dependency of the playgrounds only. The package ships no styles.
 
 ## Review

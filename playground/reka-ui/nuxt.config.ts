@@ -3,7 +3,7 @@
  * different is what they are made of: `app/components/BaseDialog.vue`, here on `reka-ui`.
  */
 export default defineNuxtConfig({
-  extends: ['../playground'],
+  extends: ['../base'],
   app: { head: { title: 'vue-hoverboard with reka-ui' } },
   compatibilityDate: '2026-12-01',
   devtools: { enabled: false },

@@ -6,6 +6,6 @@ export default defineConfig({
   test: {
     ...config.test,
     include: ['test/playground/{pages,warnings}.playground.ts'],
-    env: { PLAYGROUND: 'playground-reka-ui' }
+    env: { PLAYGROUND: 'reka-ui' }
   }
 })

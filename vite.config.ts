@@ -21,7 +21,7 @@ export default defineConfig({
     },
     // The fixtures and the playgrounds are Nuxt apps: the linter does not know their auto-imports.
     // `.claude/` holds the launcher that `evidence-layer init claude` generates.
-    ignorePatterns: ['dist/**', '.claude/**', 'test/fixtures/**', 'playground/**', 'playground-reka-ui/**'],
+    ignorePatterns: ['dist/**', '.claude/**', 'test/fixtures/**', 'playground/**'],
     options: {
       reportUnusedDisableDirectives: 'error',
       typeAware: true,

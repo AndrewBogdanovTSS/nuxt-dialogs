@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import type { Browser } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
-import { breakpoints } from '../../playground/breakpoints'
+import { breakpoints } from '../../playground/base/breakpoints'
 import { BUTTON, isNative, modals, pages, pagesRoot, servePlayground } from './static'
 
 const NARROW = { width: 400, height: 760 }

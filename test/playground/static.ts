@@ -9,15 +9,15 @@ import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 
-const folder = (name: string) => fileURLToPath(new URL(`../../${name}`, import.meta.url))
+const folder = (name: string) => fileURLToPath(new URL(`../../playground/${name}`, import.meta.url))
 
 /**
  * The playground that these tests open: the first one, or the one that `vite.playground-reka-ui.config.ts` names.
  * That is a layer over the first one with another `BaseDialog.vue`, so the same tests hold for both.
  */
-export const root = folder(process.env.PLAYGROUND ?? 'playground')
+export const root = folder(process.env.PLAYGROUND ?? 'base')
 export const isNative = process.env.PLAYGROUND === undefined
-export const pagesRoot = `${folder('playground')}/app/pages`
+export const pagesRoot = `${folder('base')}/app/pages`
 
 /** The address of every page, such as `presentations/modal`. The first page has none. */
 export const pages = readdirSync(pagesRoot, { recursive: true, encoding: 'utf8' })
