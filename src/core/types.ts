@@ -26,10 +26,10 @@ export type SurfaceValue<C> =
 export type OpenArguments<Props> =
   {} extends Props ? [props?: Props, options?: SurfaceOptions] : [props: Props, options?: SurfaceOptions]
 
-/** The names that the app has registered, as keys. The Nuxt module fills it. */
+/** The names that the app has registered, as keys. The Nuxt module fills it, and an app without Nuxt does so itself. */
 export interface SurfacePresentations {}
 
-/** The names of the breakpoints, as keys. The Nuxt module fills it. */
+/** The names of the breakpoints, as keys. Filled like the presentations. */
 export interface SurfaceBreakpoints {}
 
 export type PresentationName = 'adaptive' | keyof SurfacePresentations
@@ -41,7 +41,7 @@ export type PresentationName = 'adaptive' | keyof SurfacePresentations
 export type SurfacePresentation = PresentationName | false
   | ({ base: PresentationName | false } & { [Breakpoint in keyof SurfaceBreakpoints]?: PresentationName | false })
 
-/** For each presentation the names of its sizes, such as `{ modal: 'sm' | 'md' }`. The Nuxt module fills it. */
+/** For each presentation the names of its sizes, such as `{ modal: 'sm' | 'md' }`. Filled like them too. */
 export interface SurfaceSizes {}
 
 export type SizeName = SurfaceSizes[keyof SurfaceSizes]

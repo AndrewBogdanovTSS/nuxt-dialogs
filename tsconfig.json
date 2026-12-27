@@ -23,7 +23,8 @@
     "vite.config.ts",
     "vite.browser.config.ts",
     "vite.nuxt.config.ts",
-    "vite.playground.config.ts"
+    "vite.playground.config.ts",
+    "vite.vue.config.ts"
   ],
   "exclude": [
     "test/types",
