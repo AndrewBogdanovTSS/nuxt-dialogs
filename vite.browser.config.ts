@@ -3,6 +3,10 @@ import { playwright } from 'vite-plus/test/browser-playwright'
 
 // The tests that need a real browser: transitions, focus and layout. `vite.config.ts` has the others.
 export default defineConfig({
+  // Vite would find these only while a test runs, and then reload the page in the middle of it
+  optimizeDeps: {
+    include: ['vue', 'reka-ui', 'vite-plus/test/browser/context']
+  },
   test: {
     include: ['test/browser/**/*.browser.ts'],
     // A test that waits for something that never comes fails soon. The default is 15 s in a browser.

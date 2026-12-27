@@ -38,7 +38,7 @@ a prop: a prop that the presentation does not declare would end up on its root e
 |------------|---------------------------------------------------------------------------------------------------------------|
 | `open`     | False for a closed dialog that is kept in the page, and from the start of the leave transition                |
 | `isActive` | False while a dialog of the stack is open above and is not inside this one. Detached dialogs do not count (DEC-0003). `isTop` is only about the order of closing |
-| `opener`   | The element that had the focus when the dialog opened. When it was inside a dialog that is no longer open, such as the one that this one replaced, the opener of that dialog. Null when there is none or it is gone |
+| `opener`   | The element that had the focus when the dialog opened. When it belongs to a dialog that is no longer open, such as a replaced one or one below that closed first, the opener of that dialog. Null when there is none or it is gone |
 | `anchor`   | The element from DEC-0005                                                                                     |
 | `level`    | The number for the z-index                                                                                    |
 | `resolve`, `dismiss` | For a component deep inside. The dialog itself and the presentation can emit these events |
@@ -87,5 +87,7 @@ focus and keys, and shown in the playground. A new type comes with both.
 - A dialog rendered inside another one can be cut off by its `overflow`. The top layer, which
   `popover` uses, avoids that.
 - Scroll lock belongs to the presentation too.
-- The tests in `test/browser` cover the transition and what the package gives, in Chromium. There is no
-  presentation that holds the focus yet, so nothing checks that.
+- The tests in `test/browser` cover the transition and what the package gives, in Chromium. Two
+  presentations that hold the focus, one with a native `<dialog>` and one with `reka-ui`, pass the same
+  tests there. Both leave it to the browser or to the library which of several modals holds the focus, so
+  only a trap of your own needs `isActive`.

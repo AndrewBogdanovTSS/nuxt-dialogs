@@ -116,6 +116,24 @@ describe('opener', () => {
     expect(contextAt(1).opener.value).toBe(inside)
   })
 
+  it('is the one of the dialog below when that one closes first', async () => {
+    const button = focusedButton()
+    start(Framed)
+    const lower = ask.open({ text: 'lower' })
+    await shows('lower')
+    await rests()
+    root.querySelector('button')?.focus()
+    void defineDialog(Ask).open({ text: 'upper' })
+    await shows('lower', 'upper')
+    ask.close()
+    await lower
+    expect(contextAt(1).opener.value).toBe(button)
+    await shows('upper')
+    expect(contextAt(1).opener.value).toBe(button)
+    button.remove()
+    expect(contextAt(1).opener.value).toBeNull()
+  })
+
   it('is the one of the dialog that this one replaced, also after several of them', async () => {
     const button = focusedButton()
     start(Framed)
