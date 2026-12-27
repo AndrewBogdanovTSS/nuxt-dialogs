@@ -23,23 +23,29 @@ Each way fits some dialogs, so the package supports both.
 
 ## Decision
 
-The form of the `presentation` option chooses the strategy, for each dialog on its own:
+One component is the default. The form of the `presentation` option chooses the strategy, for each
+dialog on its own:
 
 ```ts
 // One component. Its CSS changes the look, also while the dialog is open.
-defineDialog(AddressForm, { presentation: 'adaptive' })
+// The same as { presentation: 'adaptive' }.
+defineDialog(AddressForm)
 
 // Independent components. The screen width at the moment of opening chooses one.
 defineDialog(AddressForm, { presentation: { base: 'panel', lg: 'modal' } })
 ```
 
 - With one name, the package never looks at the screen width.
+- The app gives the name `adaptive` a component, as it does for any other name. Without one, the
+  dialog renders with nothing around it, and its own CSS does the work. Any other name without a
+  component is an error.
 - With names by breakpoint, the choice stays until the dialog closes, also when the window is
   resized or the device is turned.
 
 ## Consequences
 
-- With one component, a resize changes the look at once and loses nothing.
+- With one component, a resize changes the look at once and loses nothing. As the default, it keeps
+  the limit below away from everyone who did not ask for independent components.
 - With independent components, a dialog opened before a resize can look out of place until it
   closes. That is the lesser harm.
 - `presentationProps` and the presentation name that the content sees do not follow the width. With
