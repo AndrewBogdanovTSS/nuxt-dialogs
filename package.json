@@ -47,7 +47,7 @@
     "lint": "vp lint --deny-warnings",
     "typecheck": "tsc --noEmit",
     "test:unit": "vp test",
-    "test:coverage": "vp test test/stack.test.ts --coverage --coverage.include=src/core/stack.ts --coverage.reporter=text --coverage.thresholds.100",
+    "test:coverage": "vp test test/stack.test.ts --coverage --coverage.reporter=text --coverage.thresholds.100",
     "test:types": "pnpm --filter nuxt-dialogs-type-tests exec vue-tsc --noEmit",
     "check:commits": "node scripts/check-commits.ts",
     "check:steps": "node scripts/check-steps.ts",
