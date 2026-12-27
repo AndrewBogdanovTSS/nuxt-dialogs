@@ -1,6 +1,8 @@
 import { breakpoints } from './breakpoints'
 
 export default defineNuxtConfig({
+  // Only for the page about layers. Nuxt would find the folder itself, but not when this app is a layer too.
+  extends: ['./layers/brand'],
   modules: ['vue-hoverboard/nuxt', '@unocss/nuxt'],
   hoverboard: {
     presentations: {

@@ -48,7 +48,9 @@ const replace = () => void confirm.open({ name: 'Mariahilfer Strasse 1' }, { mod
     <p>
       Two more reasons have pages of their own: <NuxtLink class="text-teal-800 underline" to="/features/error">
         error
-      </NuxtLink>, and <code>navigation</code>, when the page changes below a surface.
+      </NuxtLink> and <NuxtLink class="text-teal-800 underline" to="/features/navigation">
+        navigation
+      </NuxtLink>.
     </p>
   </ExamplePage>
 </template>
