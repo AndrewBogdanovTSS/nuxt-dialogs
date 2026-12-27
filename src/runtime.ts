@@ -1,4 +1,5 @@
 /** The entry `nuxt-dialogs/runtime`: what an app calls. It imports only `vue`. */
+import { markRaw } from 'vue'
 import type { Component } from 'vue'
 import { currentDialogs } from './core/app'
 import type { Dialog, DialogOptions, DialogProps, Dialogs, DialogValue } from './core/types'
@@ -18,7 +19,8 @@ export const defineDialog = <C extends Component>(
   component: C, defaults: DialogOptions = {}
 ): Dialog<DialogProps<C>, DialogValue<C>> => {
   const own = () => currentDialogs().stack.value.filter(({ content }) => content.dialog === dialog)
-  const dialog: Dialog<DialogProps<C>, DialogValue<C>> = {
+  // A `ref` would wrap it otherwise, and a `<DialogHost>` would not know it any more
+  const dialog: Dialog<DialogProps<C>, DialogValue<C>> = markRaw({
     open: (...[props, options]) =>
       currentDialogs().openContent({ component, props: props ?? {}, dialog }, { ...defaults, ...options }),
     close: () => {
@@ -27,7 +29,7 @@ export const defineDialog = <C extends Component>(
     get isOpen() {
       return own().length > 0
     }
-  }
+  })
   return dialog
 }
 

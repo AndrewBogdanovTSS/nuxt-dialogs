@@ -161,6 +161,14 @@ describe('when it goes away', () => {
   })
 })
 
+it('knows its dialog when a `ref` holds it', async () => {
+  const current = ref(ask)
+  start(undefined, { page: () => h(DialogHost, { dialog: current.value }) })
+  void ask.open({ text: 'mine' })
+  await until(() => expect(places()).toEqual({ page: ['mine'], automatic: [] }))
+  expect(current.value.isOpen).toBe(true)
+})
+
 it('follows a change of its dialog', async () => {
   const other = defineDialog(Ask)
   const current = shallowRef(ask)
