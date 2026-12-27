@@ -31,7 +31,7 @@
   "exports": {
     ".": {
       "types": "./dist/module.d.mts",
-      "import": "./dist/planted-missing.mjs"
+      "import": "./dist/module.mjs"
     },
     "./package.json": "./package.json"
   },
@@ -103,7 +103,7 @@
     "provenance": true
   },
   "dependencies": {
-    "@nuxt/kit": "^4.0.0"
+    "@nuxt/kit": "^4.1.0"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.5",
