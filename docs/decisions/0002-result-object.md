@@ -31,7 +31,7 @@ type DismissReason = 'user' | 'close' | 'replaced' | 'navigation' | 'unmounted' 
 
 - `user`: the dialog or its presentation emitted `dismiss`;
 - `close`: the app closed it, with `close()`, `closeTop()`, `closeAll()` or the model of its host;
-- `replaced`: another dialog took its place;
+- `replaced`: another dialog, or a second `open()` of the same one, took its place;
 - `navigation`: the path changed;
 - `unmounted`: its host, its anchor or the dialog that holds the anchor went away;
 - `ssr`: `open()` was called on the server;
