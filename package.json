@@ -15,13 +15,13 @@
   ],
   "license": "MIT",
   "author": "Andrii Bohdanov",
-  "homepage": "https://github.com/AndrewBogdanovTSS/nuxt-dialogs#readme",
+  "homepage": "https://github.com/AndrewBogdanovTSS/vue-hoverboard#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/AndrewBogdanovTSS/nuxt-dialogs.git"
+    "url": "git+https://github.com/AndrewBogdanovTSS/vue-hoverboard.git"
   },
   "bugs": {
-    "url": "https://github.com/AndrewBogdanovTSS/nuxt-dialogs/issues"
+    "url": "https://github.com/AndrewBogdanovTSS/vue-hoverboard/issues"
   },
   "engines": {
     "node": ">=24"

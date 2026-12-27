@@ -93,7 +93,8 @@ components themselves, and declares the names for its types.
   modules. Issue 41 has to install the packed package into a Nuxt app and into a Vue app before the release.
 - The name does not say what the package does. The README, the description on npm and the logo need the line
   "Every surface above your page, for Vue and Nuxt".
-- The owner renames the repository. That has to happen before the first release: npm checks the address of the
-  repository when it publishes with provenance.
+- The repository has the new name since 2026-12-27, and GitHub leads the old address to it. That ends when
+  somebody makes a repository with the old name. `package.json` has the new address, because npm checks it when
+  it publishes with provenance.
 - `vue-hoverboard` was free on npm on 2026-12-27. Nobody has looked for trademarks yet.
 - `test/package.test.ts` holds the runtime to `vue` alone. An app without Nuxt has no test yet: issue 84.
