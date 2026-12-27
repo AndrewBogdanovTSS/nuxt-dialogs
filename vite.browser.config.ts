@@ -5,6 +5,8 @@ import { playwright } from 'vite-plus/test/browser-playwright'
 export default defineConfig({
   test: {
     include: ['test/browser/**/*.browser.ts'],
+    // A test that waits for something that never comes fails soon. The default is 15 s in a browser.
+    testTimeout: 5000,
     browser: {
       enabled: true,
       headless: true,
