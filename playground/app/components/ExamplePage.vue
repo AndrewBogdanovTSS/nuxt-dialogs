@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import type { DialogResult } from 'nuxt-dialogs/runtime'
+
+/** One example: what it shows, the result of `open()` and the code. */
+defineProps<{
+  title: string
+  result?: DialogResult | 'waiting'
+  /** The code by file name. */
+  sources: Record<string, string>
+}>()
+</script>
+
+<template>
+  <main class="mx-auto w-full max-w-4xl min-w-0 p-6 lg:p-10">
+    <h1 class="text-3xl font-semibold">
+      {{ title }}
+    </h1>
+    <div class="mt-4 max-w-2xl leading-relaxed space-y-4">
+      <slot />
+    </div>
+
+    <h2 class="mt-10 text-xl font-semibold">
+      What <code>open()</code> returned
+    </h2>
+    <output class="mt-3 block overflow-x-auto rounded-md border border-slate-200 bg-white p-4 text-sm font-mono whitespace-pre">{{
+      result === undefined ? 'Nobody has opened it yet' : result === 'waiting' ? 'It is open' : JSON.stringify(result, null, 2)
+    }}</output>
+
+    <h2 class="mt-10 text-xl font-semibold">
+      Source
+    </h2>
+    <details v-for="(code, file, index) in sources" :key="file" :open="index === 0" class="mt-3 rounded-md border border-slate-200 bg-white">
+      <summary class="cursor-pointer px-4 py-2 text-sm font-mono">
+        {{ file }}
+      </summary>
+      <pre class="overflow-x-auto border-t border-slate-200 p-4 text-sm">{{ code }}</pre>
+    </details>
+  </main>
+</template>
