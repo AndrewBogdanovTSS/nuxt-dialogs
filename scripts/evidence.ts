@@ -11,16 +11,35 @@ const DEFAULT_TIMEOUT_MS = 300_000
 export const git = (...args: string[]): string =>
   execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 
-/** The steps the commit itself lists, or none when it has no list yet. */
+/** The package scripts that a command runs, also through one another. */
+const scriptsBehind = (command: string, scripts: Record<string, string>, found: Record<string, string> = {}) => {
+  for (const [, name = ''] of command.matchAll(/\bpnpm\s+(?:-\S+\s+)*(?:run\s+)?([\w:.-]+)/g)) {
+    const text = scripts[name]
+    if (text === undefined || name in found) continue
+    found[name] = text
+    scriptsBehind(text, scripts, found)
+  }
+  return found
+}
+
+/** Adds the text of the scripts behind each step. `pnpm lint` alone does not say what runs. */
+export const withScripts = (steps: Step[], scripts: Record<string, string>): Step[] =>
+  steps.map((step) => ({ ...step, script: scriptsBehind(step.command, scripts) }))
+
+/** The steps the commit itself lists, with their scripts, or none when it has no list yet. */
 export const listedSteps = (sha: string): Step[] => {
   if (git('ls-tree', '--name-only', sha, 'package.json') === '') return []
-  const manifest = JSON.parse(git('show', `${sha}:package.json`)) as { evidenceLayer?: { steps?: Step[] } }
-  return manifest.evidenceLayer?.steps ?? []
+  const { scripts = {}, evidenceLayer } = JSON.parse(git('show', `${sha}:package.json`)) as {
+    scripts?: Record<string, string>
+    evidenceLayer?: { steps?: Step[] }
+  }
+  return withScripts(evidenceLayer?.steps ?? [], scripts)
 }
 
 /**
- * What a change takes away from the list. A new step, a lower time limit, another `why` and a step
- * that the hook now runs too are fine. Any other change can weaken a step, so it counts.
+ * What a change takes away from the list and from the scripts behind it. A new step, a lower time
+ * limit, another `why` and a step that the hook now runs too are fine. Any other change can weaken a
+ * step, so it counts.
  */
 export const weakenings = (before: Step[], after: Step[]): string[] =>
   before.flatMap((step) => {
