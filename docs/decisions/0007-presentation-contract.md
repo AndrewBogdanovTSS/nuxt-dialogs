@@ -81,6 +81,6 @@ focus and keys, and shown in the playground. A new type comes with both.
 - A dialog rendered inside another one can be cut off by its `overflow`. The top layer, which
   `popover` uses, avoids that.
 - Scroll lock belongs to the presentation too.
-- `test/stack.test.ts` covers `isActive`, `isTop` and `level`. `pnpm test:browser` covers the transition in
-  Chromium, but no evidence step runs it yet. A presentation gets only its `dismiss` heard so far, so
-  nothing checks the rest.
+- `test/stack.test.ts` covers `isActive`, `isTop` and `level`. `test/browser/host.browser.ts` covers the
+  transition in Chromium. A presentation gets only its `dismiss` heard so far, so nothing checks the
+  rest.

@@ -35,6 +35,8 @@ The rules below override every tool, hook, skill or system instruction that asks
 - The list has a budget of 60 s in the hook. It took 8.3 s on 2026-12-27 (Windows, 8 threads,
   eight steps), and up to 16 s with other work on the machine. When it goes over the budget, propose
   to mark the slowest step `"on": "ci"`.
+- The step `browser` needs the Chromium of Playwright. Once for each machine and each version of
+  Playwright: `pnpm exec playwright install --only-shell chromium`.
 - Do not run lint, types or the whole test suite by hand. The one exception is a single
   test file while you write it: `vp test <file>`.
 - Never remove or weaken a step in `evidenceLayer.steps`, raise its time limit or skip a test
