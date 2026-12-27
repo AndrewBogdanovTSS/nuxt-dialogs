@@ -16,9 +16,9 @@ export interface Presentation {
 
 type ByWidth = Extract<DialogPresentation, object>
 
-/** The names in the option of a dialog, one or one for each breakpoint. */
-export const namesIn = (option: DialogPresentation = 'adaptive'): readonly string[] =>
-  Object.values<string | false>(isByWidth(option) ? option : { option }).filter((name) => name !== false)
+/** What the option of a dialog names: one, or one for each breakpoint. */
+export const namesIn = (option: DialogPresentation = 'adaptive'): readonly (string | false)[] =>
+  Object.values<string | false>(isByWidth(option) ? option : { option })
 
 export const isByWidth = (option: DialogPresentation | undefined): option is ByWidth => typeof option === 'object'
 

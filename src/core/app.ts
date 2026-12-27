@@ -45,8 +45,10 @@ const createAppDialogs = ({ ssr = false, onOpen, onClose, ...names }: DialogsOpt
     const chosen = choose(presentation)
     return chosen && { ...chosen, props: presentationProps }
   }
+  // Without a component there is no window, so no size either
+  const hasWindow = (name: string | false): name is string => name !== false && Boolean(names.presentations?.[name])
   const whileLoadingOf: AppDialogs['whileLoadingOf'] = ({ presentation, whileLoading }) =>
-    sizeOf(whileLoading, namesIn(presentation).filter((name) => names.presentations?.[name]), choose(presentation)?.name)
+    sizeOf(whileLoading, namesIn(presentation).filter(hasWindow), choose(presentation)?.name)
 
   // The dialogs of the server open once more in the browser, and only that counts
   const stack = createDialogStack<DialogContent>(ssr ? { isShown } : {
