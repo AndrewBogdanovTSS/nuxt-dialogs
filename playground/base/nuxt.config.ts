@@ -9,7 +9,10 @@ export default defineNuxtConfig({
       alert: 'AppAlert',
       panel: 'AppPanel',
       sidePanel: 'AppSidePanel',
-      banner: 'AppBanner'
+      banner: 'AppBanner',
+      popover: 'AppPopover',
+      megaMenu: 'AppMegaMenu',
+      tooltip: 'AppTooltip'
     },
     breakpoints
   },

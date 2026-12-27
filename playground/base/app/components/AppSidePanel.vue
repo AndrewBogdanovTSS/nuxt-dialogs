@@ -5,7 +5,7 @@ defineProps<{
   title: string
 }>()
 defineEmits<{ dismiss: [] }>()
-const { open, opener, level } = useSurfaceContext()
+const { open, opener, level, isTop } = useSurfaceContext()
 const panel = useTemplateRef('panel')
 
 watch([panel, open], async ([element, isOpen]) => {
@@ -28,7 +28,7 @@ watch([panel, open], async ([element, isOpen]) => {
   <dialog
     ref="panel" :aria-label="title" :style="{ zIndex: 10 + level }"
     class="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none max-w-80 w-full overflow-y-auto border-l border-slate-200 bg-white text-slate-900 shadow-xl"
-    @keydown.esc="$emit('dismiss')"
+    @keydown.esc="isTop && !$event.defaultPrevented && $emit('dismiss')"
   >
     <slot />
   </dialog>

@@ -1,0 +1,46 @@
+<script setup lang="ts">
+/** Takes what the `AppPopover.vue` of the first playground takes. `reka-ui` finds the place, also in an older browser. */
+import { PopoverAnchor, PopoverContent, PopoverRoot } from 'reka-ui'
+
+defineProps<{
+  /** The name of the dialog for a screen reader. */
+  title: string
+}>()
+const emit = defineEmits<{ dismiss: [] }>()
+const { open, anchor } = useSurfaceContext()
+const box = useTemplateRef('box')
+useFocusReturn(box)
+/** While its content loads, the window is not in the page yet, and `reka-ui` has to wait for that. */
+const isInPage = ref(false)
+onMounted(() => {
+  isInPage.value = true
+})
+
+const onUpdate = (isOpen: boolean) => {
+  if (!isOpen) emit('dismiss')
+}
+/** A click on the anchor is left to the page. */
+const onOutside = (event: Event) => {
+  if (event.target instanceof Node && anchor.value?.contains(event.target)) event.preventDefault()
+}
+</script>
+
+<template>
+  <div ref="box">
+    <PopoverRoot :open="open && isInPage" @update:open="onUpdate">
+      <PopoverAnchor :reference="anchor ?? undefined" />
+      <PopoverContent
+        force-mount align="end" :side-offset="8" :collision-padding="8" :aria-label="title"
+        class="z-10 max-h-[80dvh] w-80 overflow-y-auto border border-slate-200 rounded-xl bg-white text-slate-900 shadow-xl"
+        @interact-outside="onOutside"
+      >
+        <slot />
+      </PopoverContent>
+    </PopoverRoot>
+  </div>
+</template>
+
+<style scoped>
+.surface-enter-active, .surface-leave-active { transition: opacity 150ms; }
+.surface-enter-from, .surface-leave-to { opacity: 0; }
+</style>

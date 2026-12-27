@@ -96,7 +96,7 @@ The least code still has its tests, its types, its page in the playground and it
 - A presentation has its section in `docs/presentations.md` too, with its code. When you change the component, change
   the code there: `test/docs.test.ts` compares the two.
 - `playground/base/` uses no library for its dialogs. `playground/reka-ui/` is a Nuxt app that has the first one as a
-  layer and replaces one component, `BaseDialog.vue`. It gets every new page by itself, so a page never names `reka-ui`.
+  layer and replaces two components, `BaseDialog.vue` and `AppPopover.vue`. It gets every new page by itself, so a page never names `reka-ui`.
 - UnoCSS is a dependency of the playgrounds only. The package ships no styles.
 
 ## Review

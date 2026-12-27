@@ -7,7 +7,7 @@ defineProps<{
   result?: SurfaceResult | 'waiting'
   /** What a presentation does for people who do not use a mouse. */
   facts?: Record<string, string>
-  /** The code by file name. `BaseDialog.vue` is imported with `~`: another playground can replace it, and shows its own. */
+  /** The code by file name. What another playground can replace is imported with `~`, so that it shows its own. */
   sources: Record<string, string>
 }>()
 </script>
