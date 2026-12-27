@@ -15,10 +15,10 @@ export const setRoot = (entry: Entry, root: Element): void => {
 const dialogAround = (element: Element | null): Entry | undefined =>
   element ? dialogs.get(element) ?? dialogAround(element.parentElement) : undefined
 
-/** The element with the focus, or null when there is none. */
+/** The element with the focus, or null when there is none, as on the server. */
 export const focused = (): Element | null => {
-  const element = typeof document === 'undefined' ? null : document.activeElement
-  return element === document.body ? null : element
+  if (typeof document === 'undefined') return null
+  return document.activeElement === document.body ? null : document.activeElement
 }
 
 /**
