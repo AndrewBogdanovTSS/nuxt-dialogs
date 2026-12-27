@@ -121,7 +121,9 @@ const start = (pr?: string): void => {
   else {
     const local = localEvidence(head)
     if (local.problems.length > 0) {
-      refuse(`the evidence for ${head.slice(0, 7)} is not good: ${local.problems.join('; ')}. \`pnpm evidence\` gathers it`)
+      refuse(local.bundle === undefined
+        ? `there is no evidence for ${head.slice(0, 7)}. \`pnpm evidence\` gathers it`
+        : `the evidence for ${head.slice(0, 7)} is not good: ${local.problems.join('; ')}`)
     }
     bundle = local.bundle ?? ''
   }
@@ -130,19 +132,38 @@ const start = (pr?: string): void => {
   console.log(`${file} is ready: the receipt and the claims are in it. Add the findings, then run: pnpm review:check${pr ? ` ${pr}` : ''}`)
 }
 
+interface Report {
+  summary: string
+  findings: { level: string, claim: string, detail: string, file?: string, line?: number, fix?: string }[]
+}
+
+/** Runs one check of evidence-layer and prints what did not pass, in as few lines as that takes. */
+const passes = (command: string, ...args: string[]): boolean => {
+  const cli = fileURLToPath(new URL('./bin/evidence-layer.mjs', import.meta.resolve('evidence-layer')))
+  const { status, stdout, stderr } = spawnSync(process.execPath, [cli, command, ...args, '--format', 'json'], { encoding: 'utf8' })
+  if (!stdout.startsWith('{')) {
+    console.error(`${command}: ${stderr.trim() || stdout.trim()}`)
+    return false
+  }
+
+  const { summary, findings } = JSON.parse(stdout) as Report
+  console.log(`${command}: ${summary}`)
+  for (const { level, claim, detail, file, line, fix } of findings) {
+    if (level === 'pass') continue
+    console.log(`  ${level}${line ? ` ${file}:${line}` : ''} ${claim}\n    ${detail}${fix ? `\n    fix: ${fix}` : ''}`)
+  }
+  return status === 0
+}
+
 const check = (pr?: string): void => {
   const file = reviewFile(pr)
   if (!existsSync(file)) refuse(`there is no ${file}. Start with: pnpm review:start${pr ? ` ${pr}` : ''}`)
 
-  const cli = fileURLToPath(new URL('./bin/evidence-layer.mjs', import.meta.resolve('evidence-layer')))
-  const run = (...args: string[]): boolean =>
-    spawnSync(process.execPath, [cli, ...args], { stdio: 'inherit' }).status === 0
-
   const expected = pr ? ['--sha', git('rev-parse', 'HEAD')] : []
   const results = [
     // Strict: a result stated as prose, outside a claim, fails too
-    run('claims', file, '--strict', ...(pr ? ['--bundle', bundleFile(pr), ...expected] : ['--seal'])),
-    run('receipt', file, ...expected)
+    passes('claims', file, '--strict', ...(pr ? ['--bundle', bundleFile(pr), ...expected] : ['--seal'])),
+    passes('receipt', file, ...expected)
   ]
   if (readFileSync(file, 'utf8').includes(TO_FILL)) {
     console.error(`${file} still has a part to fill in: "${TO_FILL} ..."`)
