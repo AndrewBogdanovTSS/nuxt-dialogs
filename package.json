@@ -45,7 +45,7 @@
     "test:unit": "vp test",
     "check:commits": "node scripts/check-commits.ts",
     "evidence": "evidence-layer gather",
-    "governance": "evidence-layer governance --enforce",
+    "governance": "evidence-layer governance --enforce --no-json",
     "review:start": "node scripts/review.ts start",
     "review:check": "node scripts/review.ts check",
     "prepare": "vp config"
