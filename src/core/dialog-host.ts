@@ -1,6 +1,6 @@
 /** The two hosts of an app: one for each place in the page, and the automatic one for all other dialogs. */
-import { computed, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, watch } from 'vue'
-import type { Component, PropType, Slots, VNode } from 'vue'
+import { computed, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, render, Teleport, watch } from 'vue'
+import type { App, Component, PropType, Slots, VNode } from 'vue'
 import { currentDialogs } from './app'
 import { definitionOf } from './definition'
 import { KeptDialog, StackHost } from './host'
@@ -131,3 +131,17 @@ export const AutomaticHost = defineComponent({
     return () => h(StackHost, { entries: entries.value, presentation: props.presentation })
   }
 })
+
+/**
+ * Renders the automatic host for an app that has none in its tree. The dialogs go right into `body`.
+ * They see everything that the app provides, but nothing from a component: for that there is `DialogHost`.
+ */
+export const mountDialogs = (app: App): void => {
+  // A component and not the teleport itself: only components get the context of the app
+  const host = h(() => h(Teleport, { to: 'body' }, h(AutomaticHost)))
+  // The one place that reads something internal of Vue. A second app would not share the plugins of this one.
+  host.appContext = app._context
+  const nowhere = document.createElement('div')
+  render(host, nowhere)
+  app.onUnmount(() => render(null, nowhere))
+}
