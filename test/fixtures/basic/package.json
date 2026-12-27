@@ -2,9 +2,6 @@
   "name": "nuxt-dialogs-fixture-basic",
   "private": true,
   "type": "module",
-  "scripts": {
-    "typecheck": "nuxt prepare && vue-tsc --build --noEmit"
-  },
   "dependencies": {
     "nuxt": "^4.7.1",
     "nuxt-dialogs": "workspace:*"
