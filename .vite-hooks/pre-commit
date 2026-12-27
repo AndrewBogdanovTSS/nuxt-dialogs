@@ -1,0 +1,2 @@
+# Lints the staged files and applies safe fixes. The whole list runs after the commit.
+vp staged

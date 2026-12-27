@@ -1,0 +1,2 @@
+# Lets a commit out only with good evidence. Git gives the pushed refs on stdin.
+node scripts/pre-push.ts

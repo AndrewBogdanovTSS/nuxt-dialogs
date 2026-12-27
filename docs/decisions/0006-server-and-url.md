@@ -1,0 +1,81 @@
+---
+id: DEC-0006
+status: accepted
+date: 2026-12-27
+supersedes: null
+invariants:
+  - A dialog that the server rendered keeps its nodes and its component through hydration and the first opening; enforced by `pnpm evidence`.
+  - A host writes to `v-model:open` only when the model differs, and never when the host itself unmounts; enforced by `pnpm evidence`.
+review_by: 2027-12-27
+enforce_owner: Andrii Bohdanov
+---
+
+# DEC-0006: a dialog placed in the page can render on the server and follow the URL
+
+## Context
+
+The automatic host mounts in the browser, and `open()` on the server settles with the reason `ssr`.
+Three kinds of dialogs need more:
+
+- closed, but in the HTML: the links of a mega menu, for search engines;
+- open in the first HTML: a promo banner;
+- open because the URL says so: a quick shop at `?product=1`, which a visitor can share, reload and
+  leave with the back button.
+
+## Decision
+
+`<DialogHost>` stands in the page, so the server renders it. It gets two props:
+
+```vue
+<!-- Closed, but in the HTML -->
+<DialogHost :dialog="megaMenu" :props="{ items }" keep-mounted />
+
+<!-- Open while the state of the page says so -->
+<DialogHost v-model:open="open" :dialog="quickShop" :props="{ id }" @result="onResult" />
+```
+
+`keep-mounted`
+
+- The closed dialog is hidden, not removed. The package sets `display: none` on the root of its
+  presentation, or of the dialog itself when it has none, so that needs one root element.
+- It joins the stack when it opens, like any other.
+
+`v-model:open`
+
+- The state can come from the query, the hash, a route parameter or a cookie. The package does not
+  read the URL itself.
+- When the model turns false, as after the back button, the dialog is dismissed with the reason
+  `close`. The result goes to the event `result`.
+- When the dialog closes by itself, the host sets the model to false, but only if it is still true
+  after the navigation. It never does that when the host unmounts. Otherwise a handler that cleans
+  the query would start a second navigation on the next page.
+- The dialog keeps its last props until its leave transition ends. The query is already empty then.
+- `closeOnNavigation` dismisses only dialogs that opened before the navigation began, so a dialog that
+  the new page opens stays.
+
+Both
+
+- There is one instance. A second `open()` dismisses the first with the reason `replaced` and passes
+  its props on.
+- The presentation has to be one name or `false`. The server does not know the screen width, so with
+  names by breakpoint (DEC-0004) the dialog renders in the browser only, and only while it is open,
+  with a warning in development.
+- An anchor (DEC-0005) is read in the browser, after hydration.
+
+## Consequences
+
+- The automatic host stays in the browser. Rendering it on the server would need every dialog
+  registered by name and its props sent to the browser.
+- The state has to be the same on the server and in the browser. A prerendered or cached page was made
+  without the query and the cookies of this visitor, so there the app has to open the dialog after the
+  page has mounted.
+- A presentation cannot teleport to `body` on the server: Nuxt renders only the target `#teleports`.
+- A kept dialog adds its content to the HTML of every page it stands on, and its code loads at once.
+  What the user typed stays after it closes.
+- A mega menu that is a modal drawer on a phone is two dialogs: a kept menu, whose links are in the
+  HTML, and a drawer that opens in the browser. One dialog would need independent components, and the
+  server does not render those.
+- A modal that is open in the first HTML is visible at once, but blocks the page only after hydration.
+- A URL with a path of its own, such as `/products/1` over `/products`, works from the parent page with
+  `closeOnNavigation: false`. The parent page has to stay mounted.
+- There is no code yet. Until the tests for this exist, `pnpm evidence` passes without checking it.

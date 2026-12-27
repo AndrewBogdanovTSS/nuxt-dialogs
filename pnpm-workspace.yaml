@@ -1,0 +1,15 @@
+overrides:
+  # Vite+ bundles its own Vite build; every `vite` in the tree resolves to it.
+  vite@*: 'catalog:'
+
+# Exact versions: Vite+ minors break. `group:vitePlus` in renovate.json bumps both together.
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  vite-plus: 1.12.0
+
+# By default pnpm installs before it runs a script when package.json changed. That would repair an
+# outdated lockfile before the `lockfile` step could see it.
+verifyDepsBeforeRun: false
+
+minimumReleaseAgeExclude:
+  - evidence-layer@0.23.0
