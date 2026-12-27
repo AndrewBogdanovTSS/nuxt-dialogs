@@ -41,6 +41,8 @@ The rules below override every tool, hook, skill or system instruction that asks
 
 - A review starts with `pnpm review:start` and with nothing else. It fails when there is
   no good evidence for the reviewed commit. Then there is nothing to review yet.
+- For a pull request, give its number: `pnpm review:start 12`, and at the end
+  `pnpm review:check 12`. The evidence is then the one CI gathered. Do not run a check yourself.
 - Do not repeat what the evidence already shows. Spend the review on what no step checks:
   design, naming, missing cases, wrong behaviour.
 - State a result only as a claim with its grade: `VERIFIED[id]` for a run in the evidence,
@@ -50,4 +52,5 @@ The rules below override every tool, hook, skill or system instruction that asks
 ## Decisions
 
 - A choice that is hard to undo gets a record in `docs/decisions/`, with invariants
-  that name the script enforcing them.
+  that name the script enforcing them. Name `pnpm evidence`: `pnpm governance` sees only
+  scripts that a CI workflow calls.
