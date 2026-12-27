@@ -1,10 +1,8 @@
-import { computed, defineAsyncComponent, defineComponent, h } from 'vue'
+import { defineAsyncComponent, defineComponent, h } from 'vue'
 import type { Component } from 'vue'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { userEvent } from 'vite-plus/test/browser/context'
-import { currentDialogs } from '../../src/core/app'
-import { KeptDialog } from '../../src/core/host'
-import { defineDialog } from '../../src/runtime'
+import { defineDialog, DialogHost } from '../../src/runtime'
 import { Native, Reka } from './presentations'
 import { Ask, isEmpty, rests, root, shows, start, texts, until } from './setup'
 
@@ -109,16 +107,7 @@ describe.each<[string, Component]>([['native', Native], ['reka-ui', Reka]])('%s'
   })
 
   it('a closed kept dialog holds nothing, also after it was open', async () => {
-    const Page = defineComponent({
-      setup() {
-        const { places, stack } = currentDialogs()
-        const place = { dialog: ask, hasOneInstance: true }
-        places.add(place)
-        const entries = computed(() => places.take(stack.value, place))
-        return () => h(KeptDialog, { entries: entries.value, component: Ask, presentation })
-      }
-    })
-    start(undefined, { page: () => h(Page) })
+    start(presentation, { page: () => h(DialogHost, { dialog: ask, keepMounted: true }) })
     const isFree = async () => {
       before.focus()
       await userEvent.keyboard(TAB)

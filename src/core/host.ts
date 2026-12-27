@@ -19,6 +19,9 @@ const isBlank = (vnode?: VNode) => vnode?.el?.nodeType === Node.COMMENT_NODE
 
 const componentProp = [Object, Function] as PropType<Component>
 
+/** What stands around a dialog. */
+const presentationProp = Object as PropType<DialogContent['presentation']>
+
 /**
  * One dialog. It stays mounted until its leave transition has ended, and is hidden, not removed: so the
  * component keeps its props and its state while it leaves.
@@ -30,7 +33,7 @@ const DialogView = defineComponent({
     /** None while a kept dialog is closed. */
     entry: Object as PropType<Entry>,
     open: { type: Boolean, required: true },
-    presentation: componentProp
+    presentation: presentationProp
   },
   emits: {
     /** From now on something of the dialog can be seen. */
@@ -60,6 +63,7 @@ const DialogView = defineComponent({
       open: toRef(() => props.open),
       isTop: toRef(() => props.entry?.isTop ?? false),
       isActive: toRef(() => props.entry?.isActive ?? false),
+      presentation: toRef(() => props.presentation?.name ?? null),
       level: toRef(() => props.entry?.level ?? 0),
       opener: toRef(() => props.entry ? openerOf(props.entry) : null),
       anchor: toRef(() => props.entry ? anchorOf(props.entry) : null),
@@ -95,7 +99,7 @@ const DialogView = defineComponent({
 
     return (): VNodeChild => {
       const { open, presentation } = props
-      const others = () => h(StackHost, { entries: within.value, presentation })
+      const others = () => h(StackHost, { entries: within.value })
       const content = () => inner = h(props.component, {
         ...props.contentProps,
         onDismiss,
@@ -106,7 +110,7 @@ const DialogView = defineComponent({
       }, slots)
       // A component that failed would fail again while the presentation leaves
       const inside = () => [hasFailed ? null : h(Suspense, null, content), others()]
-      const dialog = () => presentation ? h(presentation, { onDismiss }, inside) : content()
+      const dialog = () => presentation ? h(presentation.component, { ...presentation.props, onDismiss }, inside) : content()
       const transition = {
         name: 'dialog',
         appear: true,
@@ -134,8 +138,6 @@ export const StackHost = defineComponent({
     entries: { type: Array as PropType<readonly Entry[]>, required: true },
     /** For the props that `open()` did not get. */
     defaults: Object,
-    /** What stands around each dialog. */
-    presentation: componentProp
   },
   setup(props, { slots }) {
     /** The open dialogs and those that are still leaving, in the order of their opening. */
@@ -174,7 +176,7 @@ export const StackHost = defineComponent({
       contentProps: contentProps(entry),
       entry,
       open: props.entries.includes(entry),
-      presentation: props.presentation,
+      presentation: entry.content.presentation,
       onEntered: () => {
         entered.add(entry)
       },
@@ -195,7 +197,8 @@ export const KeptDialog = defineComponent({
     component: { type: componentProp, required: true },
     /** For the closed dialog, and for the props that `open()` did not get. */
     defaults: Object,
-    presentation: componentProp
+    /** What stands around the closed dialog. */
+    presentation: presentationProp
   },
   setup(props, { slots }) {
     /** The open dialog, or the one that is still leaving. */
@@ -229,7 +232,7 @@ export const KeptDialog = defineComponent({
         contentProps: lastProps,
         entry,
         open: isOpen,
-        presentation: props.presentation,
+        presentation: entry ? entry.content.presentation : props.presentation,
         onEntered: () => {
           hasEntered = true
         },

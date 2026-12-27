@@ -1,8 +1,10 @@
 <script lang="ts">
-import { LazyConfirm } from '#components'
+import { LazyAddressForm, LazyConfirm } from '#components'
 
 // At module level: on the server, all requests share it
 const confirm = defineDialog(LazyConfirm)
+const oneComponent = defineDialog(LazyAddressForm)
+const independent = defineDialog(LazyAddressForm, { presentation: { base: 'panel', lg: 'modal' } })
 </script>
 
 <script setup lang="ts">
@@ -13,6 +15,10 @@ const answer = ref('none')
 const ask = async () => {
   const result = await confirm.open({ message: 'Delete?' })
   answer.value = result.status === 'resolved' ? String(result.value) : result.reason
+}
+const edit = async (form: typeof independent) => {
+  const result = await form.open()
+  answer.value = result.status === 'resolved' ? result.value : result.reason
 }
 const askHere = async () => {
   const result = await here.open({ message: 'Here?' })
@@ -30,6 +36,12 @@ const askHere = async () => {
     </button>
     <button id="loose" @click="open(LazyConfirm, { message: 'Loose?' })">
       Open without a definition
+    </button>
+    <button id="one" @click="edit(oneComponent)">
+      One component
+    </button>
+    <button id="two" @click="edit(independent)">
+      Independent components
     </button>
     <button id="close" @click="closeAll">
       Close all

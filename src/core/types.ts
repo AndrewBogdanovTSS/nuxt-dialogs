@@ -1,6 +1,7 @@
 /** What an app sees: a dialog, its options, and the types that come from its component. */
 import type { Component, ComputedRef, VNodeProps } from 'vue'
 import type { Anchor } from './anchor'
+import type { Presentation } from './presentation'
 import type { DialogEntry, DialogMode, DialogResult } from './stack'
 
 /** What a component takes, its events too. A generic component is a function, the others have `new`. */
@@ -24,7 +25,26 @@ export type DialogValue<C> =
 export type OpenArguments<Props> =
   {} extends Props ? [props?: Props, options?: DialogOptions] : [props: Props, options?: DialogOptions]
 
+/** The names that the app has registered, as keys. The Nuxt module fills it. */
+export interface DialogPresentations {}
+
+/** The names of the breakpoints, as keys. The Nuxt module fills it. */
+export interface DialogBreakpoints {}
+
+export type PresentationName = 'adaptive' | keyof DialogPresentations
+
+/**
+ * One name, or `false` for nothing around the dialog: its CSS can follow the width of the screen. Or names
+ * by breakpoint: the width at the moment of opening chooses one, and it stays until the dialog closes.
+ */
+export type DialogPresentation = PresentationName | false
+  | ({ base: PresentationName | false } & { [Breakpoint in keyof DialogBreakpoints]?: PresentationName | false })
+
 export interface DialogOptions {
+  /** What stands around the dialog. `adaptive` by default. */
+  presentation?: DialogPresentation
+  /** Props for the presentation, such as a size. */
+  presentationProps?: Record<string, unknown>
   /** How the dialog joins the others. `stack` by default. */
   mode?: DialogMode
   /**
@@ -40,6 +60,8 @@ export interface DialogContent {
   readonly props: object
   /** What `defineDialog` returned. None when `useDialogs().open()` opened the component. */
   readonly dialog?: Dialog
+  /** What stands around it. None when it brings its own window. */
+  readonly presentation?: Presentation & { readonly props?: Record<string, unknown> }
 }
 
 export interface Dialog<Props = any, Value = unknown> {

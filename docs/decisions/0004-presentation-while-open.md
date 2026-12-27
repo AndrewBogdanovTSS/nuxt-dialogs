@@ -36,9 +36,12 @@ defineDialog(AddressForm, { presentation: { base: 'panel', lg: 'modal' } })
 ```
 
 - With one name, the package never looks at the screen width.
+- `base` is for every width below the first breakpoint that a dialog names. The widest one that fits wins,
+  and `false` can stand at any of them.
 - The app gives the name `adaptive` a component, as it does for any other name. Without one, the
   dialog renders with nothing around it, and its own CSS does the work. Any other name without a
-  component is an error.
+  component is a type error, and an error that `open()` throws before anything changes. When the module
+  is given a component that does not exist, the build stops.
 - `presentation: false` renders a dialog with nothing around it, also when `adaptive` has a component.
 - With names by breakpoint, the choice stays until the dialog closes, also when the window is
   resized or the device is turned.
@@ -54,4 +57,5 @@ defineDialog(AddressForm, { presentation: { base: 'panel', lg: 'modal' } })
   such as a focus trap on narrow screens only, needs independent components.
 - The `breakpoints` of the module serve only independent components. An app that uses both
   strategies has to keep them equal to the breakpoints of its CSS.
-- There is no code yet. Until the tests for this exist, `pnpm evidence` passes without checking it.
+- `test/browser/presentation.browser.ts` covers this in Chromium, and `test/nuxt` covers the options of the
+  module, their types and a resize in a real app.

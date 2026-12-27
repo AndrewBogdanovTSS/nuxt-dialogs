@@ -1,10 +1,11 @@
 /** The two hosts of an app: one for each place in the page, and the automatic one for all other dialogs. */
-import { computed, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, render, Teleport, watch } from 'vue'
-import type { App, Component, PropType, Slots, VNode } from 'vue'
+import { computed, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, render, Teleport, warn, watch } from 'vue'
+import type { App, PropType, Slots, VNode } from 'vue'
 import { currentDialogs } from './app'
 import { definitionOf } from './definition'
 import { KeptDialog, StackHost } from './host'
 import type { Place } from './places'
+import { isByWidth } from './presentation'
 import type { DialogResult } from './stack'
 import type { Dialog } from './types'
 
@@ -39,7 +40,13 @@ const Host = defineComponent({
     result: (_result: DialogResult) => true
   },
   setup(props, { emit, slots }) {
-    const { openEntry, places, ssr, stack } = currentDialogs()
+    const { openEntry, places, presentationOf, ssr, stack } = currentDialogs()
+    const definition = computed(() => definitionOf(props.dialog))
+    /** The width chooses when the dialog opens, so before that there is nothing to keep. */
+    const isKept = computed(() => props.keepMounted && !isByWidth(definition.value.options.presentation))
+    if (props.keepMounted && !isKept.value) {
+      warn('[nuxt-dialogs] keep-mounted needs one name as the presentation. With names by breakpoint the dialog is in the page only while it is open')
+    }
     let isAside = false
     const place: Place = {
       get dialog() {
@@ -63,7 +70,7 @@ const Host = defineComponent({
     /** Opens the dialog when the model says so and it is not open yet. */
     const follow = () => {
       if (!props.open || ssr || entries.value.length > 0) return
-      const { component, options } = definitionOf(props.dialog)
+      const { component, options } = definition.value
       // The props come from the host, so that they can change while the dialog is open
       const entry = openEntry({ component, props: {}, dialog: props.dialog }, options)
       places.claim(entry, place)
@@ -77,7 +84,7 @@ const Host = defineComponent({
 
     // In the first render already, as in the HTML of the server. An anchor can come into the page later
     // than its host, so then the dialog waits for the page.
-    if (props.open && !definitionOf(props.dialog).options.anchor) follow()
+    if (props.open && !definition.value.options.anchor) follow()
     onMounted(() => {
       follow()
       report()
@@ -103,8 +110,13 @@ const Host = defineComponent({
       closeAll('unmounted')
     })
 
-    return () => props.keepMounted
-      ? h(KeptDialog, { entries: entries.value, component: definitionOf(props.dialog).component, defaults: props.props }, slots)
+    return () => isKept.value
+      ? h(KeptDialog, {
+          entries: entries.value,
+          component: definition.value.component,
+          defaults: props.props,
+          presentation: presentationOf(definition.value.options)
+        }, slots)
       : h(StackHost, { entries: entries.value, defaults: props.props }, slots)
   }
 })
@@ -121,14 +133,10 @@ export const DialogHost = Host as unknown as <Props, Value>(
 
 /** Renders every dialog that has no `<DialogHost>`. */
 export const AutomaticHost = defineComponent({
-  props: {
-    /** What stands around each dialog. */
-    presentation: [Object, Function] as PropType<Component>
-  },
-  setup(props) {
+  setup() {
     const { places, stack } = currentDialogs()
     const entries = computed(() => places.take(stack.value))
-    return () => h(StackHost, { entries: entries.value, presentation: props.presentation })
+    return () => h(StackHost, { entries: entries.value })
   }
 })
 
