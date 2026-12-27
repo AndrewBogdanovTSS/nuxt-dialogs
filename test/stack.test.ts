@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, shallowReactive } from 'vue'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { createDialogStack } from '../src/core/stack'
 
@@ -288,6 +288,17 @@ describe('rule 9: a detached dialog stays outside the order', () => {
 })
 
 describe('isTop and isActive', () => {
+  it('a dialog that nobody can see yet leaves the one below active, but closes first', () => {
+    const shown = shallowReactive(new Set<unknown>())
+    const stack = createDialogStack<string>({ isShown: (entry) => shown.has(entry) })
+    const lower = stack.open('lower')
+    const upper = stack.open('upper')
+    const state = computed(() => [lower.isTop, lower.isActive, upper.isTop, upper.isActive])
+    expect(state.value).toEqual([false, true, true, true])
+    shown.add(upper)
+    expect(state.value).toEqual([false, false, true, true])
+  })
+
   it('follow the stack', () => {
     const stack = createDialogStack<string>()
     const lower = stack.open('lower')

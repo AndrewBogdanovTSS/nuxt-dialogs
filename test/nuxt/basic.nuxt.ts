@@ -72,6 +72,32 @@ describe('an app with server rendering', async () => {
     await page.close()
   })
 
+  it('on a slow connection, a dialog comes in at its full size', async () => {
+    const { page, complaints } = await openPage(url('/'))
+    await page.route('**/_nuxt/**', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 150))
+      await route.continue()
+    })
+    await page.evaluate(() => {
+      const sizes: string[] = []
+      Object.assign(window, { sizes })
+      const look = () => {
+        const box = document.querySelector('.adaptive')?.getBoundingClientRect()
+        const size = box ? `${box.width}x${box.height}` : 'nothing'
+        if (size !== sizes.at(-1)) sizes.push(size)
+        requestAnimationFrame(look)
+      }
+      look()
+    })
+    await page.click('#one')
+    await page.waitForSelector('.adaptive form')
+    await page.waitForTimeout(100)
+    const sizes = await page.evaluate(() => (window as { sizes?: string[] }).sizes)
+    expect(sizes).toEqual(['nothing', expect.stringMatching(/^\d/)])
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
   it('sends no closed dialog in the HTML', async () => {
     const html = await $fetch<string>('/')
     expect(html).toContain('id="ask"')

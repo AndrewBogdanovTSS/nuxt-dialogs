@@ -90,8 +90,9 @@ Both
 - On the server, the host opens its dialog in the stack of that request, so everything that reads the
   stack sees the same as in the browser. The hooks fire only in the browser.
 - A dialog that is open in the HTML has no enter transition: the user sees it already.
-- While the code of a lazy dialog loads in the browser, the dialog stays as the server sent it. An
-  `open()` in that time takes effect when the code is there.
+- While the code of a lazy dialog loads in the browser, the dialog stays as the server sent it, and it does
+  not count as loading. An `open()` in that time takes effect when the code is there. With `whileLoading`
+  (DEC-0007) the window comes in before that, with the content of the server.
 
 ## Consequences
 

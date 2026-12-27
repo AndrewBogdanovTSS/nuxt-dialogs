@@ -164,9 +164,23 @@ describe.each<[string, Component]>([['native', Native], ['reka-ui', Reka]])('%s'
     expect(active()).toBe(before)
   })
 
-  it('until slow content has loaded, the focus is on the window itself', async () => {
+  it('until slow content has loaded, the focus stays where it was, and then goes into the dialog', async () => {
     let load: (component: Component) => void = () => {}
     const slow = defineDialog(defineAsyncComponent(() => new Promise<Component>((resolve) => { load = resolve })))
+    start(presentation)
+    void slow.open()
+    await until(() => expect(slow.isLoading).toBe(true))
+    expect(active()).toBe(before)
+    load(Ask)
+    await shows('ask')
+    await holds('ask')
+    slow.close()
+    await isOn(before)
+  })
+
+  it('in a window that shows before its content, the focus is on the window itself', async () => {
+    let load: (component: Component) => void = () => {}
+    const slow = defineDialog(defineAsyncComponent(() => new Promise<Component>((resolve) => { load = resolve })), { whileLoading: 'show' })
     start(presentation)
     void slow.open()
     await until(() => expect(active()?.matches('dialog, [role=dialog]')).toBe(true))

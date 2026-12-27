@@ -2,10 +2,12 @@
 import { computed, hasInjectionContext, inject } from 'vue'
 import type { App, Component, InjectionKey } from 'vue'
 import { readAnchor, setAnchor } from './anchor'
+import { createSizes, isShown } from './loading'
+import type { SizeOptions, WhileLoading } from './loading'
 import { focused, setOpener } from './opener'
 import { createPlaces } from './places'
 import type { Place, Places } from './places'
-import { createPresentations } from './presentation'
+import { createPresentations, namesIn } from './presentation'
 import type { PresentationOptions } from './presentation'
 import { dialogAround } from './roots'
 import { createDialogStack } from './stack'
@@ -23,9 +25,10 @@ export interface AppDialogs extends Dialogs {
   readonly places: Places
   /** What stands around a dialog with these options, at the width of this moment. */
   readonly presentationOf: (options: DialogOptions) => DialogContent['presentation']
+  readonly whileLoadingOf: (options: DialogOptions) => WhileLoading
 }
 
-export interface DialogsOptions extends DialogStackOptions<DialogContent>, PresentationOptions {}
+export interface DialogsOptions extends Omit<DialogStackOptions<DialogContent>, 'isShown'>, PresentationOptions, SizeOptions {}
 
 const KEY: InjectionKey<AppDialogs> = Symbol('nuxt-dialogs')
 
@@ -37,13 +40,19 @@ const isBrowser = () => typeof window !== 'undefined'
 const createAppDialogs = ({ ssr = false, onOpen, onClose, ...names }: DialogsOptions): AppDialogs => {
   const places = createPlaces()
   const choose = createPresentations(names)
+  const sizeOf = createSizes(names)
   const presentationOf: AppDialogs['presentationOf'] = ({ presentation, presentationProps }) => {
     const chosen = choose(presentation)
     return chosen && { ...chosen, props: presentationProps }
   }
+  // Without a component there is no window, so no size either
+  const hasWindow = (name: string | false): name is string => name !== false && Boolean(names.presentations?.[name])
+  const whileLoadingOf: AppDialogs['whileLoadingOf'] = ({ presentation, whileLoading }) =>
+    sizeOf(whileLoading, namesIn(presentation).filter(hasWindow), choose(presentation)?.name)
 
   // The dialogs of the server open once more in the browser, and only that counts
-  const stack = createDialogStack<DialogContent>(ssr ? {} : {
+  const stack = createDialogStack<DialogContent>(ssr ? { isShown } : {
+    isShown,
     onOpen,
     onClose: (entry, result) => {
       places.tell(entry, result)
@@ -59,6 +68,7 @@ const createAppDialogs = ({ ssr = false, onOpen, onClose, ...names }: DialogsOpt
 
     // First of all: a wrong name is an error, and nothing has changed then
     const presentation = presentationOf(options)
+    const whileLoading = whileLoadingOf(options)
     const { mode, anchor, closeOnNavigation } = options
 
     // Before the dialog opens: with the mode `replace` another one closes first and can move the focus
@@ -75,7 +85,7 @@ const createAppDialogs = ({ ssr = false, onOpen, onClose, ...names }: DialogsOpt
     const isLost = parent !== undefined && !isOpen(parent)
 
     const entry = stack.open<Value>(
-      { ...opening, props: { ...(host ?? places.named(dialog))?.props, ...ownProps }, ownProps, presentation, closeOnNavigation },
+      { ...opening, props: { ...(host ?? places.named(dialog))?.props, ...ownProps }, ownProps, presentation, closeOnNavigation, whileLoading },
       { mode: hasReplaced ? 'stack' : mode, parent: isLost ? undefined : parent }
     )
     setOpener(entry, opener, isOpen)
@@ -92,7 +102,8 @@ const createAppDialogs = ({ ssr = false, onOpen, onClose, ...names }: DialogsOpt
     closeAll: stack.closeAll,
     stack: computed(() => stack.entries),
     places,
-    presentationOf
+    presentationOf,
+    whileLoadingOf
   }
 }
 

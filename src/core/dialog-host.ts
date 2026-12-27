@@ -40,7 +40,7 @@ const Host = defineComponent({
     result: (_result: DialogResult) => true
   },
   setup(props, { emit, slots }) {
-    const { openEntry, places, presentationOf, ssr, stack } = currentDialogs()
+    const { openEntry, places, presentationOf, ssr, stack, whileLoadingOf } = currentDialogs()
     const definition = computed(() => definitionOf(props.dialog))
     const followsWidth = computed(() => isByWidth(definition.value.options.presentation))
     /** The width chooses when the dialog opens, so before that there is nothing to keep. */
@@ -122,7 +122,8 @@ const Host = defineComponent({
           entries: entries.value,
           component: definition.value.component,
           defaults: props.props,
-          presentation: presentationOf(definition.value.options)
+          presentation: presentationOf(definition.value.options),
+          whileLoading: whileLoadingOf(definition.value.options)
         }, slots)
       : h(StackHost, { entries: entries.value, defaults: props.props }, slots)
   }

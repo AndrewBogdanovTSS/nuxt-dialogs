@@ -13,6 +13,12 @@ export interface ModuleOptions {
   presentations?: Record<string, string>
   /** The smallest width of each breakpoint in pixels, for dialogs whose presentation depends on it. */
   breakpoints?: Record<string, number>
+  /**
+   * How big the content of a dialog is going to be, by name and for each presentation:
+   * `{ modal: { md: { minWidth: 480, minHeight: 300 } }, panel: { md: { minWidth: 320 } } }`. With
+   * `whileLoading: 'md'` the window has the size of its presentation before the content has loaded.
+   */
+  sizes?: Record<string, Record<string, { minWidth?: number | string, minHeight?: number | string }>>
 }
 
 const RUNTIME = 'nuxt-dialogs/runtime'
@@ -21,7 +27,7 @@ const RUNTIME = 'nuxt-dialogs/runtime'
  * One stack for each Nuxt app, so for each request on the server. The host comes after the hydration, so
  * that the page matches the HTML of the server.
  */
-const plugin = (presentations: Record<string, string>, breakpoints: Record<string, number>) => `import { watch } from 'vue'
+const plugin = ({ presentations, breakpoints, sizes }: Required<ModuleOptions>) => `import { watch } from 'vue'
 import { defineNuxtPlugin, useError } from '#app'
 import { createDialogs, dismissAll, endNavigation, mountDialogs } from '${RUNTIME}'
 import { ${[...new Set(Object.values(presentations))].join(', ')} } from '#components'
@@ -36,7 +42,8 @@ export default defineNuxtPlugin({
       onOpen: (dialog) => nuxtApp.callHook('dialogs:open', dialog),
       onClose: (dialog, result) => nuxtApp.callHook('dialogs:close', dialog, result),
       presentations: { ${Object.entries(presentations).map(([name, component]) => `${JSON.stringify(name)}: ${component}`).join(', ')} },
-      breakpoints: ${JSON.stringify(breakpoints)}
+      breakpoints: ${JSON.stringify(breakpoints)},
+      sizes: ${JSON.stringify(sizes)}
     }))
     if (import.meta.server) return
 
@@ -65,12 +72,17 @@ export default defineNuxtRouteMiddleware((to, from) => {
 
 const keys = (names: object) => Object.keys(names).map((name) => `${JSON.stringify(name)}: true`).join(', ')
 
+const sizeNames = (sizes: Required<ModuleOptions>['sizes']) => Object.entries(sizes)
+  .map(([presentation, own]) => `${JSON.stringify(presentation)}: ${Object.keys(own).map((name) => JSON.stringify(name)).join(' | ') || 'never'}`)
+  .join(', ')
+
 /** So that a name without a component is a type error, and the hooks have their types. */
-const types = (presentations: object, breakpoints: object) => `import type { DialogContent, DialogEntry, DialogResult } from '${RUNTIME}'
+const types = ({ presentations, breakpoints, sizes }: Required<ModuleOptions>) => `import type { DialogContent, DialogEntry, DialogResult } from '${RUNTIME}'
 
 declare module '${RUNTIME}' {
   interface DialogPresentations { ${keys(presentations)} }
   interface DialogBreakpoints { ${keys(breakpoints)} }
+  interface DialogSizes { ${sizeNames(sizes)} }
 }
 declare module '#app' {
   interface RuntimeNuxtHooks {
@@ -91,8 +103,14 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
       nuxt: '>=4.0.0'
     }
   },
-  setup({ presentations = {}, breakpoints = {} }, nuxt) {
+  setup({ presentations = {}, breakpoints = {}, sizes = {} }, nuxt) {
+    const names = { presentations, breakpoints, sizes }
     if ('base' in breakpoints) throw new Error('[nuxt-dialogs] `base` is the presentation below every breakpoint, so it cannot be the name of one')
+    for (const [presentation, own] of Object.entries(sizes)) {
+      if (!(presentation in presentations)) throw new Error(`[nuxt-dialogs] There are \`sizes\` for "${presentation}", but no such presentation`)
+      const name = ['hide', 'show'].find((value) => value in own)
+      if (name) throw new Error(`[nuxt-dialogs] \`${name}\` is a value of the option \`whileLoading\`, so it cannot be the name of a size`)
+    }
 
     const file = (name: string) => fileURLToPath(new URL(name, import.meta.url))
     // When only a layer depends on this package, TypeScript does not find it from the app by its name. Every
@@ -107,12 +125,12 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
         for (const [name, component] of Object.entries(presentations)) {
           if (!known.has(component)) throw new Error(`[nuxt-dialogs] There is no component "${component}" for the presentation "${name}"`)
         }
-        return plugin(presentations, breakpoints)
+        return plugin(names)
       }
     })
     const { dst } = addTemplate({ filename: 'nuxt-dialogs.middleware.mjs', getContents: () => MIDDLEWARE })
     addRouteMiddleware({ name: 'nuxt-dialogs', path: dst, global: true }, { prepend: true })
-    addTypeTemplate({ filename: 'types/nuxt-dialogs.d.ts', getContents: () => types(presentations, breakpoints) })
+    addTypeTemplate({ filename: 'types/nuxt-dialogs.d.ts', getContents: () => types(names) })
     nuxt.hook('prepare:types', ({ tsConfig }) => {
       tsConfig.compilerOptions ??= {}
       tsConfig.compilerOptions.paths ??= {}

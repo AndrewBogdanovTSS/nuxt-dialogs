@@ -7,10 +7,11 @@ import type { Component, PropType, VNode, VNodeChild } from 'vue'
 import { anchorOf } from './anchor'
 import { currentDialogs } from './app'
 import { CONTEXT } from './context'
+import { loadCode, setProgress } from './loading'
 import { openerOf } from './opener'
 import { setRoot } from './roots'
 import type { DialogEntry } from './stack'
-import type { DialogContent } from './types'
+import type { ContentSize, DialogContent } from './types'
 
 type Entry = DialogEntry<DialogContent>
 
@@ -21,6 +22,14 @@ const componentProp = [Object, Function] as PropType<Component>
 
 /** What stands around a dialog. */
 const presentationProp = Object as PropType<DialogContent['presentation']>
+
+const whileLoadingProp = [String, Object] as PropType<DialogContent['whileLoading']>
+
+const toLength = (length?: number | string) => typeof length === 'number' ? `${length}px` : length
+
+/** Stands in for content that is still loading, so that the window has its size from the start. */
+const placeholder = ({ minWidth, minHeight }: ContentSize) =>
+  h('div', { style: { minWidth: toLength(minWidth), minHeight: toLength(minHeight) } })
 
 /**
  * One dialog. It stays mounted until its leave transition has ended, and is hidden, not removed: so the
@@ -33,7 +42,8 @@ const DialogView = defineComponent({
     /** None while a kept dialog is closed. */
     entry: Object as PropType<Entry>,
     open: { type: Boolean, required: true },
-    presentation: presentationProp
+    presentation: presentationProp,
+    whileLoading: whileLoadingProp
   },
   emits: {
     /** From now on something of the dialog can be seen. */
@@ -58,23 +68,39 @@ const DialogView = defineComponent({
     let inner: VNode | undefined
     let outer: VNode | undefined
 
+    loadCode(props.component)
+    /** Whether Vue waits for the window, and for the content. With `hide` the window waits for the content. */
+    const isBoxPending = shallowRef(false)
+    const isContentPending = shallowRef(false)
+    const isLoading = computed(() => isBoxPending.value || isContentPending.value)
+    /** The window is in the page. While Vue waits, it renders into an element outside of it. */
+    const isInPage = shallowRef(false)
+    watch([() => props.entry, isInPage, isLoading], ([entry, isShown, isLoading]) => {
+      if (entry) setProgress(entry, { isShown, isLoading })
+    }, { flush: 'sync', immediate: true })
+
     const onShow = (element: Element) => {
       root.value = element
-      emit('entered')
+      if (isInPage.value) emit('entered')
+    }
+    const onInPage = () => {
+      isBoxPending.value = false
+      isInPage.value = true
+      if (root.value) emit('entered')
     }
 
     // The server may have rendered the dialog. Only then does a component have an element before its `setup`.
     // Until Vue has taken over that HTML, the dialog has to stay as the server knew it: its code can still
     // be loading while somebody opens it.
     const isHydrating = Boolean(getCurrentInstance()?.vnode.el)
-    const fromServer = { ...props }
+    const atFirst = { ...props }
     const isBoxReady = shallowRef(!isHydrating)
     const isContentReady = shallowRef(!isHydrating)
-    const box = computed(() => isBoxReady.value ? props : fromServer)
+    const box = computed(() => isBoxReady.value ? props : atFirst)
     const onBoxMounted = ({ el }: VNode) => {
       isBoxReady.value = true
       // The user sees it already, so it has no enter transition
-      if (isHydrating && fromServer.open && el instanceof Element) onShow(el)
+      if (isHydrating && atFirst.open && el instanceof Element) onShow(el)
     }
 
     const onDismiss = () => props.entry?.dismiss('user')
@@ -82,6 +108,7 @@ const DialogView = defineComponent({
       open: toRef(() => box.value.open),
       isTop: toRef(() => box.value.entry?.isTop ?? false),
       isActive: toRef(() => box.value.entry?.isActive ?? false),
+      isLoading,
       presentation: toRef(() => props.presentation?.name ?? null),
       level: toRef(() => box.value.entry?.level ?? 0),
       opener: toRef(() => props.entry ? openerOf(props.entry) : null),
@@ -117,10 +144,10 @@ const DialogView = defineComponent({
     })
 
     return (): VNodeChild => {
-      const { open, presentation } = box.value
+      const { open, presentation, whileLoading } = box.value
       const others = () => h(StackHost, { entries: within.value })
       const content = () => inner = h(props.component, {
-        ...(isContentReady.value ? props : fromServer).contentProps,
+        ...(isContentReady.value ? props : atFirst).contentProps,
         onDismiss,
         onResolve: (value: unknown) => props.entry?.resolve(value),
         onVnodeMounted: (vnode: VNode) => {
@@ -129,8 +156,19 @@ const DialogView = defineComponent({
           if (!presentation) onBoxMounted(vnode)
         }
       }, slots)
+      const waiting = {
+        // Vue reads it once: a kept dialog does not change its way while it is there
+        suspensible: whileLoading === 'hide',
+        onPending: () => {
+          isContentPending.value = true
+        },
+        onResolve: () => {
+          isContentPending.value = false
+        }
+      }
+      const fallback = () => typeof whileLoading === 'object' ? placeholder(whileLoading) : null
       // A component that failed would fail again while the presentation leaves
-      const inside = () => [hasFailed ? null : h(Suspense, null, content), others()]
+      const inside = () => [hasFailed ? null : h(Suspense, waiting, { default: content, fallback }), others()]
       const dialog = () => presentation ? h(presentation.component, { ...presentation.props, onDismiss, onVnodeMounted: onBoxMounted }, inside) : content()
       const transition = {
         name: 'dialog',
@@ -141,7 +179,7 @@ const DialogView = defineComponent({
         onAfterLeave: () => emit('gone')
       }
       return [
-        h(Suspense, null, () => h(Transition, transition, () => outer = withDirectives(dialog(), [[vShow, open]]))),
+        h(Suspense, { onPending: () => { isBoxPending.value = true }, onResolve: onInPage }, () => h(Transition, transition, () => outer = withDirectives(dialog(), [[vShow, open]]))),
         // Without a presentation there is no slot to put them in
         !presentation && root.value ? h(Teleport, { to: root.value }, others()) : null
       ]
@@ -195,6 +233,7 @@ export const StackHost = defineComponent({
       entry,
       open: props.entries.includes(entry),
       presentation: entry.content.presentation,
+      whileLoading: entry.content.whileLoading,
       onEntered: () => {
         entered.add(entry)
       },
@@ -216,7 +255,8 @@ export const KeptDialog = defineComponent({
     /** For the closed dialog, and for the props that `open()` did not get. */
     defaults: Object,
     /** What stands around the closed dialog. */
-    presentation: presentationProp
+    presentation: presentationProp,
+    whileLoading: whileLoadingProp
   },
   setup(props, { slots }) {
     /** The open dialog, or the one that is still leaving. */
@@ -251,6 +291,7 @@ export const KeptDialog = defineComponent({
         entry,
         open: isOpen,
         presentation: entry ? entry.content.presentation : props.presentation,
+        whileLoading: entry ? entry.content.whileLoading : props.whileLoading,
         onEntered: () => {
           hasEntered = true
         },

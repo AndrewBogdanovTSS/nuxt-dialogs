@@ -1,7 +1,7 @@
 import { defineAsyncComponent, defineComponent, h, ref } from 'vue'
 import type { Component } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { defineDialog, DialogHost, mountDialogs } from '../../src/runtime'
+import { defineDialog, DialogHost, mountDialogs, useDialogContext } from '../../src/runtime'
 import type { DialogsOptions } from '../../src/runtime'
 import { app, Ask, click, Modal, root, serve, shows, texts, transition, until, warnings } from './setup'
 
@@ -22,11 +22,11 @@ const section = () => root.querySelector('section')
 const frame = () => new Promise(requestAnimationFrame)
 
 /** A page with a dialog that the server has at once, and the browser only after `load()`. */
-const serveLazy = async (component: Component, host: object, options: DialogsOptions) => {
+const serveLazy = async (component: Component, host: object, options: DialogsOptions, whileLoading?: 'hide' | 'show') => {
   let load = () => {}
   const pending = new Promise<Component>((resolve) => { load = () => resolve(component) })
   // Two of them: an async component loads once
-  const [onServer, dialog] = [Promise.resolve(component), pending].map((code) => defineDialog(defineAsyncComponent(() => code)))
+  const [onServer, dialog] = [Promise.resolve(component), pending].map((code) => defineDialog(defineAsyncComponent(() => code), { whileLoading }))
   let isServer = true
   const start = await serve(() => h(DialogHost, { dialog: isServer ? onServer! : dialog!, ...host }), options)
   isServer = false
@@ -95,8 +95,8 @@ describe.each<[string, Component | undefined]>([['without a presentation', undef
     await back
   })
 
-  it('a lazy dialog that is open stays while its code loads', async () => {
-    const { load } = await serveLazy(Ask, { open: true }, names)
+  it.each(['hide', 'show'] as const)('a lazy dialog that is open stays while its code loads, with `%s`', async (whileLoading) => {
+    const { load } = await serveLazy(Ask, { open: true }, names, whileLoading)
     const element = section()
     expect(texts()).toEqual(['ask'])
     load()
@@ -108,12 +108,14 @@ describe.each<[string, Component | undefined]>([['without a presentation', undef
     await shows()
   })
 
-  it('a lazy kept dialog that opens while its code loads comes in when it is there', async () => {
-    const { dialog, load } = await serveLazy(Menu, { props: { items }, keepMounted: true }, names)
+  it.each(['hide', 'show'] as const)('a lazy kept dialog that opens while its code loads comes in, with `%s`', async (whileLoading) => {
+    const { dialog, load } = await serveLazy(Menu, { props: { items }, keepMounted: true }, names, whileLoading)
     const element = nav()
+    const enters = transition('enter', adaptive ? 'article' : 'nav')
     void dialog.open({ items: ['/sale'] })
     await frame()
-    const enters = transition('enter', adaptive ? 'article' : 'nav')
+    // The window can come in with the content of the server
+    expect(box()?.style.display).toBe(adaptive && whileLoading === 'show' ? '' : 'none')
     load()
     await enters
     expect(box()?.style.display).toBe('')
@@ -121,8 +123,8 @@ describe.each<[string, Component | undefined]>([['without a presentation', undef
     expect([...root.querySelectorAll('a')].map((link) => link.textContent)).toEqual(['/sale'])
   })
 
-  it('a lazy kept dialog that opens and closes while its code loads shows the props of its host again', async () => {
-    const { dialog, load } = await serveLazy(Menu, { props: { items }, keepMounted: true }, names)
+  it.each(['hide', 'show'] as const)('a lazy kept dialog that opens and closes while its code loads shows the props of its host again, with `%s`', async (whileLoading) => {
+    const { dialog, load } = await serveLazy(Menu, { props: { items }, keepMounted: true }, names, whileLoading)
     void dialog.open({ items: ['/sale'] })
     await frame()
     dialog.close()
@@ -145,9 +147,16 @@ describe.each<[string, Component | undefined]>([['without a presentation', undef
 
 it.each([true, false])('a presentation whose code loads late finds the dialog of the server, open there: %s', async (open) => {
   let load = () => {}
-  const late = defineAsyncComponent(() => new Promise<Component>((resolve) => { load = () => resolve(Modal) }))
+  // What it gets from the context is in the HTML too, and Vue does not correct that later
+  const Layer = defineComponent({
+    setup(_, { slots }) {
+      const { level, open: isOpen } = useDialogContext()
+      return () => h('article', { 'data-context': `${level.value} ${isOpen.value}` }, slots.default?.())
+    }
+  })
+  const late = defineAsyncComponent(() => new Promise<Component>((resolve) => { load = () => resolve(Layer) }))
   const start = await serve(
-    () => h(DialogHost, { dialog: ask, keepMounted: true, open }), { presentations: { adaptive: Modal } }, { presentations: { adaptive: late } }
+    () => h(DialogHost, { dialog: ask, keepMounted: true, open }), { presentations: { adaptive: Layer } }, { presentations: { adaptive: late } }
   )
   const element = section()
   const article = root.querySelector('article')
@@ -157,6 +166,7 @@ it.each([true, false])('a presentation whose code loads late finds the dialog of
   load()
   await until(() => expect(article?.style.display).toBe(''))
   await shows(open ? 'ask' : 'now')
+  await until(() => expect(article?.dataset.context).toBe('1 true'))
   expect(section()).toBe(element)
   // Before Vue has taken it over, the button does nothing
   await until(() => {
