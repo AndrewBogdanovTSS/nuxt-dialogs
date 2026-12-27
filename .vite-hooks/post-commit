@@ -1,0 +1,7 @@
+# Runs the list in `evidenceLayer.steps` for the new commit and prints one line.
+# Not during a rebase: pre-push covers its result.
+if [ -d "$(git rev-parse --git-path rebase-merge)" ] || [ -d "$(git rev-parse --git-path rebase-apply)" ]; then
+  exit 0
+fi
+# The commit is already made, so a failure is only reported. pre-push and CI stop it.
+pnpm --silent evidence --quiet || true

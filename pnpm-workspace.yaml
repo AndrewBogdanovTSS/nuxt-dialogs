@@ -6,3 +6,10 @@ overrides:
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vite-plus: 1.12.0
+
+# By default pnpm installs before it runs a script when package.json changed. That would repair an
+# outdated lockfile before the `lockfile` step could see it.
+verifyDepsBeforeRun: false
+
+minimumReleaseAgeExclude:
+  - evidence-layer@0.23.0

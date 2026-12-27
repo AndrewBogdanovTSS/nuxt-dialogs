@@ -207,6 +207,9 @@ importers:
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
+      evidence-layer:
+        specifier: 0.23.0
+        version: 0.23.0
       publint:
         specifier: ^0.3.25
         version: 0.3.25
@@ -1003,6 +1006,11 @@ packages:
 
   estree-walker@3.0.3:
     resolution: {integrity: sha512-7RUKfXgSMMkzt6ZuXmqapOurLGPPfgj6l9uRZ7lRGolvk0y2yocc35LdcxKC5PQZdn2DMqioAQ2NoWcrTKmm6g==}
+
+  evidence-layer@0.23.0:
+    resolution: {integrity: sha512-RsxdCK/MgrbSw5JmJSAoNNiYA0dHsLfsnhitSTL9SKA0zc1FPlyOGxqZ2HSf1Y5sXQ180XTOmbjjzUd4JCdH5g==}
+    engines: {node: '>=22'}
+    hasBin: true
 
   expect-type@1.4.0:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
@@ -1902,6 +1910,8 @@ snapshots:
   estree-walker@3.0.3:
     dependencies:
       '@types/estree': 1.0.11
+
+  evidence-layer@0.23.0: {}
 
   expect-type@1.4.0: {}
 

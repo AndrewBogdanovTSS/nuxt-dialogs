@@ -44,7 +44,59 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "vp test",
     "check:commits": "node scripts/check-commits.ts",
+    "evidence": "evidence-layer gather",
+    "governance": "evidence-layer governance --enforce",
+    "review:start": "node scripts/review.ts start",
+    "review:check": "node scripts/review.ts check",
     "prepare": "vp config"
+  },
+  "evidenceLayer": {
+    "base": "origin/main",
+    "steps": [
+      {
+        "name": "package",
+        "kind": "package",
+        "command": "pnpm build",
+        "timeoutMs": 120000,
+        "why": "Builds the package and holds its exports to publint and attw. First, because tests will read dist/."
+      },
+      {
+        "name": "lint",
+        "kind": "lint",
+        "command": "pnpm lint",
+        "timeoutMs": 60000,
+        "why": "Lint rules only. Type errors belong to the types step."
+      },
+      {
+        "name": "types",
+        "kind": "types",
+        "command": "pnpm typecheck",
+        "timeoutMs": 60000,
+        "why": "The TypeScript files. It does not read .vue files."
+      },
+      {
+        "name": "lockfile",
+        "kind": "lockfile",
+        "command": "pnpm install --frozen-lockfile --lockfile-only",
+        "timeoutMs": 60000,
+        "why": "A lockfile that does not match package.json fails every fresh install."
+      },
+      {
+        "name": "unit",
+        "kind": "tests",
+        "command": "pnpm test:unit",
+        "reader": "vitest",
+        "timeoutMs": 120000,
+        "why": "The unit tests."
+      },
+      {
+        "name": "commits",
+        "kind": "commits",
+        "command": "pnpm check:commits",
+        "timeoutMs": 60000,
+        "why": "Catches a commit made where the commit-msg hook is not installed, such as in a cloud session."
+      }
+    ]
   },
   "publishConfig": {
     "access": "public",
@@ -57,6 +109,7 @@
     "@arethetypeswrong/core": "^0.18.5",
     "@nuxt/schema": "^4.7.1",
     "@types/node": "^26.6.12",
+    "evidence-layer": "0.23.0",
     "publint": "^0.3.25",
     "typescript": "^7.1.2",
     "vite-plus": "catalog:"
