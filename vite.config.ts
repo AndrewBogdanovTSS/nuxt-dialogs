@@ -99,6 +99,11 @@ export default defineConfig({
         // TypeScript reports undefined names itself (TS2304).
         files: ['**/*.ts'],
         rules: { 'no-undef': 'off' }
+      },
+      {
+        // The macros of `<script setup>`, such as `defineProps`
+        files: ['**/*.vue'],
+        env: { vue: true }
       }
     ]
   },
