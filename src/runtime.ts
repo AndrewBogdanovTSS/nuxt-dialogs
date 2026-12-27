@@ -12,7 +12,7 @@ export { useDialogContext } from './core/context'
 export type { DialogContext } from './core/context'
 export { DialogHost, mountDialogs } from './core/dialog-host'
 export type { DialogHostProps } from './core/dialog-host'
-export { beginNavigation, dismissAll, endNavigation } from './core/navigation'
+export { beginNavigation, dismissAll, endNavigation, setLeaving } from './core/navigation'
 export type { NavigationRoute } from './core/navigation'
 export type { DialogEntry, DialogMode, DialogResult, DialogStackOptions, DismissReason } from './core/stack'
 export type {

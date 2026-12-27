@@ -8,6 +8,8 @@ export default defineNuxtConfig({
       panel: { sm: { minHeight: '50vh' }, lg: { minHeight: '100vh' } }
     }
   },
+  // The same page as `/shop`, made once for every visitor
+  routeRules: { '/static-shop': { prerender: true } },
   compatibilityDate: '2026-12-01',
   devtools: { enabled: false },
   telemetry: false

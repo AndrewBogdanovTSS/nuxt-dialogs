@@ -40,7 +40,7 @@ const Host = defineComponent({
     result: (_result: DialogResult) => true
   },
   setup(props, { emit, slots }) {
-    const { openEntry, places, presentationOf, ssr, stack, whileLoadingOf } = currentDialogs()
+    const { isLeaving, openEntry, places, presentationOf, ssr, stack, whileLoadingOf } = currentDialogs()
     const definition = computed(() => definitionOf(props.dialog))
     const followsWidth = computed(() => isByWidth(definition.value.options.presentation))
     /** The width chooses when the dialog opens, so before that there is nothing to keep. */
@@ -86,7 +86,7 @@ const Host = defineComponent({
     /** Tells the model whether the dialog is open, when that is news. */
     const report = () => {
       const isOpen = entries.value.length > 0
-      if (props.open !== undefined && props.open !== isOpen && !isAside) emit('update:open', isOpen)
+      if (props.open !== undefined && props.open !== isOpen && !isAside && !isLeaving.value) emit('update:open', isOpen)
     }
 
     // In the first render already, on the server and in the browser. What only the browser knows has to
@@ -100,9 +100,9 @@ const Host = defineComponent({
       if (isOpen) follow()
       else if (isOpen === false) closeAll('close')
     })
-    // After the page has rendered: by then it can have changed the model itself, or have taken the host
-    // away. A setter that cleans the query would start a second navigation otherwise.
-    watch(() => entries.value.length, report, { flush: 'post' })
+    // After the page has rendered, and after the next page has come: by then the model can have changed by
+    // itself, or the host is gone. A setter that cleans the query would start a second navigation otherwise.
+    watch([() => entries.value.length, isLeaving], report, { flush: 'post' })
 
     onBeforeUnmount(() => places.remove(place))
     // `<KeepAlive>` takes the page away without an unmount
