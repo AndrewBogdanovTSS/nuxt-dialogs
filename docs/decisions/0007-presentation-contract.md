@@ -26,7 +26,7 @@ it, that it is closed but kept in the page, or where the focus was before.
 
 The package renders no element of its own, sets no role and never moves focus. The presentation does,
 and the package tells it what it needs. The only style that the package sets is the `display: none` of
-a kept dialog (DEC-0006).
+a closed dialog, such as a kept one (DEC-0006).
 
 ### What the package gives
 
@@ -41,6 +41,11 @@ a kept dialog (DEC-0006).
 A dialog whose anchor is inside another dialog renders inside that dialog, unless it has a
 `<DialogHost>` of its own. So a menu in a modal is within the reach of the modal's focus trap, and a
 native modal `<dialog>` does not make it inert.
+
+The package puts a `<Transition name="dialog">` around the presentation, or around the dialog itself when
+it has none. So the classes `dialog-enter-active`, `dialog-leave-active` and the others go to its root,
+and that has to be one element. The dialog stays mounted, with its props and its state, until the leave
+transition has ended. With another root, such as a `<Teleport>`, it goes away as soon as it closes.
 
 ### What a modal presentation does
 
@@ -76,5 +81,6 @@ focus and keys, and shown in the playground. A new type comes with both.
 - A dialog rendered inside another one can be cut off by its `overflow`. The top layer, which
   `popover` uses, avoids that.
 - Scroll lock belongs to the presentation too.
-- `test/stack.test.ts` covers `isActive`, `isTop` and `level`. Nothing renders yet, so nothing checks the
-  rest.
+- `test/stack.test.ts` covers `isActive`, `isTop` and `level`. `pnpm test:browser` covers the transition in
+  Chromium, but no evidence step runs it yet. A presentation gets only its `dismiss` heard so far, so
+  nothing checks the rest.

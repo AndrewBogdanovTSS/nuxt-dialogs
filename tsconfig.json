@@ -20,7 +20,8 @@
     "src/**/*.ts",
     "test/**/*.ts",
     "scripts/**/*.ts",
-    "vite.config.ts"
+    "vite.config.ts",
+    "vite.browser.config.ts"
   ],
   "exclude": [
     "test/types"

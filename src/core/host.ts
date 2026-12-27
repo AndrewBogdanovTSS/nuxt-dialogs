@@ -1,0 +1,116 @@
+/** Renders the dialogs of a stack and adds no element of its own. */
+import { defineComponent, h, onBeforeUnmount, onErrorCaptured, shallowRef, Suspense, Transition, vShow, watch, withDirectives } from 'vue'
+import type { Component, PropType } from 'vue'
+import type { DialogContent } from '../runtime'
+import type { DialogEntry } from './stack'
+
+type Entry = DialogEntry<DialogContent>
+
+const componentProp = [Object, Function] as PropType<Component>
+
+/**
+ * One dialog, from its opening until its leave transition has ended. It stays mounted all that time and
+ * is hidden, not removed: so the component keeps its props and its state while it leaves.
+ */
+const DialogView = defineComponent({
+  props: {
+    entry: { type: Object as PropType<Entry>, required: true },
+    open: { type: Boolean, required: true },
+    presentation: componentProp
+  },
+  emits: {
+    /** From now on something of the dialog can be seen. */
+    entered: (_entry: Entry) => true,
+    /** The leave transition has ended. */
+    gone: (_entry: Entry) => true
+  },
+  setup(props, { emit }) {
+    let hasMounted = false
+    let hasFailed = false
+
+    // Before the dialog has shown, nobody can answer it. Later the error is one like any other in the
+    // app, and the dialog keeps what the user has typed.
+    onErrorCaptured((error, instance, info) => {
+      if (hasMounted) return
+      hasFailed = true
+      props.entry.dismiss('error', error)
+      // Without a presentation there is only the broken component, and no transition worth a wait
+      if (!props.presentation) emit('gone', props.entry)
+      const handler = instance?.$.appContext.config.errorHandler
+      if (handler) handler(error, instance, info)
+      else console.error(error)
+      return false
+    })
+
+    return () => {
+      const { entry, open, presentation } = props
+      const onDismiss = () => entry.dismiss('user')
+      const content = () => h(entry.content.component, {
+        ...entry.content.props,
+        onDismiss,
+        onResolve: (value: unknown) => entry.resolve(value),
+        onVnodeMounted: () => {
+          hasMounted = true
+        }
+      })
+      // A component that failed would fail again while the presentation leaves
+      const inside = () => hasFailed ? [] : h(Suspense, null, content)
+      const dialog = () => presentation ? h(presentation, { onDismiss }, inside) : content()
+      const transition = {
+        name: 'dialog',
+        appear: true,
+        // `v-show` starts the transition, not the mounting
+        persisted: true,
+        onBeforeEnter: () => emit('entered', entry),
+        onAfterLeave: () => emit('gone', entry)
+      }
+      return h(Suspense, null, () => h(Transition, transition, () => withDirectives(dialog(), [[vShow, open]])))
+    }
+  }
+})
+
+export const StackHost = defineComponent({
+  props: {
+    /** From the bottom to the top. */
+    entries: { type: Array as PropType<readonly Entry[]>, required: true },
+    /** What stands around each dialog. */
+    presentation: componentProp
+  },
+  setup(props) {
+    /** The open dialogs and those that are still leaving, in the order of their opening. */
+    const shown = shallowRef<readonly Entry[]>([])
+    const entered = new WeakSet<Entry>()
+    /** Not the level: a new dialog can get the one of a dialog that is still leaving. */
+    const keys = new WeakMap<Entry, number>()
+    let lastKey = 0
+
+    // A closed dialog that never came in has no transition to wait for, such as one that was still
+    // loading, or one whose root is no element. It goes at once. It is not updated first: Vue would leave
+    // the rejection of an async `setup` unhandled then.
+    watch(() => props.entries, (entries) => {
+      const added = entries.filter((entry) => !keys.has(entry))
+      for (const entry of added) keys.set(entry, ++lastKey)
+      shown.value = [...shown.value.filter((entry) => entries.includes(entry) || entered.has(entry)), ...added]
+    }, { immediate: true })
+
+    const onEntered = (entry: Entry) => {
+      entered.add(entry)
+    }
+    const onGone = (entry: Entry) => {
+      shown.value = shown.value.filter((other) => other !== entry)
+    }
+
+    onBeforeUnmount(() => {
+      for (const entry of [...props.entries].reverse()) entry.dismiss('unmounted')
+    })
+
+    return () => shown.value.map((entry) => h(DialogView, {
+      key: keys.get(entry),
+      entry,
+      open: props.entries.includes(entry),
+      presentation: props.presentation,
+      onEntered,
+      onGone
+    }))
+  }
+})
