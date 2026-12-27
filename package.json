@@ -44,6 +44,7 @@
     "typecheck": "tsc --noEmit",
     "test:unit": "vp test",
     "check:commits": "node scripts/check-commits.ts",
+    "check:steps": "node scripts/check-steps.ts",
     "evidence": "evidence-layer gather",
     "governance": "evidence-layer governance --enforce --no-json",
     "review:start": "node scripts/review.ts start",
@@ -95,6 +96,14 @@
         "command": "pnpm check:commits",
         "timeoutMs": 60000,
         "why": "Catches a commit made where the commit-msg hook is not installed, such as in a cloud session."
+      },
+      {
+        "name": "steps",
+        "kind": "steps",
+        "command": "pnpm check:steps",
+        "timeoutMs": 60000,
+        "on": "ci",
+        "why": "Fails when a branch removes or weakens a step of this list. In CI only: the owner decides on the pull request."
       }
     ]
   },

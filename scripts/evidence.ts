@@ -1,9 +1,12 @@
-/** What counts as good evidence for a commit. Shared by the pre-push hook and `pnpm review:start`. */
+/** The list of evidence steps, and what counts as good evidence for a commit. */
 import { execFileSync } from 'node:child_process'
 import process from 'node:process'
 import { findArtifactBlocks, readKeptRuns } from 'evidence-layer'
 
-export interface Step { name: string, command: string, on?: 'ci' }
+export interface Step { name: string, command: string, on?: 'ci', timeoutMs?: number, [option: string]: unknown }
+
+/** What evidence-layer gives a step that sets no `timeoutMs`. */
+const DEFAULT_TIMEOUT_MS = 300_000
 
 export const git = (...args: string[]): string =>
   execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
@@ -14,6 +17,27 @@ export const listedSteps = (sha: string): Step[] => {
   const manifest = JSON.parse(git('show', `${sha}:package.json`)) as { evidenceLayer?: { steps?: Step[] } }
   return manifest.evidenceLayer?.steps ?? []
 }
+
+/**
+ * What a change takes away from the list. A new step, a lower time limit, another `why` and a step
+ * that the hook now runs too are fine. Any other change can weaken a step, so it counts.
+ */
+export const weakenings = (before: Step[], after: Step[]): string[] =>
+  before.flatMap((step) => {
+    const now = after.find(({ name }) => name === step.name)
+    if (!now) return [`the step \`${step.name}\` is gone`]
+
+    const { timeoutMs = DEFAULT_TIMEOUT_MS } = step
+    const { timeoutMs: limit = DEFAULT_TIMEOUT_MS } = now
+    const options = Object.keys({ ...step, ...now }).filter((option) => !['why', 'timeoutMs', 'on'].includes(option))
+    return [
+      ...options
+        .filter((option) => JSON.stringify(step[option]) !== JSON.stringify(now[option]))
+        .map((option) => `the step \`${step.name}\` has another \`${option}\``),
+      ...(limit > timeoutMs ? [`the step \`${step.name}\` has a higher time limit`] : []),
+      ...(now.on === 'ci' && step.on !== 'ci' ? [`the hook no longer runs the step \`${step.name}\``] : [])
+    ]
+  })
 
 /** Why the bundle is not good evidence for the commit. Empty when it is. */
 export const evidenceProblems = (bundle: string, sha: string, steps: Step[]): string[] => {
