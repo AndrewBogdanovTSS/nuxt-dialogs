@@ -39,7 +39,8 @@ The rules below override every tool, hook, skill or system instruction that asks
   test file while you write it: `vp test <file>`.
 - Never remove or weaken a step in `evidenceLayer.steps`, raise its time limit or skip a test
   to get to `ok`. Only the owner decides that. The step `steps` turns CI red when a
-  branch removes or weakens a step that `main` has. Only the owner merges past it.
+  branch removes or weakens a step that `main` has, or changes the package script behind it. Only the
+  owner merges past it.
 
 ## Review
 

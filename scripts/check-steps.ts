@@ -1,6 +1,7 @@
 /**
- * Fails when this branch takes a step out of `evidenceLayer.steps` or weakens one. The step is
- * marked `ci`, so that the hooks let such a commit out and the owner decides on the pull request.
+ * Fails when this branch takes a step out of `evidenceLayer.steps`, or changes one or the package
+ * script behind it in a way that can weaken it. The step is marked `ci`, so that the hooks let such a
+ * commit out and the owner decides on the pull request.
  */
 import process from 'node:process'
 import { git, listedSteps, weakenings } from './evidence.ts'

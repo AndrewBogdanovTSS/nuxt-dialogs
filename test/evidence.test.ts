@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { evidenceProblems, weakenings } from '../scripts/evidence.ts'
+import { evidenceProblems, weakenings, withScripts } from '../scripts/evidence.ts'
 import type { Step } from '../scripts/evidence.ts'
 
 const sha = 'a'.repeat(40)
@@ -60,5 +60,33 @@ describe('weakenings', () => {
 
   it('accepts a step that moves from CI into the hook', () => {
     expect(weakenings([{ ...unit, on: 'ci' }], [unit])).toEqual([])
+  })
+})
+
+describe('withScripts', () => {
+  const lint: Step = { name: 'lint', command: 'pnpm lint' }
+  const scripts = { lint: 'vp lint --deny-warnings', build: 'vp pack' }
+  const compare = (after: Record<string, string>, step = lint, before: Record<string, string> = scripts) =>
+    weakenings(withScripts([step], before), withScripts([step], after))
+
+  it('lets `weakenings` see another script behind a step', () => {
+    expect(compare({ ...scripts, lint: 'vp lint' })).toEqual(['the step `lint` has another `script`'])
+  })
+
+  it('lets it see a script that is gone', () => {
+    expect(compare({ build: 'vp pack' })).toEqual(['the step `lint` has another `script`'])
+  })
+
+  it('leaves out the scripts that the step does not run', () => {
+    expect(compare({ ...scripts, build: 'true', docs: 'true' })).toEqual([])
+  })
+
+  it.each(['pnpm run lint', 'pnpm --silent lint', 'pnpm build && pnpm lint'])('reads the command `%s`', (command) => {
+    expect(compare({ ...scripts, lint: 'vp lint' }, { name: 'lint', command })).toHaveLength(1)
+  })
+
+  it('follows a script that runs another one, also in a circle', () => {
+    const nested = { lint: 'pnpm lint:code', 'lint:code': 'vp lint --deny-warnings && pnpm lint' }
+    expect(compare({ ...nested, 'lint:code': 'pnpm lint' }, lint, nested)).toHaveLength(1)
   })
 })
