@@ -32,7 +32,7 @@ export const modals = [
   { name: 'presentations/adaptive', role: 'dialog', first: 'name' },
   { name: 'presentations/modal', role: 'dialog', first: 'name' },
   { name: 'presentations/alert', role: 'alertdialog', first: 'Keep it' },
-  { name: 'presentations/modal-panel', role: 'dialog', first: 'size' }
+  { name: 'presentations/panel', role: 'dialog', first: 'size' }
 ] as const
 export const BUTTON = 'main .button-main'
 

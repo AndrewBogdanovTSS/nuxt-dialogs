@@ -8,7 +8,7 @@ const groups = {
     { to: '/presentations/adaptive', title: 'Adaptive' },
     { to: '/presentations/modal', title: 'Modal' },
     { to: '/presentations/alert', title: 'Alert' },
-    { to: '/presentations/modal-panel', title: 'Modal panel' },
+    { to: '/presentations/panel', title: 'Panel' },
     { to: '/presentations/modal-in-html', title: 'In the first HTML' }
   ]
 }
