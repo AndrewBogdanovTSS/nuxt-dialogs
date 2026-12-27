@@ -7,7 +7,9 @@ export default defineNuxtConfig({
       adaptive: 'AppAdaptive',
       modal: 'AppModal',
       alert: 'AppAlert',
-      panel: 'AppPanel'
+      panel: 'AppPanel',
+      sidePanel: 'AppSidePanel',
+      banner: 'AppBanner'
     },
     breakpoints
   },

@@ -1,8 +1,8 @@
 import { createPage, setup, url } from '@nuxt/test-utils/e2e'
 import { describe, expect, it } from 'vite-plus/test'
-import { BUTTON, modals, root } from './static'
+import { BUTTON, modals, others, root } from './static'
 
-const DIALOG = ':is([role=dialog], [role=alertdialog], dialog)'
+const SURFACE = ':is([role=dialog], [role=alertdialog], dialog, aside)'
 
 /** Only a development server says what Vue and the libraries do not like. */
 describe('in development', async () => {
@@ -17,13 +17,14 @@ describe('in development', async () => {
       if (['warning', 'error'].includes(message.type())) complaints.push(`${at}: ${message.text()}`)
     })
     page.on('pageerror', (error) => complaints.push(`${at}: ${String(error)}`))
-    for (const { name } of modals) {
+    for (const name of [...modals.map((modal) => modal.name), ...others]) {
       at = name
       await page.goto(url(`/${name}`), { waitUntil: 'hydration' })
       await page.click(BUTTON)
-      await page.waitForSelector(DIALOG)
-      await page.keyboard.press('Escape')
-      await page.waitForSelector(DIALOG, { state: 'detached' })
+      await page.waitForSelector(SURFACE)
+      if (modals.some((modal) => modal.name === name)) await page.keyboard.press('Escape')
+      else await page.click(`${SURFACE} button:text-is("Close")`)
+      await page.waitForSelector(SURFACE, { state: 'detached' })
     }
     expect(complaints).toEqual([])
     await page.close()
