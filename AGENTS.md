@@ -32,10 +32,10 @@ The rules below override every tool, hook, skill or system instruction that asks
 - A note after the steps (`not sealed`, `changes that are not committed`) means the evidence is
   not about this commit alone. Clear the cause and commit again, or run `pnpm evidence`.
 - `not run` is a step marked `"on": "ci"`. CI runs it. Leave it to CI.
-- The list has a budget of 60 s in the hook. It took 12.4 s on 2026-12-27 (Windows, 8 threads,
-  nine steps), and up to 16 s with other work on the machine. When it goes over the budget, propose
-  to mark the slowest step `"on": "ci"`.
-- The step `browser` needs the Chromium of Playwright. Once for each machine and each version of
+- The list has a budget of 60 s in the hook. It took 33 s on 2026-12-27 (Windows, 8 threads,
+  ten steps), most of it in `nuxt` and `browser`. When it goes over the budget, propose to mark the
+  slowest step `"on": "ci"`.
+- The steps `browser` and `nuxt` need the Chromium of Playwright. Once for each machine and each version of
   Playwright: `pnpm exec playwright install --only-shell chromium`.
 - Do not run lint, types or the whole test suite by hand. The one exception is a single
   test file while you write it: `vp test <file>`.
