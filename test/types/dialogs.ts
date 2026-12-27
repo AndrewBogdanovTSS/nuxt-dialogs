@@ -20,6 +20,8 @@ const resolvesWith = <Value>() => <Actual>(
   _opened: Promise<DialogResult<Actual>>, ..._exact: Equal<Actual, Value> extends true ? [] : [expected: Value]
 ) => {}
 
+const read = (_value: unknown) => {}
+
 const { open } = useDialogs()
 
 // The value of the event `resolve`, in both styles of `defineEmits`
@@ -79,15 +81,15 @@ void defineDialog(Confirm).open({ message: 'Delete?', onResolve: () => {} })
 export const answer = async (): Promise<boolean> => {
   const result = await defineDialog(Confirm).open({ message: 'Delete?' })
   // @ts-expect-error it may be dismissed
-   result.value
+  read(result.value)
   if (result.status === 'dismissed') {
     // @ts-expect-error a dismissed dialog has no value
-     result.value
+    read(result.value)
     return false
   }
   // @ts-expect-error the value is a boolean
   const wrong: string = result.value
-   wrong
+  read(wrong)
   return result.value
 }
 
