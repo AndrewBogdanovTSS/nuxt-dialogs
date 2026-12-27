@@ -10,4 +10,10 @@ In development: there is nothing to install yet.
 pnpm install
 ```
 
+The playground is a Nuxt app with UnoCSS that shows what the package can do:
+
+```bash
+pnpm playground
+```
+
 The rules for changes are in [`AGENTS.md`](AGENTS.md).

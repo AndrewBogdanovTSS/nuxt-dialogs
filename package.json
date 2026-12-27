@@ -46,6 +46,7 @@
     "build": "vp pack",
     "lint": "vp lint --deny-warnings",
     "typecheck": "tsc --noEmit",
+    "playground": "pnpm build && pnpm --filter nuxt-dialogs-playground dev",
     "test:unit": "vp test",
     "test:coverage": "vp test test/stack.test.ts --coverage --coverage.reporter=text --coverage.thresholds.100",
     "test:browser": "vp test --config vite.browser.config.ts",
