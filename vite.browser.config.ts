@@ -3,9 +3,15 @@ import { playwright } from 'vite-plus/test/browser-playwright'
 
 // The tests that need a real browser: transitions, focus and layout. `vite.config.ts` has the others.
 export default defineConfig({
+  // As in a Nuxt app. Vue warns when nobody has decided them.
+  define: {
+    __VUE_OPTIONS_API__: true,
+    __VUE_PROD_DEVTOOLS__: false,
+    __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false
+  },
   // Vite would find these only while a test runs, and then reload the page in the middle of it
   optimizeDeps: {
-    include: ['vue', 'reka-ui', 'vite-plus/test/browser/context']
+    include: ['vue', 'vue/server-renderer', 'reka-ui', 'vite-plus/test/browser/context']
   },
   test: {
     include: ['test/browser/**/*.browser.ts'],

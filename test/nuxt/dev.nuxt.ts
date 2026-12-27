@@ -16,4 +16,15 @@ describe('in development', async () => {
     expect(complaints).toEqual([])
     await page.close()
   })
+
+  it('hydrates the dialogs of the server without a warning', async () => {
+    const { page, complaints } = await openPage(url('/server?banner=1'))
+    expect(await page.textContent('.modal h2')).toBe('Sale 1')
+    await page.click('.modal .no')
+    await page.waitForSelector('.modal', { state: 'detached' })
+    await page.click('#menu')
+    await page.waitForSelector('nav a', { state: 'visible' })
+    expect(complaints).toEqual([])
+    await page.close()
+  })
 })

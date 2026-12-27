@@ -48,7 +48,8 @@ The rules:
 
 The stack belongs to one Nuxt app and never to a module: on the server, requests share modules. A call in
 a component reaches the app of that component. A call outside of one, such as in an event handler,
-reaches the app that was installed last in the browser page. On the server it opens nothing.
+reaches the app that was installed last in the browser page. On the server it opens nothing:
+only a `<DialogHost>` does that there (DEC-0006).
 
 ## Consequences
 

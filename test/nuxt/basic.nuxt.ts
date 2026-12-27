@@ -72,9 +72,48 @@ describe('an app with server rendering', async () => {
     await page.close()
   })
 
-  it('sends no dialog in the HTML', async () => {
+  it('sends no closed dialog in the HTML', async () => {
     const html = await $fetch<string>('/')
     expect(html).toContain('id="ask"')
     expect(html).not.toContain('class="confirm"')
+  })
+
+  it('sends the links of a closed kept dialog, and opens it with the same nodes', async () => {
+    expect(await $fetch<string>('/server')).toMatch(/<div class="adaptive"[^>]*style="display:none;"[^>]*>.*?<nav[^>]*>.*?<a href="\/shoes"/)
+    const { page, complaints } = await openPage(url('/server'))
+    const link = await page.$('nav a')
+    expect(await link?.isVisible()).toBe(false)
+    await page.click('#menu')
+    await link?.waitForElementState('visible')
+    expect(await page.locator('nav a').count()).toBe(2)
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('sends a dialog that its model holds open, and it closes in the browser', async () => {
+    expect(await $fetch<string>('/server?banner=1')).toMatch(/<div class="modal"[^>]*data-name="modal"[^>]*>.*?Sale 1/)
+    const { page, complaints } = await openPage(url('/server?banner=1'))
+    await page.click('.modal .no')
+    await page.waitForSelector('.modal', { state: 'detached' })
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('open() on the server settles with the reason `ssr`', async () => {
+    expect(await $fetch<string>('/server')).toMatch(/<output[^>]*>ssr</)
+  })
+
+  it('keeps requests apart that run at the same time', async () => {
+    const ids = [1, 2, 3, 4, 5]
+    const pages = await Promise.all(ids.map((id) => $fetch<string>(`/server?banner=${id}`)))
+    expect(pages.map((html) => /<i[^>]*>(.*?)<\/i>/.exec(html)?.[1])).toEqual(ids.map((id) => `Sale ${id}`))
+  })
+
+  it('leaves a dialog to the browser when its presentation depends on the width', async () => {
+    expect(await $fetch<string>('/server?width=1')).not.toContain('Wide')
+    const { page, complaints } = await openPage(url('/server?width=1'))
+    expect(await page.textContent('.modal h2')).toBe('Wide')
+    expect(complaints).toEqual([])
+    await page.close()
   })
 })

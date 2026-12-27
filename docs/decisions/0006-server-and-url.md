@@ -87,6 +87,11 @@ Both
   names by breakpoint (DEC-0004) the dialog renders in the browser only, and only while it is open,
   with a warning in development.
 - An anchor (DEC-0005) is read in the browser, after hydration.
+- On the server, the host opens its dialog in the stack of that request, so everything that reads the
+  stack sees the same as in the browser. The hooks fire only in the browser.
+- A dialog that is open in the HTML has no enter transition: the user sees it already.
+- While the code of a lazy dialog loads in the browser, the dialog stays as the server sent it. An
+  `open()` in that time takes effect when the code is there.
 
 ## Consequences
 
@@ -102,6 +107,8 @@ Both
   HTML, and a drawer that opens in the browser. One dialog would need independent components, and the
   server does not render those.
 - A modal that is open in the first HTML is visible at once, but blocks the page only after hydration.
+- When an open dialog fails on the server, the error is logged and the page goes out without the content of
+  the dialog. When a closed kept one fails, the error goes to the app, and Nuxt answers with its error page.
 - A URL with a path of its own, such as `/products/1` over `/products`, works from the parent page with
   `closeOnNavigation: false`. The parent page has to stay mounted.
 - While the next page loads, the page before it is still there, and so is its host. A model over the query
@@ -109,6 +116,6 @@ Both
   navigation. Issue 27 has to stop that.
 - In an app without pages, a redirect by a middleware does begin a new navigation: the router of Nuxt does
   not say where it came from.
-- `test/browser` covers the hosts in the browser, without a router. `test/navigation.test.ts` and `test/nuxt`
-  cover `closeOnNavigation`, the second one with a real router. Nothing renders on a server yet, so nothing
-  checks that.
+- `test/server.test.ts` covers the HTML, `test/browser/hydration.browser.ts` how the browser takes it over, and
+  `test/nuxt` both in a real app. The other files in `test/browser` cover the hosts without a router.
+  `test/navigation.test.ts` and `test/nuxt` cover `closeOnNavigation`.

@@ -42,10 +42,14 @@ const Host = defineComponent({
   setup(props, { emit, slots }) {
     const { openEntry, places, presentationOf, ssr, stack } = currentDialogs()
     const definition = computed(() => definitionOf(props.dialog))
+    const followsWidth = computed(() => isByWidth(definition.value.options.presentation))
     /** The width chooses when the dialog opens, so before that there is nothing to keep. */
-    const isKept = computed(() => props.keepMounted && !isByWidth(definition.value.options.presentation))
+    const isKept = computed(() => props.keepMounted && !followsWidth.value)
     if (props.keepMounted && !isKept.value) {
       warn('[nuxt-dialogs] keep-mounted needs one name as the presentation. With names by breakpoint the dialog is in the page only while it is open')
+    }
+    else if (ssr && props.open && followsWidth.value) {
+      warn('[nuxt-dialogs] With names by breakpoint a dialog is not in the HTML of the server, because that does not know the width. It opens in the browser')
     }
     let isAside = false
     const place: Place = {
@@ -72,7 +76,7 @@ const Host = defineComponent({
 
     /** Opens the dialog when the model says so and it is not open yet. */
     const follow = () => {
-      if (!props.open || ssr || entries.value.length > 0) return
+      if (!props.open || entries.value.length > 0) return
       const { component, options } = definition.value
       // The props come from the host, so that they can change while the dialog is open
       const entry = openEntry({ component, props: {}, dialog: props.dialog }, options, place)
@@ -85,9 +89,9 @@ const Host = defineComponent({
       if (props.open !== undefined && props.open !== isOpen && !isAside) emit('update:open', isOpen)
     }
 
-    // In the first render already, as in the HTML of the server. An anchor can come into the page later
-    // than its host, so then the dialog waits for the page.
-    if (props.open && !definition.value.options.anchor) follow()
+    // In the first render already, on the server and in the browser. What only the browser knows has to
+    // wait for the page: the width, and an anchor, which can also come into the page later than its host.
+    if (!definition.value.options.anchor && !followsWidth.value) follow()
     onMounted(() => {
       follow()
       report()
