@@ -1,7 +1,7 @@
 import { defineAsyncComponent, defineComponent, h, onUnmounted, ref, Teleport } from 'vue'
 import type { Component } from 'vue'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { defineDialog, useDialogs } from '../../src/runtime'
+import { defineSurface, useSurfaces } from '../../src/runtime'
 import { app, Ask, click, errors, isEmpty, Modal, rests, root, shows, start, texts, transition, until } from './setup'
 
 describe.each([['with a presentation', Modal], ['without a presentation', undefined]])('%s', (_name, presentation) => {
@@ -9,7 +9,7 @@ describe.each([['with a presentation', Modal], ['without a presentation', undefi
 
   it('the promise settles at once, and the DOM leaves after the transition', async () => {
     start(presentation)
-    const result = defineDialog(Ask).open()
+    const result = defineSurface(Ask).open()
     await shows('ask')
     expect(root.childElementCount).toBe(1)
     expect(root.firstElementChild?.matches(outermost)).toBe(true)
@@ -22,10 +22,10 @@ describe.each([['with a presentation', Modal], ['without a presentation', undefi
     await isEmpty()
   })
 
-  it('a dialog comes in with the transition', async () => {
+  it('a surface comes in with the transition', async () => {
     start(presentation)
     const enters = transition('enter', outermost)
-    void defineDialog(Ask).open()
+    void defineSurface(Ask).open()
     await enters
     await rests()
   })
@@ -39,7 +39,7 @@ describe.each([['with a presentation', Modal], ['without a presentation', undefi
       }
     })
     start(presentation)
-    const alive = defineDialog(Alive)
+    const alive = defineSurface(Alive)
     void alive.open()
     await shows('alive')
     await rests()
@@ -60,16 +60,16 @@ describe.each([['with a presentation', Modal], ['without a presentation', undefi
       }
     })
     start(presentation)
-    const result = defineDialog(defineAsyncComponent(() => Promise.resolve(Slow))).open()
+    const result = defineSurface(defineAsyncComponent(() => Promise.resolve(Slow))).open()
     await shows('slow')
     click('section button')
     expect(await result).toEqual({ status: 'resolved', value: 7 })
     await isEmpty()
   })
 
-  it('a dialog that closes while it loads goes away and never shows', async () => {
+  it('a surface that closes while it loads goes away and never shows', async () => {
     let load: (component: Component) => void = () => {}
-    const slow = defineDialog(defineAsyncComponent(() => new Promise<Component>((resolve) => {
+    const slow = defineSurface(defineAsyncComponent(() => new Promise<Component>((resolve) => {
       load = resolve
     })))
     start(presentation)
@@ -94,11 +94,11 @@ describe.each([['with a presentation', Modal], ['without a presentation', undefi
     ['does not load', () => defineAsyncComponent(() => Promise.reject(new Error('broken')))]
   ])('a component that %s is dismissed with the reason `error`', async (_case, broken) => {
     start(presentation)
-    const result = await defineDialog(broken()).open()
+    const result = await defineSurface(broken()).open()
     expect(result).toMatchObject({ status: 'dismissed', reason: 'error', error: { message: 'broken' } })
     expect(errors).toMatchObject([{ message: 'broken' }])
     await isEmpty()
-    void defineDialog(Ask).open({ text: 'the next one' })
+    void defineSurface(Ask).open({ text: 'the next one' })
     await shows('the next one')
   })
 
@@ -111,7 +111,7 @@ describe.each([['with a presentation', Modal], ['without a presentation', undefi
       }
     })
     start(presentation)
-    const result = defineDialog(Late).open()
+    const result = defineSurface(Late).open()
     await shows('fine')
     isBroken.value = true
     expect(await result).toMatchObject({ status: 'dismissed', reason: 'error', error: { message: 'late' } })
@@ -127,7 +127,7 @@ describe.each([['with a presentation', Modal], ['without a presentation', undefi
         return h('i', 'part')
       }
     })
-    const whole = defineDialog(defineComponent({ setup: () => () => h('section', [h('b', 'whole'), h(Part)]) }))
+    const whole = defineSurface(defineComponent({ setup: () => () => h('section', [h('b', 'whole'), h(Part)]) }))
     start(presentation)
     void whole.open()
     await shows('whole')
@@ -137,29 +137,29 @@ describe.each([['with a presentation', Modal], ['without a presentation', undefi
     expect([whole.isOpen, texts()]).toEqual([true, ['whole']])
   })
 
-  it('three nested dialogs close one by one from the top', async () => {
+  it('three nested surfaces close one by one from the top', async () => {
     const Nested = defineComponent({
       props: { depth: { type: Number, required: true } },
       setup: (props) => () => h('section', [
-        h('button', { onClick: () => void defineDialog(Nested as Component).open({ depth: props.depth + 1 }) }, String(props.depth))
+        h('button', { onClick: () => void defineSurface(Nested as Component).open({ depth: props.depth + 1 }) }, String(props.depth))
       ])
     })
     start(presentation)
-    void defineDialog(Nested).open({ depth: 1 })
+    void defineSurface(Nested).open({ depth: 1 })
     await shows('1')
     click('section button')
     await shows('1', '2')
     root.querySelectorAll('section')[1]?.querySelector('button')?.click()
     await shows('1', '2', '3')
     for (const left of [['1', '2'], ['1'], []]) {
-      app.runWithContext(useDialogs).closeTop()
+      app.runWithContext(useSurfaces).closeTop()
       await shows(...left)
     }
   })
 
-  it('dismisses with the reason `user` when the dialog asks for it', async () => {
+  it('dismisses with the reason `user` when the surface asks for it', async () => {
     start(presentation)
-    const result = defineDialog(Ask).open()
+    const result = defineSurface(Ask).open()
     await shows('ask')
     click('.x')
     expect(await result).toEqual({ status: 'dismissed', reason: 'user' })
@@ -168,14 +168,14 @@ describe.each([['with a presentation', Modal], ['without a presentation', undefi
 
 it('dismisses with the reason `user` when the presentation asks for it', async () => {
   start(Modal)
-  const result = defineDialog(Ask).open()
+  const result = defineSurface(Ask).open()
   await shows('ask')
   click('.close')
   expect(await result).toEqual({ status: 'dismissed', reason: 'user' })
   await isEmpty()
 })
 
-it('a presentation that has shown and then fails to render takes its dialog with it', async () => {
+it('a presentation that has shown and then fails to render takes its surface with it', async () => {
   const isBroken = ref(false)
   const Late = defineComponent({
     setup: (_, { slots }) => () => {
@@ -184,7 +184,7 @@ it('a presentation that has shown and then fails to render takes its dialog with
     }
   })
   start(Late)
-  const result = defineDialog(Ask).open()
+  const result = defineSurface(Ask).open()
   await shows('ask')
   isBroken.value = true
   expect(await result).toMatchObject({ status: 'dismissed', reason: 'error', error: { message: 'late' } })
@@ -193,7 +193,7 @@ it('a presentation that has shown and then fails to render takes its dialog with
 
 it('open() before the host mounts waits and then shows', async () => {
   const isMounted = start(Modal, { mount: false })
-  const result = defineDialog(Ask).open()
+  const result = defineSurface(Ask).open()
   await new Promise((resolve) => setTimeout(resolve, 20))
   expect(root.childElementCount).toBe(0)
   isMounted.value = true
@@ -202,9 +202,9 @@ it('open() before the host mounts waits and then shows', async () => {
   expect(await result).toEqual({ status: 'resolved', value: 'ask' })
 })
 
-it('dismisses its dialogs with the reason `unmounted` when it unmounts', async () => {
+it('dismisses its surfaces with the reason `unmounted` when it unmounts', async () => {
   const isMounted = start(Modal)
-  const result = defineDialog(Ask).open()
+  const result = defineSurface(Ask).open()
   await shows('ask')
   isMounted.value = false
   expect(await result).toEqual({ status: 'dismissed', reason: 'unmounted' })
@@ -214,16 +214,16 @@ it('dismisses its dialogs with the reason `unmounted` when it unmounts', async (
 it('adds no element, also when nothing is open', async () => {
   start()
   expect(root.childElementCount).toBe(0)
-  const ask = defineDialog(Ask)
+  const ask = defineSurface(Ask)
   void ask.open({ text: 'one' })
   void ask.open({ text: 'two' })
   await shows('one', 'two')
   expect([...root.children].map(({ localName }) => localName)).toEqual(['section', 'section'])
 })
 
-it('shows a new dialog while the last one is still leaving', async () => {
+it('shows a new surface while the last one is still leaving', async () => {
   start()
-  const ask = defineDialog(Ask)
+  const ask = defineSurface(Ask)
   void ask.open({ text: 'old' })
   await shows('old')
   await rests()
@@ -237,24 +237,24 @@ it('shows a new dialog while the last one is still leaving', async () => {
   expect(root.firstElementChild).toBe(element)
 })
 
-it('never renders a dialog that closes in the same tick', async () => {
+it('never renders a surface that closes in the same tick', async () => {
   const setup = vi.fn(() => () => h('section'))
   start()
-  const brief = defineDialog(defineComponent({ setup }))
+  const brief = defineSurface(defineComponent({ setup }))
   void brief.open()
   brief.close()
   await new Promise((resolve) => setTimeout(resolve, 20))
   expect(setup).not.toHaveBeenCalled()
 })
 
-it('a dialog that opens while another one loads does not hide the failure of that one', async () => {
+it('a surface that opens while another one loads does not hide the failure of that one', async () => {
   let fail: (error: Error) => void = () => {}
   const Broken = defineComponent({ setup: () => new Promise<never>((_resolve, reject) => { fail = reject }) })
   start()
-  const result = defineDialog(Broken).open()
-  await until(() => expect(app.runWithContext(useDialogs).stack.value).toHaveLength(1))
+  const result = defineSurface(Broken).open()
+  await until(() => expect(app.runWithContext(useSurfaces).stack.value).toHaveLength(1))
   await new Promise((resolve) => setTimeout(resolve, 20))
-  void defineDialog(Ask).open()
+  void defineSurface(Ask).open()
   await shows('ask')
   fail(new Error('late'))
   expect(await result).toMatchObject({ reason: 'error', error: { message: 'late' } })
@@ -262,12 +262,12 @@ it('a dialog that opens while another one loads does not hide the failure of tha
   expect(texts()).toEqual(['ask'])
 })
 
-it('an error after the dialog has shown leaves it open and goes to the app', async () => {
+it('an error after the surface has shown leaves it open and goes to the app', async () => {
   const Failing = defineComponent({
     setup: () => () => h('section', [h('button', { onClick: () => { throw new Error('save') } }, 'save')])
   })
   start(Modal)
-  const failing = defineDialog(Failing)
+  const failing = defineSurface(Failing)
   void failing.open()
   await shows('save')
   click('section button')
@@ -279,7 +279,7 @@ it('takes a presentation without an element of its own out at once', async () =>
   const Portal = defineComponent({ setup: (_, { slots }) => () => h(Teleport, { to: 'body' }, h('article', { class: 'portal' }, slots.default?.())) })
   start(Portal)
   app.config.warnHandler = () => {}
-  const ask = defineDialog(Ask)
+  const ask = defineSurface(Ask)
   void ask.open()
   await until(() => expect(document.querySelector('.portal section')).not.toBeNull())
   ask.close()

@@ -2,14 +2,14 @@
 import { LazyAddressForm, LazyConfirm } from '#components'
 
 // At module level: on the server, all requests share it
-const confirm = defineDialog(LazyConfirm)
-const oneComponent = defineDialog(LazyAddressForm)
-const independent = defineDialog(LazyAddressForm, { presentation: { base: 'panel', lg: 'modal' } })
+const confirm = defineSurface(LazyConfirm)
+const oneComponent = defineSurface(LazyAddressForm)
+const independent = defineSurface(LazyAddressForm, { presentation: { base: 'panel', lg: 'modal' } })
 </script>
 
 <script setup lang="ts">
-const here = defineDialog(resolveComponent('Confirm') as typeof LazyConfirm)
-const { open, closeTop, closeAll, stack } = useDialogs()
+const here = defineSurface(resolveComponent('Confirm') as typeof LazyConfirm)
+const { open, closeTop, closeAll, stack } = useSurfaces()
 const answer = ref('none')
 
 const ask = async () => {
@@ -52,7 +52,7 @@ const askHere = async () => {
     <output>{{ answer }}</output>
     <i>{{ stack.length }}</i>
     <div id="place">
-      <DialogHost :dialog="here" />
+      <SurfaceHost :surface="here" />
     </div>
   </main>
 </template>

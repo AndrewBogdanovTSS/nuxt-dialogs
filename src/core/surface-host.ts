@@ -1,35 +1,35 @@
-/** The two hosts of an app: one for each place in the page, and the automatic one for all other dialogs. */
+/** The two hosts of an app: one for each place in the page, and the automatic one for all other surfaces. */
 import { computed, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, render, Teleport, warn, watch } from 'vue'
 import type { App, PropType, Slots, VNode } from 'vue'
-import { currentDialogs } from './app'
+import { currentSurfaces } from './app'
 import { definitionOf } from './definition'
-import { KeptDialog, StackHost } from './host'
+import { KeptSurface, StackHost } from './host'
 import type { Place } from './places'
 import { isByWidth } from './presentation'
-import type { DialogResult } from './stack'
-import type { Dialog } from './types'
+import type { SurfaceResult } from './stack'
+import type { Surface } from './types'
 
-export interface DialogHostProps<Props, Value = unknown> {
-  /** What `defineDialog` returned. */
-  dialog: Dialog<Props, Value>
-  /** Props for the dialog. Those that `open()` gets win. */
+export interface SurfaceHostProps<Props, Value = unknown> {
+  /** What `defineSurface` returned. */
+  surface: Surface<Props, Value>
+  /** Props for the surface. Those that `open()` gets win. */
   props?: Partial<Props>
   /**
-   * The closed dialog is hidden and not removed, so its content is in the page and in the HTML of the
+   * The closed surface is hidden and not removed, so its content is in the page and in the HTML of the
    * server. There is one instance: opening it again replaces it.
    */
   keepMounted?: boolean
-  /** The model: the state of the page opens and closes the dialog. Use it as `v-model:open`. */
+  /** The model: the state of the page opens and closes the surface. Use it as `v-model:open`. */
   open?: boolean
   'onUpdate:open'?: (open: boolean) => void
-  /** How a dialog of this host ended. */
-  onResult?: (result: DialogResult<Value>) => void
+  /** How a surface of this host ended. */
+  onResult?: (result: SurfaceResult<Value>) => void
 }
 
 const Host = defineComponent({
-  name: 'DialogHost',
+  name: 'SurfaceHost',
   props: {
-    dialog: { type: Object as PropType<Dialog>, required: true },
+    surface: { type: Object as PropType<Surface>, required: true },
     props: Object,
     keepMounted: Boolean,
     /** Not false but undefined without a model. */
@@ -37,24 +37,24 @@ const Host = defineComponent({
   },
   emits: {
     'update:open': (_open: boolean) => true,
-    result: (_result: DialogResult) => true
+    result: (_result: SurfaceResult) => true
   },
   setup(props, { emit, slots }) {
-    const { isLeaving, openEntry, places, presentationOf, ssr, stack, whileLoadingOf } = currentDialogs()
-    const definition = computed(() => definitionOf(props.dialog))
+    const { isLeaving, openEntry, places, presentationOf, ssr, stack, whileLoadingOf } = currentSurfaces()
+    const definition = computed(() => definitionOf(props.surface))
     const followsWidth = computed(() => isByWidth(definition.value.options.presentation))
-    /** The width chooses when the dialog opens, so before that there is nothing to keep. */
+    /** The width chooses when the surface opens, so before that there is nothing to keep. */
     const isKept = computed(() => props.keepMounted && !followsWidth.value)
     if (props.keepMounted && !isKept.value) {
-      warn('[nuxt-dialogs] keep-mounted needs one name as the presentation. With names by breakpoint the dialog is in the page only while it is open')
+      warn('[vue-hoverboard] keep-mounted needs one name as the presentation. With names by breakpoint the surface is in the page only while it is open')
     }
     else if (ssr && props.open && followsWidth.value) {
-      warn('[nuxt-dialogs] With names by breakpoint a dialog is not in the HTML of the server, because that does not know the width. It opens in the browser')
+      warn('[vue-hoverboard] With names by breakpoint a surface is not in the HTML of the server, because that does not know the width. It opens in the browser')
     }
     let isAside = false
     const place: Place = {
-      get dialog() {
-        return props.dialog
+      get surface() {
+        return props.surface
       },
       get hasOneInstance() {
         return props.keepMounted || props.open !== undefined
@@ -74,16 +74,16 @@ const Host = defineComponent({
       for (const entry of [...entries.value].reverse()) entry.dismiss(reason)
     }
 
-    /** Opens the dialog when the model says so and it is not open yet. */
+    /** Opens the surface when the model says so and it is not open yet. */
     const follow = () => {
       if (!props.open || entries.value.length > 0) return
       const { component, options } = definition.value
-      // The props come from the host, so that they can change while the dialog is open
-      const entry = openEntry({ component, props: {}, dialog: props.dialog }, options, place)
+      // The props come from the host, so that they can change while the surface is open
+      const entry = openEntry({ component, props: {}, surface: props.surface }, options, place)
       places.claim(entry, place)
     }
 
-    /** Tells the model whether the dialog is open, when that is news. */
+    /** Tells the model whether the surface is open, when that is news. */
     const report = () => {
       const isOpen = entries.value.length > 0
       if (props.open !== undefined && props.open !== isOpen && !isAside && !isLeaving.value) emit('update:open', isOpen)
@@ -118,7 +118,7 @@ const Host = defineComponent({
     })
 
     return () => isKept.value
-      ? h(KeptDialog, {
+      ? h(KeptSurface, {
           entries: entries.value,
           component: definition.value.component,
           defaults: props.props,
@@ -130,29 +130,29 @@ const Host = defineComponent({
 })
 
 /**
- * Renders one dialog at this place in the tree, so the dialog sees what the components around it
- * provide. The slots go to the component of the dialog and can share the state of the page.
+ * Renders one surface at this place in the tree, so the surface sees what the components around it
+ * provide. The slots go to the component of the surface and can share the state of the page.
  */
 // A function in the types only, as Vue does for a generic component: so `props` has to fit the
-// dialog, and the event `result` has the type of its value
-export const DialogHost = Host as unknown as <Props, Value>(
-  props: DialogHostProps<Props, Value>, context?: { slots: Slots }
-) => VNode & { __ctx?: { props: DialogHostProps<Props, Value>, slots: Slots } }
+// surface, and the event `result` has the type of its value
+export const SurfaceHost = Host as unknown as <Props, Value>(
+  props: SurfaceHostProps<Props, Value>, context?: { slots: Slots }
+) => VNode & { __ctx?: { props: SurfaceHostProps<Props, Value>, slots: Slots } }
 
-/** Renders every dialog that has no `<DialogHost>`. */
+/** Renders every surface that has no `<SurfaceHost>`. */
 export const AutomaticHost = defineComponent({
   setup() {
-    const { places, stack } = currentDialogs()
+    const { places, stack } = currentSurfaces()
     const entries = computed(() => places.take(stack.value))
     return () => h(StackHost, { entries: entries.value })
   }
 })
 
 /**
- * Renders the automatic host for an app that has none in its tree. The dialogs go right into `body`.
- * They see everything that the app provides, but nothing from a component: for that there is `DialogHost`.
+ * Renders the automatic host for an app that has none in its tree. The surfaces go right into `body`.
+ * They see everything that the app provides, but nothing from a component: for that there is `SurfaceHost`.
  */
-export const mountDialogs = (app: App): void => {
+export const mountSurfaces = (app: App): void => {
   // A component and not the teleport itself: only components get the context of the app
   const host = h(() => h(Teleport, { to: 'body' }, h(AutomaticHost)))
   // The one place that reads something internal of Vue. A second app would not share the plugins of this one.

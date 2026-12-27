@@ -1,9 +1,9 @@
 <script lang="ts">
 import { LazyConfirm, LazyMegaMenu } from '#components'
 
-const menu = defineDialog(LazyMegaMenu)
-const banner = defineDialog(LazyConfirm, { presentation: 'modal' })
-const byWidth = defineDialog(LazyConfirm, { presentation: { base: 'panel', lg: 'modal' } })
+const menu = defineSurface(LazyMegaMenu)
+const banner = defineSurface(LazyConfirm, { presentation: 'modal' })
+const byWidth = defineSurface(LazyConfirm, { presentation: { base: 'panel', lg: 'modal' } })
 </script>
 
 <script setup lang="ts">
@@ -22,9 +22,9 @@ if (import.meta.server) {
       Menu
     </button>
     <output>{{ reason }}</output>
-    <DialogHost :dialog="menu" :props="{ items: ['/shoes', '/shirts'] }" keep-mounted />
-    <DialogHost v-model:open="isOpen" :dialog="banner" :props="{ message: `Sale ${query.banner}` }" />
-    <DialogHost v-if="query.width" :dialog="byWidth" :props="{ message: 'Wide' }" open />
-    <OpenDialogs />
+    <SurfaceHost :surface="menu" :props="{ items: ['/shoes', '/shirts'] }" keep-mounted />
+    <SurfaceHost v-model:open="isOpen" :surface="banner" :props="{ message: `Sale ${query.banner}` }" />
+    <SurfaceHost v-if="query.width" :surface="byWidth" :props="{ message: 'Wide' }" open />
+    <OpenSurfaces />
   </main>
 </template>

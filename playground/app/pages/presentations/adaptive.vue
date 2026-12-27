@@ -8,8 +8,8 @@ import rekaModal from '~/components/RekaModal.vue?raw'
 import source from './adaptive.vue?raw'
 
 const presentationProps = { title: 'Delivery address' }
-const native = defineDialog(LazyAddressForm, { presentation: 'adaptive', presentationProps })
-const reka = defineDialog(LazyAddressForm, { presentation: 'rekaAdaptive', presentationProps })
+const native = defineSurface(LazyAddressForm, { presentation: 'adaptive', presentationProps })
+const reka = defineSurface(LazyAddressForm, { presentation: 'rekaAdaptive', presentationProps })
 const { result, show } = useResult()
 </script>
 
@@ -25,7 +25,7 @@ const { result, show } = useResult()
     :sources="{ 'adaptive.vue': source, 'AppAdaptive.vue': appAdaptive, 'BaseModal.vue': baseModal, 'RekaAdaptive.vue': rekaAdaptive, 'RekaModal.vue': rekaModal, 'AddressForm.vue': addressForm }"
   >
     <p>
-      What stands around every dialog that names no presentation. One component whose CSS follows the width: a sheet at the bottom of a narrow screen, a modal in the middle of a wide one.
+      What stands around every surface that names no presentation. One component whose CSS follows the width: a sheet at the bottom of a narrow screen, a modal in the middle of a wide one.
     </p>
     <div class="flex flex-wrap gap-3">
       <button class="button-main" @click="show(native.open({ city: 'Vienna' }))">

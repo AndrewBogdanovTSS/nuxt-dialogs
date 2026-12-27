@@ -1,18 +1,18 @@
 import { defineComponent, h, onMounted, onUnmounted, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { defineDialog, DialogHost, useDialogContext, useDialogs } from '../../src/runtime'
-import type { DialogContext } from '../../src/runtime'
+import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/runtime'
+import type { SurfaceContext } from '../../src/runtime'
 import { app, errors, Modal, rests, root, start, transition, until } from './setup'
 
 const mounted = vi.fn()
 const unmounted = vi.fn()
-let context: DialogContext | undefined
+let context: SurfaceContext | undefined
 
 const Links = defineComponent({
   props: { items: { type: Array as () => string[], default: () => [] }, title: { type: String, default: 'menu' } },
   emits: { resolve: (_item: string) => true },
   setup(props, { emit }) {
-    context = useDialogContext()
+    context = useSurfaceContext()
     onMounted(mounted)
     onUnmounted(unmounted)
     return () => h('section', [
@@ -21,18 +21,18 @@ const Links = defineComponent({
   }
 })
 
-const links = defineDialog(Links)
+const links = defineSurface(Links)
 const section = () => {
   const element = root.querySelector('section')
-  if (!element) throw new Error('the dialog is not in the page')
+  if (!element) throw new Error('the surface is not in the page')
   return element
 }
 const title = () => section().querySelector('b')?.textContent
 const isHidden = () => getComputedStyle(section()).display === 'none'
 const hides = () => until(() => expect(isHidden()).toBe(true))
 const showsUp = () => until(() => expect(isHidden()).toBe(false))
-const kept = (props: object = {}) => () => h(DialogHost, { dialog: links, keepMounted: true, props })
-const stack = () => app.runWithContext(useDialogs).stack.value
+const kept = (props: object = {}) => () => h(SurfaceHost, { surface: links, keepMounted: true, props })
+const stack = () => app.runWithContext(useSurfaces).stack.value
 
 beforeEach(() => {
   mounted.mockClear()
@@ -144,7 +144,7 @@ describe('one instance', () => {
     await until(() => expect(title()).toBe('two'))
     expect(section()).toBe(element)
     expect(isHidden()).toBe(false)
-    expect(root.querySelector('[class*=dialog-leave]')).toBeNull()
+    expect(root.querySelector('[class*=surface-leave]')).toBeNull()
     expect(links.isOpen).toBe(true)
   })
 
@@ -162,8 +162,8 @@ describe('one instance', () => {
     expect(stack()).toHaveLength(1)
   })
 
-  it('with the mode `replace` it takes its own place, and leaves the dialog below open', async () => {
-    const below = defineDialog(Links)
+  it('with the mode `replace` it takes its own place, and leaves the surface below open', async () => {
+    const below = defineSurface(Links)
     start(undefined, { page: kept() })
     void below.open({ title: 'below' })
     const first = links.open({ title: 'one' }, { mode: 'replace' })
@@ -174,9 +174,9 @@ describe('one instance', () => {
     expect(stack().map(({ content }) => content.props)).toEqual([{ title: 'below again' }, { title: 'three' }])
   })
 
-  it('leaves the same component alone when it is another dialog', async () => {
+  it('leaves the same component alone when it is another surface', async () => {
     start(undefined, { page: kept() })
-    const other = defineDialog(Links)
+    const other = defineSurface(Links)
     void other.open({ title: 'other' })
     void links.open()
     await until(() => expect(root.querySelectorAll('section')).toHaveLength(2))
@@ -198,8 +198,8 @@ describe('one instance', () => {
   })
 })
 
-it('a dialog at an element inside it renders inside it', async () => {
-  const hint = defineDialog(defineComponent({ setup: () => () => h('i', 'hint') }))
+it('a surface at an element inside it renders inside it', async () => {
+  const hint = defineSurface(defineComponent({ setup: () => () => h('i', 'hint') }))
   start(undefined, { page: kept({ items: ['/a'] }) })
   void links.open()
   await showsUp()
@@ -228,8 +228,8 @@ it('a component that failed while it was closed is tried again when it opens', a
       return () => h('section', [h('b', 'fine')])
     }
   })
-  const fragile = defineDialog(Fragile)
-  start(undefined, { page: () => h(DialogHost, { dialog: fragile, keepMounted: true }) })
+  const fragile = defineSurface(Fragile)
+  start(undefined, { page: () => h(SurfaceHost, { surface: fragile, keepMounted: true }) })
   expect(errors).toMatchObject([{ message: 'broken' }])
   expect(await fragile.open()).toMatchObject({ status: 'dismissed', reason: 'error', error: { message: 'broken' } })
   isBroken = false

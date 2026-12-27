@@ -1,17 +1,17 @@
-/** Which dialog an element belongs to. */
-import type { DialogEntry } from './stack'
-import type { DialogContent } from './types'
+/** Which surface an element belongs to. */
+import type { SurfaceEntry } from './stack'
+import type { SurfaceContent } from './types'
 
-type Entry = DialogEntry<DialogContent>
+type Entry = SurfaceEntry<SurfaceContent>
 
-/** The dialog of each root element, as long as that is in the page: also while it leaves. */
-const dialogs = new WeakMap<Element, Entry>()
+/** The surface of each root element, as long as that is in the page: also while it leaves. */
+const surfaces = new WeakMap<Element, Entry>()
 
-/** The host calls it with the root of a dialog. */
+/** The host calls it with the root of a surface. */
 export const setRoot = (entry: Entry, root: Element): void => {
-  dialogs.set(root, entry)
+  surfaces.set(root, entry)
 }
 
-/** The innermost dialog around the element, open or leaving. */
-export const dialogAround = (element: Element | null): Entry | undefined =>
-  element ? dialogs.get(element) ?? dialogAround(element.parentElement) : undefined
+/** The innermost surface around the element, open or leaving. */
+export const surfaceAround = (element: Element | null): Entry | undefined =>
+  element ? surfaces.get(element) ?? surfaceAround(element.parentElement) : undefined

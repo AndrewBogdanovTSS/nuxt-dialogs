@@ -1,6 +1,6 @@
 export default defineNuxtConfig({
-  modules: ['nuxt-dialogs'],
-  dialogs: {
+  modules: ['vue-hoverboard'],
+  hoverboard: {
     presentations: { adaptive: 'AppAdaptive', modal: 'AppModal', panel: 'LazyAppPanel' },
     breakpoints: { lg: 1024 },
     sizes: {

@@ -1,6 +1,7 @@
-# nuxt-dialogs
+# vue-hoverboard
 
-A headless, typed, promise-based dialog stack for Nuxt 4.
+Every surface above your page, for Vue and Nuxt: modals, panels, banners, menus. Headless, typed, and `open()`
+returns a promise with the answer.
 
 In development: there is nothing to install yet.
 

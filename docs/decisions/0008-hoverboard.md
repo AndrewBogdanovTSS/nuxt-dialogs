@@ -83,11 +83,12 @@ components themselves, and declares the names for its types.
 
 ## Consequences
 
-- The records 0002 to 0007 keep their old names until the rename, and the table above translates them. The pull
-  request that renames the code changes them too.
-- The rename touches every file, so it is one pull request with nothing else in it. Open branches go first.
-- The step `steps` turns red when the private packages of the tests get new names, because the scripts of two
-  steps name them. The owner decides on that pull request.
+- The code, the tests, the playground and the records 0002 to 0007 have the new names since issue 81. Older
+  commits, issues and pull requests keep the old ones, and the table above translates them.
+- Until issue 82 the entries are `vue-hoverboard` for the Nuxt module and `vue-hoverboard/runtime` for the rest.
+  Until issue 83 the automatic host and the router have functions of their own, such as `mountSurfaces()`.
+- The private packages of the tests and of the playground still begin with `nuxt-dialogs-`. The scripts of two
+  evidence steps name them, so the step `steps` turns red when they change. That is a pull request of its own.
 - With one package, a Nuxt app without `@nuxt/kit` of its own depends on how its package manager arranges the
   modules. Issue 41 has to install the packed package into a Nuxt app and into a Vue app before the release.
 - The name does not say what the package does. The README, the description on npm and the logo need the line
@@ -95,4 +96,4 @@ components themselves, and declares the names for its types.
 - The owner renames the repository. That has to happen before the first release: npm checks the address of the
   repository when it publishes with provenance.
 - `vue-hoverboard` was free on npm on 2026-12-27. Nobody has looked for trademarks yet.
-- There is no code for this yet. `test/package.test.ts` already holds the runtime to `vue` alone.
+- `test/package.test.ts` holds the runtime to `vue` alone. An app without Nuxt has no test yet: issue 84.

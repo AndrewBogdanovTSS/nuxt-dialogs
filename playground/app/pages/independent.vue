@@ -7,7 +7,7 @@ import panel from '~/components/AppPanel.vue?raw'
 import source from './independent.vue?raw'
 import { breakpoints } from '~~/breakpoints'
 
-const addressForm = defineDialog(LazyAddressForm, {
+const addressForm = defineSurface(LazyAddressForm, {
   presentation: { base: 'panel', lg: 'modal' },
   presentationProps: { title: 'Delivery address' }
 })

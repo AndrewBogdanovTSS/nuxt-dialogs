@@ -3,7 +3,7 @@ import { $fetch, setup, url } from '@nuxt/test-utils/e2e'
 import { describe, expect, it } from 'vite-plus/test'
 import { openPage } from './page'
 
-/** The page `/navigation` of the fixture, with a dialog that closes and one that stays. */
+/** The page `/navigation` of the fixture, with a surface that closes and one that stays. */
 const begin = async () => {
   const { page, complaints } = await openPage(url('/navigation'))
   const shown = () => page.locator('.confirm h2').allTextContents()
@@ -19,7 +19,7 @@ const begin = async () => {
 describe('a navigation', async () => {
   await setup({ rootDir: fileURLToPath(new URL('../fixtures/basic', import.meta.url)), browser: true })
 
-  it('closes the dialogs when the path changes, except those that stay and those of the new page', async () => {
+  it('closes the surfaces when the path changes, except those that stay and those of the new page', async () => {
     const { page, complaints, shows, go, log } = await begin()
     await go('/arrival')
     await shows('stays', 'hello')
@@ -36,7 +36,7 @@ describe('a navigation', async () => {
       await go(to)
       await page.waitForURL((address) => address.href.endsWith(end))
     }
-    // Long enough for a dialog to be gone
+    // Long enough for a surface to be gone
     await page.waitForTimeout(100)
     expect(await shown()).toEqual(['closes', 'stays'])
     expect(await log()).toBe('')
@@ -44,7 +44,7 @@ describe('a navigation', async () => {
     await page.close()
   })
 
-  it('leaves a dialog open that a middleware of the app opened before it sent the user elsewhere', async () => {
+  it('leaves a surface open that a middleware of the app opened before it sent the user elsewhere', async () => {
     const { page, complaints, shows, go, log } = await begin()
     await go('/moved')
     await shows('stays', 'why', 'hello')
@@ -53,7 +53,7 @@ describe('a navigation', async () => {
     await page.close()
   })
 
-  it('leaves a dialog open that opened while the app was on its way', async () => {
+  it('leaves a surface open that opened while the app was on its way', async () => {
     const { page, complaints, shows, go, log } = await begin()
     await go('/slow')
     await page.click('#late')
@@ -80,7 +80,7 @@ describe('a navigation', async () => {
     await page.close()
   })
 
-  it('closes every dialog when the error page takes the place of the app', async () => {
+  it('closes every surface when the error page takes the place of the app', async () => {
     const { page, shows, log } = await begin()
     await page.click('#break')
     await shows('sorry')
@@ -92,7 +92,7 @@ describe('a navigation', async () => {
     await page.close()
   })
 
-  describe('a dialog that follows the URL', () => {
+  describe('a surface that follows the URL', () => {
     const visit = async (path: string) => {
       const { page, complaints } = await openPage(url(path))
       const addresses = [path]

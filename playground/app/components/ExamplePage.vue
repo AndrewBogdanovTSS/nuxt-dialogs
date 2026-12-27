@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import type { DialogResult } from 'nuxt-dialogs/runtime'
+import type { SurfaceResult } from 'vue-hoverboard/runtime'
 
 /** One example: what it shows, the result of `open()` and the code. */
 defineProps<{
   title: string
-  result?: DialogResult | 'waiting'
+  result?: SurfaceResult | 'waiting'
   /** What a presentation does for people who do not use a mouse. */
   facts?: Record<string, string>
   /** The code by file name. */

@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "nuxt": "^4.7.1",
-    "nuxt-dialogs": "workspace:*",
+    "vue-hoverboard": "workspace:*",
     "reka-ui": "^2.13.0"
   },
   "devDependencies": {

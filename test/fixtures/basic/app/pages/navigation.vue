@@ -1,15 +1,15 @@
 <script lang="ts">
 import { LazyConfirm } from '#components'
 
-const closes = defineDialog(LazyConfirm, { presentation: false })
-const stays = defineDialog(LazyConfirm, { presentation: false, closeOnNavigation: false })
+const closes = defineSurface(LazyConfirm, { presentation: false })
+const stays = defineSurface(LazyConfirm, { presentation: false, closeOnNavigation: false })
 </script>
 
 <script setup lang="ts">
 const log = useState<string[]>('log')
 
-const show = async (dialog: typeof closes, message: string) => {
-  const result = await dialog.open({ message })
+const show = async (surface: typeof closes, message: string) => {
+  const result = await surface.open({ message })
   log.value.push(`${message}: ${result.status === 'resolved' ? 'resolved' : result.reason}`)
 }
 </script>

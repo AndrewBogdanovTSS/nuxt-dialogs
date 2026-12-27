@@ -1,4 +1,4 @@
-/** The element that a dialog stands at (DEC-0005). The package hands it on and computes no position. */
+/** The element that a surface stands at (DEC-0005). The package hands it on and computes no position. */
 import { toValue } from 'vue'
 import type { MaybeRefOrGetter } from 'vue'
 
@@ -14,7 +14,7 @@ export const readAnchor = (anchor: Anchor): Element | null => {
   return element instanceof Element && element.isConnected ? element : null
 }
 
-/** Remembers the anchor of an open dialog, and calls `onGone` when it leaves the page before the dialog closes. */
+/** Remembers the anchor of an open surface, and calls `onGone` when it leaves the page before the surface closes. */
 export const setAnchor = (entry: { result: Promise<unknown> }, anchor: Element, onGone: () => void): void => {
   anchors.set(entry, anchor)
   const observer = new MutationObserver(() => {

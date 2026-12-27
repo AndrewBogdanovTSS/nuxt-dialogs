@@ -5,7 +5,7 @@ defineProps<{
   title?: string
 }>()
 const emit = defineEmits<{ dismiss: [] }>()
-const { open, opener } = useDialogContext()
+const { open, opener } = useSurfaceContext()
 const dialog = useTemplateRef('dialog')
 /** In the HTML of the server it is visible, but not modal yet. */
 const openAtFirst = open.value
@@ -61,12 +61,12 @@ const onClose = () => {
 </template>
 
 <style>
-.dialog-enter-active, .dialog-leave-active { transition: opacity 200ms, translate 200ms; }
-.dialog-enter-from, .dialog-leave-to { opacity: 0; translate: var(--dialog-from, 0 1rem); }
+.surface-enter-active, .surface-leave-active { transition: opacity 200ms, translate 200ms; }
+.surface-enter-from, .surface-leave-to { opacity: 0; translate: var(--surface-from, 0 1rem); }
 dialog::backdrop { background: rgb(15 23 42 / 40%); }
 /* The page behind does not scroll */
 html:has(dialog:modal) { overflow: hidden; padding-right: var(--scrollbar, 0); }
 @media (prefers-reduced-motion: reduce) {
-  .dialog-enter-active, .dialog-leave-active { transition-duration: 1ms; }
+  .surface-enter-active, .surface-leave-active { transition-duration: 1ms; }
 }
 </style>

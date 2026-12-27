@@ -6,7 +6,7 @@ import { openPage } from './page'
 describe('an app without server rendering', async () => {
   await setup({ rootDir: fileURLToPath(new URL('../fixtures/spa', import.meta.url)), browser: true })
 
-  it('opens a lazy dialog with an async setup, and gives its answer', async () => {
+  it('opens a lazy surface with an async setup, and gives its answer', async () => {
     const { page, complaints } = await openPage(url('/'))
     await page.click('#show')
     await page.click('body > .notice button')
@@ -16,7 +16,7 @@ describe('an app without server rendering', async () => {
     await page.close()
   })
 
-  it('closes a dialog on a new path, with the router of an app that has no pages', async () => {
+  it('closes a surface on a new path, with the router of an app that has no pages', async () => {
     const { page, complaints } = await openPage(url('/'))
     await page.click('#show')
     await page.waitForSelector('.notice')

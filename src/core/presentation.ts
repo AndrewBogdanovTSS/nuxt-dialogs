@@ -1,11 +1,11 @@
-/** What stands around a dialog, by name (DEC-0004). */
+/** What stands around a surface, by name (DEC-0004). */
 import type { Component } from 'vue'
-import type { DialogPresentation, PresentationName } from './types'
+import type { SurfacePresentation, PresentationName } from './types'
 
 export interface PresentationOptions {
-  /** The component for each name. The one of `adaptive` stands around every dialog that names none. */
+  /** The component for each name. The one of `adaptive` stands around every surface that names none. */
   presentations?: Readonly<Record<string, Component>>
-  /** The smallest width of each breakpoint in pixels, for dialogs whose presentation depends on it. */
+  /** The smallest width of each breakpoint in pixels, for surfaces whose presentation depends on it. */
   breakpoints?: Readonly<Record<string, number>>
 }
 
@@ -14,20 +14,20 @@ export interface Presentation {
   readonly component: Component
 }
 
-type ByWidth = Extract<DialogPresentation, object>
+type ByWidth = Extract<SurfacePresentation, object>
 
-/** What the option of a dialog names: one, or one for each breakpoint. */
-export const namesIn = (option: DialogPresentation = 'adaptive'): readonly (string | false)[] =>
+/** What the option of a surface names: one, or one for each breakpoint. */
+export const namesIn = (option: SurfacePresentation = 'adaptive'): readonly (string | false)[] =>
   Object.values<string | false>(isByWidth(option) ? option : { option })
 
-export const isByWidth = (option: DialogPresentation | undefined): option is ByWidth => typeof option === 'object'
+export const isByWidth = (option: SurfacePresentation | undefined): option is ByWidth => typeof option === 'object'
 
-/** Gives the presentation for the option of a dialog: at the width of this moment, or none. */
+/** Gives the presentation for the option of a surface: at the width of this moment, or none. */
 export const createPresentations = ({ presentations = {}, breakpoints = {} }: PresentationOptions) => {
   const find = (name: string | false): Presentation | undefined => {
     const component = name === false ? undefined : presentations[name]
     if (component) return { name: name as PresentationName, component }
-    // The app does not have to register `adaptive`. The dialog brings its own window then.
+    // The app does not have to register `adaptive`. The surface brings its own window then.
     if (name === false || name === 'adaptive') return undefined
     throw new Error(`There is no presentation "${name}". Register a component for it under \`presentations\``)
   }
@@ -38,7 +38,7 @@ export const createPresentations = ({ presentations = {}, breakpoints = {} }: Pr
     return width
   }
 
-  return (option: DialogPresentation = 'adaptive'): Presentation | undefined => {
+  return (option: SurfacePresentation = 'adaptive'): Presentation | undefined => {
     if (!isByWidth(option)) return find(option)
     const { base, ...others } = option
     // Each of them, so that a wrong name is an error at every width

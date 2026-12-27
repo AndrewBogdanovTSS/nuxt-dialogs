@@ -5,7 +5,7 @@ import baseModal from '~/components/BaseModal.vue?raw'
 import source from './modal-in-html.vue?raw'
 
 // Not lazy: the page needs its code at once
-const addressForm = defineDialog(AddressForm, { presentation: 'modal', presentationProps: { title: 'Delivery address' } })
+const addressForm = defineSurface(AddressForm, { presentation: 'modal', presentationProps: { title: 'Delivery address' } })
 const isOpen = ref(true)
 const result = shallowRef()
 </script>
@@ -22,6 +22,6 @@ const result = shallowRef()
     <button class="button-main" @click="isOpen = true">
       Open it again
     </button>
-    <DialogHost v-model:open="isOpen" :dialog="addressForm" :props="{ city: 'Vienna' }" @result="result = $event" />
+    <SurfaceHost v-model:open="isOpen" :surface="addressForm" :props="{ city: 'Vienna' }" @result="result = $event" />
   </ExamplePage>
 </template>

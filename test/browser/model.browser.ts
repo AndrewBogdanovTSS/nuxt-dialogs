@@ -1,17 +1,17 @@
 import { computed, defineComponent, h, KeepAlive, ref } from 'vue'
 import type { VNodeChild } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { defineDialog, DialogHost, setLeaving, useDialogContext, useDialogs } from '../../src/runtime'
-import type { DialogContext, DialogResult } from '../../src/runtime'
+import { defineSurface, SurfaceHost, setLeaving, useSurfaceContext, useSurfaces } from '../../src/runtime'
+import type { SurfaceContext, SurfaceResult } from '../../src/runtime'
 import { app, click, rests, root, start, texts, transition, until } from './setup'
 
-let context: DialogContext | undefined
+let context: SurfaceContext | undefined
 
 const Product = defineComponent({
   props: { id: { type: String, default: 'none' } },
   emits: { resolve: (_id: string) => true, dismiss: () => true },
   setup(props, { emit }) {
-    context = useDialogContext()
+    context = useSurfaceContext()
     return () => h('section', [
       h('b', props.id), h('input'),
       h('button', { class: 'buy', onClick: () => emit('resolve', props.id) }),
@@ -20,14 +20,14 @@ const Product = defineComponent({
   }
 })
 
-const product = defineDialog(Product)
+const product = defineSurface(Product)
 const isOpen = ref(false)
 /** What the host wrote to the model, and what it said about results. */
 const writes = vi.fn((value: boolean) => { isOpen.value = value })
-const results = vi.fn<(result: DialogResult) => void>()
+const results = vi.fn<(result: SurfaceResult) => void>()
 
-const host = (more: object = {}) => h(DialogHost, {
-  dialog: product, open: isOpen.value, 'onUpdate:open': writes, onResult: results, ...more
+const host = (more: object = {}) => h(SurfaceHost, {
+  surface: product, open: isOpen.value, 'onUpdate:open': writes, onResult: results, ...more
 })
 const begin = (page: () => VNodeChild = host) => start(undefined, { page })
 const shows = (...expected: string[]) => until(() => expect(texts()).toEqual(expected))
@@ -40,11 +40,11 @@ beforeEach(() => {
 })
 
 describe('the model', () => {
-  it('opens the dialog from the first render on, and closes it with the reason `close`', async () => {
+  it('opens the surface from the first render on, and closes it with the reason `close`', async () => {
     isOpen.value = true
     begin()
     expect(texts()).toEqual(['none'])
-    expect(app.runWithContext(useDialogs).stack.value).toHaveLength(1)
+    expect(app.runWithContext(useSurfaces).stack.value).toHaveLength(1)
     expect(product.isOpen).toBe(true)
     isOpen.value = false
     await shows()
@@ -64,7 +64,7 @@ describe('the model', () => {
     expect(writes).not.toHaveBeenCalled()
   })
 
-  it('turns false when the dialog closes itself, after the event `result`', async () => {
+  it('turns false when the surface closes itself, after the event `result`', async () => {
     isOpen.value = true
     begin(() => host({ props: { id: '7' } }))
     click('.buy')
@@ -76,10 +76,10 @@ describe('the model', () => {
     expect(writes).toHaveBeenCalledOnce()
   })
 
-  it('turns false when something else closes the dialog', async () => {
+  it('turns false when something else closes the surface', async () => {
     isOpen.value = true
     begin()
-    app.runWithContext(useDialogs).closeAll()
+    app.runWithContext(useSurfaces).closeAll()
     await until(() => expect(writes.mock.calls).toEqual([[false]]))
   })
 
@@ -93,7 +93,7 @@ describe('the model', () => {
     expect(results.mock.calls).toEqual([[{ status: 'dismissed', reason: 'user' }]])
   })
 
-  it('can stay as it is: the dialog closes all the same, and opens at the next change', async () => {
+  it('can stay as it is: the surface closes all the same, and opens at the next change', async () => {
     writes.mockImplementationOnce(() => {})
     isOpen.value = true
     begin()
@@ -107,14 +107,14 @@ describe('the model', () => {
   })
 })
 
-describe('open() of the dialog', () => {
+describe('open() of the surface', () => {
   it('turns the model true and opens it once', async () => {
     begin()
     void product.open({ id: '1' })
     await shows('1')
     await until(() => expect(writes.mock.calls).toEqual([[true]]))
     await settles()
-    expect(app.runWithContext(useDialogs).stack.value).toHaveLength(1)
+    expect(app.runWithContext(useSurfaces).stack.value).toHaveLength(1)
   })
 
   it('works before the host is there', async () => {
@@ -146,7 +146,7 @@ describe('the props of the host', () => {
     return query
   }
 
-  it.each([['', {}], [' and is kept', { keepMounted: true }]])('reach the dialog that is open%s, and it stays the same', async (_name, more) => {
+  it.each([['', {}], [' and is kept', { keepMounted: true }]])('reach the surface that is open%s, and it stays the same', async (_name, more) => {
     const query = byQuery(more)
     await shows('1')
     const element = root.querySelector('section')
@@ -158,7 +158,7 @@ describe('the props of the host', () => {
 
   it('are in the stack as they were when it opened, under those of open()', async () => {
     const query = byQuery()
-    const { stack } = app.runWithContext(useDialogs)
+    const { stack } = app.runWithContext(useSurfaces)
     const opened = () => stack.value.map(({ content }) => content.props)
     expect(opened()).toEqual([{ id: '1' }])
     query.value = '2'
@@ -190,7 +190,7 @@ describe('the props of the host', () => {
   })
 })
 
-it('hears of a closed dialog only when the next page is there', async () => {
+it('hears of a closed surface only when the next page is there', async () => {
   const leave = (isLeaving: boolean) => app.runWithContext(() => setLeaving(isLeaving))
   isOpen.value = true
   begin()
@@ -216,7 +216,7 @@ describe('when the host goes', () => {
     expect(writes).not.toHaveBeenCalled()
   })
 
-  it('does not write either when the dialog closed just before that', async () => {
+  it('does not write either when the surface closed just before that', async () => {
     const isPage = ref(true)
     isOpen.value = true
     begin(() => isPage.value ? host() : null)
@@ -227,7 +227,7 @@ describe('when the host goes', () => {
     expect(writes).not.toHaveBeenCalled()
   })
 
-  it('opens the dialog again when `<KeepAlive>` brings the page back', async () => {
+  it('opens the surface again when `<KeepAlive>` brings the page back', async () => {
     const isPage = ref(true)
     isOpen.value = true
     const Page = defineComponent({ name: 'Page', setup: () => () => h('div', host()) })
@@ -244,25 +244,25 @@ describe('when the host goes', () => {
   })
 })
 
-it('keeps its own dialog when a later host names the same one', async () => {
-  begin(() => [h('div', { id: 'a' }, h(DialogHost, { dialog: product })), h('div', { id: 'b' }, host({ props: { id: 'b' } })), h('div', { id: 'c' }, h(DialogHost, { dialog: product, props: { id: 'c' } }))])
+it('keeps its own surface when a later host names the same one', async () => {
+  begin(() => [h('div', { id: 'a' }, h(SurfaceHost, { surface: product })), h('div', { id: 'b' }, host({ props: { id: 'b' } })), h('div', { id: 'c' }, h(SurfaceHost, { surface: product, props: { id: 'c' } }))])
   isOpen.value = true
   await until(() => expect(root.querySelector('#b section')).not.toBeNull())
   expect(root.querySelectorAll('section')).toHaveLength(1)
-  expect(app.runWithContext(useDialogs).stack.value.map(({ content }) => content.props)).toEqual([{ id: 'b' }])
+  expect(app.runWithContext(useSurfaces).stack.value.map(({ content }) => content.props)).toEqual([{ id: 'b' }])
 })
 
-it('finds the anchor of its dialog, which comes into the page together with the host', async () => {
-  const anchored = defineDialog(Product, { anchor: () => document.querySelector('#link') })
+it('finds the anchor of its surface, which comes into the page together with the host', async () => {
+  const anchored = defineSurface(Product, { anchor: () => document.querySelector('#link') })
   isOpen.value = true
-  begin(() => [h(DialogHost, { dialog: anchored, open: isOpen.value }), h('a', { id: 'link' })])
+  begin(() => [h(SurfaceHost, { surface: anchored, open: isOpen.value }), h('a', { id: 'link' })])
   await shows('none')
   expect(context?.anchor.value).toBe(document.querySelector('#link'))
 })
 
 it('without a model only says the result', async () => {
-  begin(() => h(DialogHost, ({
-	dialog: product,
+  begin(() => h(SurfaceHost, ({
+	surface: product,
 	onResult: results,
 	'onUpdate:open': writes
 })))

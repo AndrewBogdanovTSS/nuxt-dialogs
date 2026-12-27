@@ -1,10 +1,11 @@
 <template>
   <main class="mx-auto w-full max-w-4xl p-6 lg:p-10">
     <h1 class="text-3xl font-semibold">
-      nuxt-dialogs
+      vue-hoverboard
     </h1>
     <p class="mt-4 max-w-2xl leading-relaxed">
-      Headless, typed dialogs for Nuxt. <code>open()</code> returns a promise with the answer, and your own components decide how a dialog looks.
+      Every surface above your page, for Vue and Nuxt: modals, panels, banners, menus. <code>open()</code> returns a promise with the answer,
+      and your own components decide how it looks.
     </p>
     <h2 class="mt-10 text-xl font-semibold">
       One form on two screens

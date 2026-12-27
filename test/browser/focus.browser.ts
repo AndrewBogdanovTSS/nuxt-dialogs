@@ -2,20 +2,20 @@ import { defineAsyncComponent, defineComponent, h } from 'vue'
 import type { Component } from 'vue'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { userEvent } from 'vite-plus/test/browser/context'
-import { defineDialog, DialogHost } from '../../src/runtime'
+import { defineSurface, SurfaceHost } from '../../src/runtime'
 import { Native, Reka } from './presentations'
 import { Ask, isEmpty, rests, root, shows, start, texts, until } from './setup'
 
 let before: HTMLButtonElement
 let after: HTMLButtonElement
 
-const ask = defineDialog(Ask)
+const ask = defineSurface(Ask)
 const active = () => document.activeElement
-/** The dialog window with this text, from its root element on. */
+/** The surface window with this text, from its root element on. */
 const windowOf = (text: string) => {
   const section = [...root.querySelectorAll('section')].find((element) => element.firstElementChild?.textContent === text)
   const found = section?.closest('dialog, [role=dialog]')
-  if (!found) throw new Error(`no dialog with the text ${text}`)
+  if (!found) throw new Error(`no surface with the text ${text}`)
   return found
 }
 const buttonIn = (text: string) => {
@@ -75,7 +75,7 @@ describe.each<[string, Component]>([['native', Native], ['reka-ui', Reka]])('%s'
     await holds('modal')
     const button = buttonIn('modal')
     button.focus()
-    const menu = defineDialog(Ask)
+    const menu = defineSurface(Ask)
     void menu.open({ text: 'menu' }, { anchor: button })
     await shows('modal', 'menu')
     const seen = new Set([active(), ...await press(TAB, 7)])
@@ -90,7 +90,7 @@ describe.each<[string, Component]>([['native', Native], ['reka-ui', Reka]])('%s'
     await holds('modal')
   })
 
-  it('a dialog that is leaving holds nothing', async () => {
+  it('a surface that is leaving holds nothing', async () => {
     start(presentation)
     void ask.open()
     await shows('ask')
@@ -106,8 +106,8 @@ describe.each<[string, Component]>([['native', Native], ['reka-ui', Reka]])('%s'
     expect(active()).toBe(after)
   })
 
-  it('a closed kept dialog holds nothing, also after it was open', async () => {
-    start(presentation, { page: () => h(DialogHost, { dialog: ask, keepMounted: true }) })
+  it('a closed kept surface holds nothing, also after it was open', async () => {
+    start(presentation, { page: () => h(SurfaceHost, { surface: ask, keepMounted: true }) })
     const isFree = async () => {
       before.focus()
       await userEvent.keyboard(TAB)
@@ -144,12 +144,12 @@ describe.each<[string, Component]>([['native', Native], ['reka-ui', Reka]])('%s'
     expect(active()).toBe(before)
   })
 
-  it('a lower dialog that closes does not take the focus from the upper one', async () => {
+  it('a lower surface that closes does not take the focus from the upper one', async () => {
     start(presentation)
     void ask.open({ text: 'lower' })
     await shows('lower')
     await holds('lower')
-    const upper = defineDialog(Ask)
+    const upper = defineSurface(Ask)
     void upper.open({ text: 'upper' })
     await shows('lower', 'upper')
     await holds('upper')
@@ -164,9 +164,9 @@ describe.each<[string, Component]>([['native', Native], ['reka-ui', Reka]])('%s'
     expect(active()).toBe(before)
   })
 
-  it('until slow content has loaded, the focus stays where it was, and then goes into the dialog', async () => {
+  it('until slow content has loaded, the focus stays where it was, and then goes into the surface', async () => {
     let load: (component: Component) => void = () => {}
-    const slow = defineDialog(defineAsyncComponent(() => new Promise<Component>((resolve) => { load = resolve })))
+    const slow = defineSurface(defineAsyncComponent(() => new Promise<Component>((resolve) => { load = resolve })))
     start(presentation)
     void slow.open()
     await until(() => expect(slow.isLoading).toBe(true))
@@ -180,7 +180,7 @@ describe.each<[string, Component]>([['native', Native], ['reka-ui', Reka]])('%s'
 
   it('in a window that shows before its content, the focus is on the window itself', async () => {
     let load: (component: Component) => void = () => {}
-    const slow = defineDialog(defineAsyncComponent(() => new Promise<Component>((resolve) => { load = resolve })), { whileLoading: 'show' })
+    const slow = defineSurface(defineAsyncComponent(() => new Promise<Component>((resolve) => { load = resolve })), { whileLoading: 'show' })
     start(presentation)
     void slow.open()
     await until(() => expect(active()?.matches('dialog, [role=dialog]')).toBe(true))
@@ -194,13 +194,13 @@ describe.each<[string, Component]>([['native', Native], ['reka-ui', Reka]])('%s'
     await isOn(before)
   })
 
-  it('Escape closes three nested dialogs one by one, and the focus goes back step by step', async () => {
+  it('Escape closes three nested surfaces one by one, and the focus goes back step by step', async () => {
     start(presentation)
     const names = ['one', 'two', 'three']
-    const dialogs = names.map(() => defineDialog(Ask))
+    const surfaces = names.map(() => defineSurface(Ask))
     const openers: Element[] = [before]
     for (const [index, text] of names.entries()) {
-      void dialogs[index]?.open({ text })
+      void surfaces[index]?.open({ text })
       await shows(...names.slice(0, index + 1))
       await holds(text)
       buttonIn(text).focus()
@@ -210,14 +210,14 @@ describe.each<[string, Component]>([['native', Native], ['reka-ui', Reka]])('%s'
     for (const left of [2, 1, 0]) {
       await userEvent.keyboard('{Escape}')
       await shows(...names.slice(0, left))
-      expect(dialogs.map(({ isOpen }) => isOpen)).toEqual(names.map((_, index) => index < left))
+      expect(surfaces.map(({ isOpen }) => isOpen)).toEqual(names.map((_, index) => index < left))
       await isOn(openers[left] as Element)
     }
   })
 })
 
 it('the native modal hears a `<form method="dialog">` in its content', async () => {
-  const form = defineDialog(defineComponent({ setup: () => () => h('section', [h('form', { method: 'dialog' }, h('button', 'send'))]) }))
+  const form = defineSurface(defineComponent({ setup: () => () => h('section', [h('form', { method: 'dialog' }, h('button', 'send'))]) }))
   start(Native)
   const result = form.open()
   await until(() => expect(root.querySelector('dialog')?.open).toBe(true))
@@ -228,7 +228,7 @@ it('the native modal hears a `<form method="dialog">` in its content', async () 
   await isEmpty()
 })
 
-it('`reka-ui` puts a menu at an anchor outside of the dialogs', async () => {
+it('`reka-ui` puts a menu at an anchor outside of the surfaces', async () => {
   after.style.cssText = 'position: fixed; left: 200px; top: 120px; width: 60px; height: 20px'
   start(Reka)
   void ask.open({ text: 'menu' }, { anchor: after })

@@ -8,8 +8,8 @@ import rekaModal from '~/components/RekaModal.vue?raw'
 import source from './alert.vue?raw'
 
 const presentationProps = { title: 'Delete the address?', describedBy: 'delete-text' }
-const native = defineDialog(LazyConfirmDelete, { presentation: 'alert', presentationProps })
-const reka = defineDialog(LazyConfirmDelete, { presentation: 'rekaAlert', presentationProps })
+const native = defineSurface(LazyConfirmDelete, { presentation: 'alert', presentationProps })
+const reka = defineSurface(LazyConfirmDelete, { presentation: 'rekaAlert', presentationProps })
 const { result, show } = useResult()
 </script>
 

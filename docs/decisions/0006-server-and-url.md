@@ -4,18 +4,18 @@ status: accepted
 date: 2026-12-27
 supersedes: null
 invariants:
-  - A dialog that the server rendered keeps its nodes and its component through hydration and the first opening; enforced by `pnpm evidence`.
+  - A surface that the server rendered keeps its nodes and its component through hydration and the first opening; enforced by `pnpm evidence`.
   - A host writes to `v-model:open` only when the model differs, and never when the host itself unmounts; enforced by `pnpm evidence`.
 review_by: 2027-12-27
 enforce_owner: Andrii Bohdanov
 ---
 
-# DEC-0006: a dialog placed in the page can render on the server and follow the URL
+# DEC-0006: a surface placed in the page can render on the server and follow the URL
 
 ## Context
 
 The automatic host mounts in the browser, and `open()` on the server settles with the reason `ssr`.
-Three kinds of dialogs need more:
+Three kinds of surfaces need more:
 
 - closed, but in the HTML: the links of a mega menu, for search engines;
 - open in the first HTML: a promo banner;
@@ -24,34 +24,34 @@ Three kinds of dialogs need more:
 
 ## Decision
 
-`<DialogHost>` stands in the page, so the server renders it. It gets two props:
+`<SurfaceHost>` stands in the page, so the server renders it. It gets two props:
 
 ```vue
 <!-- Closed, but in the HTML -->
-<DialogHost :dialog="megaMenu" :props="{ items }" keep-mounted />
+<SurfaceHost :surface="megaMenu" :props="{ items }" keep-mounted />
 
 <!-- Open while the state of the page says so -->
-<DialogHost v-model:open="open" :dialog="quickShop" :props="{ id }" @result="onResult" />
+<SurfaceHost v-model:open="open" :surface="quickShop" :props="{ id }" @result="onResult" />
 ```
 
 Which host
 
-- A `<DialogHost>` renders the dialog that it names, and the automatic host renders every other one. All
-  share one stack. The slots of a `<DialogHost>` go to the component of the dialog.
-- The module mounts the automatic host after the hydration, and its dialogs go right into `body`. They see
+- A `<SurfaceHost>` renders the surface that it names, and the automatic host renders every other one. All
+  share one stack. The slots of a `<SurfaceHost>` go to the component of the surface.
+- The module mounts the automatic host after the hydration, and its surfaces go right into `body`. They see
   what the app provides, such as the router, and nothing that a component provides.
-- When several hosts name one dialog, the one that came last takes it. An open dialog stays in its host.
-- `props` are the props for the dialog, and those that `open()` gets win. The type of `open()` does not
+- When several hosts name one surface, the one that came last takes it. An open surface stays in its host.
+- `props` are the props for the surface, and those that `open()` gets win. The type of `open()` does not
   know the host, so it still asks for each required prop.
-- In the stack and in the hooks, a dialog has all the props it opened with, those of its host too. When
-  the host changes them later, the open dialog gets the new ones, and the stack keeps the first.
-- When a host unmounts, or `<KeepAlive>` puts its page aside, its open dialog is dismissed with the
+- In the stack and in the hooks, a surface has all the props it opened with, those of its host too. When
+  the host changes them later, the open surface gets the new ones, and the stack keeps the first.
+- When a host unmounts, or `<KeepAlive>` puts its page aside, its open surface is dismissed with the
   reason `unmounted`.
 
 `keep-mounted`
 
-- The closed dialog is hidden, not removed. The package sets `display: none` on the root of its
-  presentation, or of the dialog itself when it has none, so that needs one root element.
+- The closed surface is hidden, not removed. The package sets `display: none` on the root of its
+  presentation, or of the surface itself when it has none, so that needs one root element.
 - It joins the stack when it opens, like any other. When its leave transition has ended, it shows the
   props of its host again.
 - When its component fails while it is closed, the error goes to the app. The next `open()` tries a new
@@ -61,22 +61,22 @@ Which host
 
 - The state can come from the query, the hash, a route parameter or a cookie. The package does not
   read the URL itself.
-- When the model turns false, as after the back button, the dialog is dismissed with the reason
-  `close`. An `open()` of the dialog turns the model true.
-- The event `result` has the result of every dialog of the host, also without a model, and also when the
+- When the model turns false, as after the back button, the surface is dismissed with the reason
+  `close`. An `open()` of the surface turns the model true.
+- The event `result` has the result of every surface of the host, also without a model, and also when the
   host goes away.
-- When the dialog closes by itself, the host sets the model to false, but only if it is still true
+- When the surface closes by itself, the host sets the model to false, but only if it is still true
   after the navigation. It never does that when the host unmounts. Otherwise a handler that cleans
   the query would start a second navigation on the next page.
-- When the app does not accept the false, the dialog stays closed until the model changes again.
-- When `<KeepAlive>` brings a page back whose model is still true, the dialog opens again.
-- The dialog keeps its last props until its leave transition ends. The query is already empty then.
-- With an anchor, a dialog that is open from the start opens after the page has mounted: the anchor can
+- When the app does not accept the false, the surface stays closed until the model changes again.
+- When `<KeepAlive>` brings a page back whose model is still true, the surface opens again.
+- The surface keeps its last props until its leave transition ends. The query is already empty then.
+- With an anchor, a surface that is open from the start opens after the page has mounted: the anchor can
   come later in the page than its host.
-- `closeOnNavigation` dismisses only dialogs that opened before the navigation began, so a dialog that
+- `closeOnNavigation` dismisses only surfaces that opened before the navigation began, so a surface that
   the new page opens stays. So does one that a middleware opens before it sends the user elsewhere: a
   navigation begins before every middleware of the app, and a redirect does not begin a new one.
-- The dialogs close when the navigation has ended. One that the app refuses, or that another one
+- The surfaces close when the navigation has ended. One that the app refuses, or that another one
   overtakes, closes nothing.
 
 Both
@@ -84,40 +84,40 @@ Both
 - There is one instance. A second `open()` dismisses the first with the reason `replaced` and passes
   its props on.
 - The presentation has to be one name or `false`. The server does not know the screen width, so with
-  names by breakpoint (DEC-0004) the dialog renders in the browser only, and only while it is open,
+  names by breakpoint (DEC-0004) the surface renders in the browser only, and only while it is open,
   with a warning in development.
 - An anchor (DEC-0005) is read in the browser, after hydration.
-- On the server, the host opens its dialog in the stack of that request, so everything that reads the
+- On the server, the host opens its surface in the stack of that request, so everything that reads the
   stack sees the same as in the browser. The hooks fire only in the browser.
-- A dialog that is open in the HTML has no enter transition: the user sees it already.
-- While the code of a lazy dialog loads in the browser, the dialog stays as the server sent it, and it does
+- A surface that is open in the HTML has no enter transition: the user sees it already.
+- While the code of a lazy surface loads in the browser, the surface stays as the server sent it, and it does
   not count as loading. An `open()` in that time takes effect when the code is there. With `whileLoading`
   (DEC-0007) the window comes in before that, with the content of the server.
 
 ## Consequences
 
-- The automatic host stays in the browser. Rendering it on the server would need every dialog
+- The automatic host stays in the browser. Rendering it on the server would need every surface
   registered by name and its props sent to the browser.
 - The state has to be the same on the server and in the browser. A prerendered page was made without the
   query and the cookies of this visitor. Nuxt gives it the query after the hydration, so a model over
-  `useRoute()` opens the dialog then. State from a cookie the app has to set after the page has mounted.
+  `useRoute()` opens the surface then. State from a cookie the app has to set after the page has mounted.
 - A presentation cannot teleport to `body` on the server: Nuxt renders only the target `#teleports`.
-- A kept dialog adds its content to the HTML of every page it stands on, and its code loads at once.
+- A kept surface adds its content to the HTML of every page it stands on, and its code loads at once.
   What the user typed stays after it closes.
-- A mega menu that is a modal drawer on a phone is two dialogs: a kept menu, whose links are in the
-  HTML, and a drawer that opens in the browser. One dialog would need independent components, and the
+- A mega menu that is a modal drawer on a phone is two surfaces: a kept menu, whose links are in the
+  HTML, and a drawer that opens in the browser. One surface would need independent components, and the
   server does not render those.
 - A modal that is open in the first HTML is visible at once, but blocks the page only after hydration.
-- When an open dialog fails on the server, the error is logged and the page goes out without the content of
-  the dialog. When a closed kept one fails, the error goes to the app, and Nuxt answers with its error page.
+- When an open surface fails on the server, the error is logged and the page goes out without the content of
+  the surface. When a closed kept one fails, the error goes to the app, and Nuxt answers with its error page.
 - A URL with a path of its own, such as `/products/1` over `/products`, works from the parent page with
   `closeOnNavigation: false`. The parent page has to stay mounted.
 - While the next page loads, the page before it is still there, and so is its host. The host leaves its
   model alone until the next page has come. Most of the time the host is gone by then. Otherwise a setter
   that keeps the other parameters of the query would write them to the new address.
-- A dialog that follows the URL and stands outside of the page that changes, such as in a layout, needs
+- A surface that follows the URL and stands outside of the page that changes, such as in a layout, needs
   `closeOnNavigation: false`. Without that, a link from `/a?product=1` to `/b?product=2` closes it, and its
-  setter then cleans the new query. With it, the dialog shows the second product.
+  setter then cleans the new query. With it, the surface shows the second product.
 - In an app without pages, a redirect by a middleware does begin a new navigation: the router of Nuxt does
   not say where it came from.
 - `test/server.test.ts` covers the HTML, `test/browser/hydration.browser.ts` how the browser takes it over, and

@@ -17,7 +17,7 @@ describe('in development', async () => {
     await page.close()
   })
 
-  it('hydrates the dialogs of the server without a warning', async () => {
+  it('hydrates the surfaces of the server without a warning', async () => {
     const { page, complaints } = await openPage(url('/server?banner=1'))
     expect(await page.textContent('.modal h2')).toBe('Sale 1')
     await page.click('.modal .no')

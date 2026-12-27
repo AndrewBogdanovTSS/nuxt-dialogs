@@ -1,23 +1,23 @@
 import { createApp, defineComponent } from 'vue'
 import { describe, expect, it } from 'vite-plus/test'
-import { beginNavigation, createDialogs, dismissAll, endNavigation, useDialogs } from '../src/runtime'
-import type { DialogOptions } from '../src/runtime'
+import { beginNavigation, createHoverboard, dismissAll, endNavigation, useSurfaces } from '../src/runtime'
+import type { SurfaceOptions } from '../src/runtime'
 
 const Note = defineComponent({ props: { text: String } })
 
-/** An app that logs how its dialogs ended. */
+/** An app that logs how its surfaces ended. */
 const start = () => {
   const log: string[] = []
   const textOf = (content: { props: object }) => (content.props as { text: string }).text
-  const app = createApp({}).use(createDialogs({
+  const app = createApp({}).use(createHoverboard({
     ssr: false,
     onClose: ({ content }, result) => log.push(`${textOf(content)} ${result.status === 'dismissed' ? result.reason : 'resolved'}`)
   }))
   const inApp = <T>(call: () => T): T => app.runWithContext(call)
-  const { open, stack } = inApp(useDialogs)
+  const { open, stack } = inApp(useSurfaces)
   return {
     log,
-    open: (text: string, options?: DialogOptions) => void open(Note, { text }, options),
+    open: (text: string, options?: SurfaceOptions) => void open(Note, { text }, options),
     begin: (...routes: Parameters<typeof beginNavigation>) => inApp(() => beginNavigation(...routes)),
     end: (route: Parameters<typeof endNavigation>[0]) => inApp(() => endNavigation(route)),
     leave: () => inApp(() => dismissAll('unmounted')),

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { resolve, level } = useDialogContext<boolean>()
+const { resolve, level } = useSurfaceContext<boolean>()
 </script>
 
 <template>

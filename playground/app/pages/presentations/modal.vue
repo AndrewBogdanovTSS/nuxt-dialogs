@@ -8,8 +8,8 @@ import rekaModal from '~/components/RekaModal.vue?raw'
 import source from './modal.vue?raw'
 
 const presentationProps = { title: 'Delivery address' }
-const native = defineDialog(LazyAddressForm, { presentation: 'modal', presentationProps })
-const reka = defineDialog(LazyAddressForm, { presentation: 'rekaModal', presentationProps })
+const native = defineSurface(LazyAddressForm, { presentation: 'modal', presentationProps })
+const reka = defineSurface(LazyAddressForm, { presentation: 'rekaModal', presentationProps })
 const { result, show } = useResult()
 </script>
 

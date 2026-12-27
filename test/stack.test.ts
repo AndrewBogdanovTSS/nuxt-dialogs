@@ -1,6 +1,6 @@
 import { computed, shallowReactive } from 'vue'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { createDialogStack } from '../src/core/stack'
+import { createSurfaceStack } from '../src/core/stack'
 
 const contentOf = (stack: { entries: readonly { content: string }[] }) => stack.entries.map(({ content }) => content)
 
@@ -9,14 +9,14 @@ const settled = (result: Promise<unknown>) => Promise.race([result, Promise.reso
 
 describe('rule 1: every open() settles exactly once', () => {
   it('with the value it is resolved with', async () => {
-    const entry = createDialogStack<string>().open<number>('a')
+    const entry = createSurfaceStack<string>().open<number>('a')
     entry.resolve(1)
     expect(await entry.result).toEqual({ status: 'resolved', value: 1 })
   })
 
   it('and ignores everything after the first answer', async () => {
     const onClose = vi.fn()
-    const entry = createDialogStack<string>({ onClose }).open<number>('a')
+    const entry = createSurfaceStack<string>({ onClose }).open<number>('a')
     entry.dismiss('user')
     entry.resolve(1)
     entry.dismiss('close')
@@ -25,7 +25,7 @@ describe('rule 1: every open() settles exactly once', () => {
   })
 
   it('when the component throws', async () => {
-    const stack = createDialogStack<string>()
+    const stack = createSurfaceStack<string>()
     const entry = stack.open('a')
     const error = new Error('setup')
     entry.dismiss('error', error)
@@ -34,7 +34,7 @@ describe('rule 1: every open() settles exactly once', () => {
   })
 
   it('when the host unmounts', async () => {
-    const entry = createDialogStack<string>().open('a')
+    const entry = createSurfaceStack<string>().open('a')
     entry.dismiss('unmounted')
     expect(await entry.result).toEqual({ status: 'dismissed', reason: 'unmounted' })
   })
@@ -42,7 +42,7 @@ describe('rule 1: every open() settles exactly once', () => {
   it('on the server, where nothing opens', async () => {
     const onOpen = vi.fn()
     const onClose = vi.fn()
-    const stack = createDialogStack<string>({ ssr: true, onOpen, onClose })
+    const stack = createSurfaceStack<string>({ ssr: true, onOpen, onClose })
     expect(await stack.open('a').result).toEqual({ status: 'dismissed', reason: 'ssr' })
     expect(stack.entries).toEqual([])
     expect(onOpen).not.toHaveBeenCalled()
@@ -51,7 +51,7 @@ describe('rule 1: every open() settles exactly once', () => {
 })
 
 it('rule 2: an entry joins the stack in open(), and reading never changes the order', () => {
-  const stack = createDialogStack<string>()
+  const stack = createSurfaceStack<string>()
   const rendered = computed(() => contentOf(stack))
   stack.open('a')
   const b = stack.open('b')
@@ -63,8 +63,8 @@ it('rule 2: an entry joins the stack in open(), and reading never changes the or
   expect(rendered.value).toEqual(['a', 'c', 'b'])
 })
 
-it('rule 3: a dialog leaves by identity, so a lower one can close first', async () => {
-  const stack = createDialogStack<string>()
+it('rule 3: a surface leaves by identity, so a lower one can close first', async () => {
+  const stack = createSurfaceStack<string>()
   const lower = stack.open('same')
   const upper = stack.open('same')
   lower.dismiss('close')
@@ -72,8 +72,8 @@ it('rule 3: a dialog leaves by identity, so a lower one can close first', async 
   expect(await settled(upper.result)).toBe('pending')
 })
 
-it('rule 4: three nested dialogs close one by one from the top', () => {
-  const stack = createDialogStack<string>()
+it('rule 4: three nested surfaces close one by one from the top', () => {
+  const stack = createSurfaceStack<string>()
   for (const content of ['a', 'b', 'c']) stack.open(content)
   stack.closeTop()
   expect(contentOf(stack)).toEqual(['a', 'b'])
@@ -86,12 +86,12 @@ it('rule 4: three nested dialogs close one by one from the top', () => {
 describe('rule 5: closeTop()', () => {
   it('does nothing and calls nothing when nothing is open', () => {
     const onClose = vi.fn()
-    createDialogStack<string>({ onClose }).closeTop()
+    createSurfaceStack<string>({ onClose }).closeTop()
     expect(onClose).not.toHaveBeenCalled()
   })
 
   it('dismisses with the reason `close`', async () => {
-    const stack = createDialogStack<string>()
+    const stack = createSurfaceStack<string>()
     const { result } = stack.open('a')
     stack.closeTop()
     expect(await result).toEqual({ status: 'dismissed', reason: 'close' })
@@ -101,24 +101,24 @@ describe('rule 5: closeTop()', () => {
 describe('rule 6: closeAll()', () => {
   it('closes from the top down', () => {
     const closed: string[] = []
-    const stack = createDialogStack<string>({ onClose: ({ content }) => closed.push(content) })
+    const stack = createSurfaceStack<string>({ onClose: ({ content }) => closed.push(content) })
     for (const content of ['a', 'b', 'c']) stack.open(content)
     stack.closeAll()
     expect(closed).toEqual(['c', 'b', 'a'])
     expect(stack.entries).toEqual([])
   })
 
-  it('leaves a dialog open that was opened in response', () => {
-    const stack = createDialogStack<string>({ onClose: ({ content }) => content === 'b' && stack.open('response') })
+  it('leaves a surface open that was opened in response', () => {
+    const stack = createSurfaceStack<string>({ onClose: ({ content }) => content === 'b' && stack.open('response') })
     stack.open('a')
     stack.open('b')
     stack.closeAll()
     expect(contentOf(stack)).toEqual(['response'])
   })
 
-  it('closes a dialog once when closing another one already closed it', () => {
+  it('closes a surface once when closing another one already closed it', () => {
     const closed: string[] = []
-    const stack = createDialogStack<string>({
+    const stack = createSurfaceStack<string>({
       onClose: ({ content }) => {
         closed.push(content)
         if (content === 'b') a.dismiss('unmounted')
@@ -132,7 +132,7 @@ describe('rule 6: closeAll()', () => {
 })
 
 it('rule 7: two open() calls in one tick give two entries in call order', async () => {
-  const stack = createDialogStack<string>()
+  const stack = createSurfaceStack<string>()
   const [first, second] = [stack.open<string>('a'), stack.open<string>('b')]
   expect(stack.entries).toEqual([first, second])
   second.resolve('second')
@@ -142,8 +142,8 @@ it('rule 7: two open() calls in one tick give two entries in call order', async 
   ])
 })
 
-it('rule 8: a dialog opened before there is a host waits in the stack', async () => {
-  const stack = createDialogStack<string>()
+it('rule 8: a surface opened before there is a host waits in the stack', async () => {
+  const stack = createSurfaceStack<string>()
   const { result } = stack.open('early')
   await new Promise((resolve) => setTimeout(resolve))
   expect(await settled(result)).toBe('pending')
@@ -152,13 +152,13 @@ it('rule 8: a dialog opened before there is a host waits in the stack', async ()
 })
 
 describe('level', () => {
-  it('puts a new dialog above every open one', () => {
-    const stack = createDialogStack<string>()
+  it('puts a new surface above every open one', () => {
+    const stack = createSurfaceStack<string>()
     expect(['a', 'b', 'c'].map((content) => stack.open(content).level)).toEqual([1, 2, 3])
   })
 
-  it('stays the same while the dialog is open, and is never shared', () => {
-    const stack = createDialogStack<string>()
+  it('stays the same while the surface is open, and is never shared', () => {
+    const stack = createSurfaceStack<string>()
     const a = stack.open('a')
     const b = stack.open('b')
     a.dismiss('close')
@@ -167,22 +167,22 @@ describe('level', () => {
   })
 
   it('starts again when everything is closed', () => {
-    const stack = createDialogStack<string>()
+    const stack = createSurfaceStack<string>()
     stack.open('a').dismiss('close')
     expect(stack.open('b').level).toBe(1)
   })
 })
 
 it('keeps the stacks of two apps apart', () => {
-  const [one, two] = [createDialogStack<string>(), createDialogStack<string>()]
+  const [one, two] = [createSurfaceStack<string>(), createSurfaceStack<string>()]
   one.open('a')
   expect(two.entries).toEqual([])
   expect(two.open('b').level).toBe(1)
 })
 
-it('calls onOpen when the dialog is in the stack, and onClose when it has left', async () => {
+it('calls onOpen when the surface is in the stack, and onClose when it has left', async () => {
   const seen: unknown[] = []
-  const stack = createDialogStack<string>({
+  const stack = createSurfaceStack<string>({
     onOpen: ({ content }) => seen.push(['open', content, stack.entries.length]),
     onClose: ({ content }, result) => seen.push(['close', content, stack.entries.length, result])
   })
@@ -191,8 +191,8 @@ it('calls onOpen when the dialog is in the stack, and onClose when it has left',
 })
 
 describe('mode `replace`', () => {
-  it('dismisses the top dialog with the reason `replaced`, and only that one', async () => {
-    const stack = createDialogStack<string>()
+  it('dismisses the top surface with the reason `replaced`, and only that one', async () => {
+    const stack = createSurfaceStack<string>()
     stack.open('lower')
     const top = stack.open('top')
     stack.open('new', { mode: 'replace' })
@@ -200,9 +200,9 @@ describe('mode `replace`', () => {
     expect(await top.result).toEqual({ status: 'dismissed', reason: 'replaced' })
   })
 
-  it('closes the old dialog before it opens the new one', () => {
+  it('closes the old surface before it opens the new one', () => {
     const seen: string[] = []
-    const stack = createDialogStack<string>({
+    const stack = createSurfaceStack<string>({
       onOpen: ({ content }) => seen.push(`open ${content}`),
       onClose: ({ content }) => seen.push(`close ${content}`)
     })
@@ -212,21 +212,21 @@ describe('mode `replace`', () => {
   })
 
   it('opens when there is nothing to replace', () => {
-    const stack = createDialogStack<string>()
+    const stack = createSurfaceStack<string>()
     stack.open('new', { mode: 'replace' })
     expect(contentOf(stack)).toEqual(['new'])
   })
 
-  it('dismisses nothing when the top dialog holds the anchor, nor a dialog below it', () => {
-    const stack = createDialogStack<string>()
+  it('dismisses nothing when the top surface holds the anchor, nor a surface below it', () => {
+    const stack = createSurfaceStack<string>()
     stack.open('lower')
     const modal = stack.open('modal')
     stack.open('menu', { mode: 'replace', parent: modal })
     expect(contentOf(stack)).toEqual(['lower', 'modal', 'menu'])
   })
 
-  it('dismisses nothing when the anchor is in a detached dialog inside the top one', () => {
-    const stack = createDialogStack<string>()
+  it('dismisses nothing when the anchor is in a detached surface inside the top one', () => {
+    const stack = createSurfaceStack<string>()
     const modal = stack.open('modal')
     const hint = stack.open('hint', { mode: 'detached', parent: modal })
     stack.open('menu', { mode: 'replace', parent: hint })
@@ -234,7 +234,7 @@ describe('mode `replace`', () => {
   })
 
   it('lets the second menu of a modal take the place of the first', () => {
-    const stack = createDialogStack<string>()
+    const stack = createSurfaceStack<string>()
     const modal = stack.open('modal')
     stack.open('first', { mode: 'replace', parent: modal })
     stack.open('second', { mode: 'replace', parent: modal })
@@ -242,9 +242,9 @@ describe('mode `replace`', () => {
   })
 })
 
-describe('rule 9: a detached dialog stays outside the order', () => {
-  it('closeTop() closes the dialog below it, and nothing when there is none', () => {
-    const stack = createDialogStack<string>()
+describe('rule 9: a detached surface stays outside the order', () => {
+  it('closeTop() closes the surface below it, and nothing when there is none', () => {
+    const stack = createSurfaceStack<string>()
     stack.open('modal')
     stack.open('banner', { mode: 'detached' })
     stack.closeTop()
@@ -253,16 +253,16 @@ describe('rule 9: a detached dialog stays outside the order', () => {
     expect(contentOf(stack)).toEqual(['banner'])
   })
 
-  it('`replace` takes the dialog below it', () => {
-    const stack = createDialogStack<string>()
+  it('`replace` takes the surface below it', () => {
+    const stack = createSurfaceStack<string>()
     stack.open('modal')
     stack.open('banner', { mode: 'detached' })
     stack.open('new', { mode: 'replace' })
     expect(contentOf(stack)).toEqual(['banner', 'new'])
   })
 
-  it('the dialog below it stays at the top and active', () => {
-    const stack = createDialogStack<string>()
+  it('the surface below it stays at the top and active', () => {
+    const stack = createSurfaceStack<string>()
     const modal = stack.open('modal')
     const banner = stack.open('banner', { mode: 'detached' })
     expect([modal.isTop, modal.isActive]).toEqual([true, true])
@@ -271,7 +271,7 @@ describe('rule 9: a detached dialog stays outside the order', () => {
 
   it('closeAll() closes it after the stack', () => {
     const closed: string[] = []
-    const stack = createDialogStack<string>({ onClose: ({ content }) => closed.push(content) })
+    const stack = createSurfaceStack<string>({ onClose: ({ content }) => closed.push(content) })
     stack.open('modal')
     stack.open('banner', { mode: 'detached' })
     stack.open('menu')
@@ -280,17 +280,17 @@ describe('rule 9: a detached dialog stays outside the order', () => {
     expect(closed).toEqual(['menu', 'modal', 'hint', 'banner'])
   })
 
-  it('it shares the levels, so the later dialog is above', () => {
-    const stack = createDialogStack<string>()
+  it('it shares the levels, so the later surface is above', () => {
+    const stack = createSurfaceStack<string>()
     const levels = [stack.open('modal'), stack.open('banner', { mode: 'detached' }), stack.open('menu')]
     expect(levels.map(({ level }) => level)).toEqual([1, 2, 3])
   })
 })
 
 describe('isTop and isActive', () => {
-  it('a dialog that nobody can see yet leaves the one below active, but closes first', () => {
+  it('a surface that nobody can see yet leaves the one below active, but closes first', () => {
     const shown = shallowReactive(new Set<unknown>())
-    const stack = createDialogStack<string>({ isShown: (entry) => shown.has(entry) })
+    const stack = createSurfaceStack<string>({ isShown: (entry) => shown.has(entry) })
     const lower = stack.open('lower')
     const upper = stack.open('upper')
     const state = computed(() => [lower.isTop, lower.isActive, upper.isTop, upper.isActive])
@@ -300,7 +300,7 @@ describe('isTop and isActive', () => {
   })
 
   it('follow the stack', () => {
-    const stack = createDialogStack<string>()
+    const stack = createSurfaceStack<string>()
     const lower = stack.open('lower')
     const state = computed(() => [lower.isTop, lower.isActive])
     expect(state.value).toEqual([true, true])
@@ -313,7 +313,7 @@ describe('isTop and isActive', () => {
   })
 
   it('a modal stays active under a menu inside it, also under a menu of that menu', () => {
-    const stack = createDialogStack<string>()
+    const stack = createSurfaceStack<string>()
     const modal = stack.open('modal')
     const menu = stack.open('menu', { parent: modal })
     const submenu = stack.open('submenu', { parent: menu })
@@ -321,8 +321,8 @@ describe('isTop and isActive', () => {
     expect([modal, menu, submenu].map(({ isActive }) => isActive)).toEqual([true, true, true])
   })
 
-  it('a modal is not active when a dialog above the menu is not inside it', () => {
-    const stack = createDialogStack<string>()
+  it('a modal is not active when a surface above the menu is not inside it', () => {
+    const stack = createSurfaceStack<string>()
     const modal = stack.open('modal')
     stack.open('menu', { parent: modal })
     const other = stack.open('other')
@@ -338,7 +338,7 @@ describe('a listener that throws', () => {
   it('does not stop closeAll(), and its error is not lost', () => {
     const later: (() => void)[] = []
     vi.stubGlobal('queueMicrotask', (task: () => void) => later.push(task))
-    const stack = createDialogStack<string>({ onClose: failing })
+    const stack = createSurfaceStack<string>({ onClose: failing })
     stack.open('a')
     stack.open('b')
     stack.closeAll()
@@ -348,19 +348,19 @@ describe('a listener that throws', () => {
     expect(later[0]).toThrow('listener')
   })
 
-  it('does not keep the opened dialog from its caller', () => {
+  it('does not keep the opened surface from its caller', () => {
     vi.stubGlobal('queueMicrotask', () => {})
-    const stack = createDialogStack<string>({ onOpen: failing })
+    const stack = createSurfaceStack<string>({ onOpen: failing })
     const entry = stack.open('a')
     vi.unstubAllGlobals()
     expect(stack.entries).toEqual([entry])
   })
 })
 
-describe('a dialog inside another one', () => {
+describe('a surface inside another one', () => {
   it('is dismissed with the reason `unmounted` when that one closes, and so is one inside it', async () => {
     const closed: string[] = []
-    const stack = createDialogStack<string>({ onClose: ({ content }) => closed.push(content) })
+    const stack = createSurfaceStack<string>({ onClose: ({ content }) => closed.push(content) })
     const modal = stack.open('modal')
     const menu = stack.open('menu', { parent: modal })
     const submenu = stack.open('submenu', { parent: menu })
@@ -374,14 +374,14 @@ describe('a dialog inside another one', () => {
   })
 
   it('leaves that one open when it closes itself', () => {
-    const stack = createDialogStack<string>()
+    const stack = createSurfaceStack<string>()
     const modal = stack.open('modal')
     stack.open('menu', { parent: modal }).dismiss('user')
     expect(contentOf(stack)).toEqual(['modal'])
   })
 
-  it('goes with a dialog that is replaced, also a detached one', () => {
-    const stack = createDialogStack<string>()
+  it('goes with a surface that is replaced, also a detached one', () => {
+    const stack = createSurfaceStack<string>()
     const modal = stack.open('modal')
     stack.open('hint', { mode: 'detached', parent: modal })
     stack.open('new', { mode: 'replace' })

@@ -1,15 +1,15 @@
 import { computed, createApp, createRenderer, defineComponent } from 'vue'
 import type { Component } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createDialogs, defineDialog, useDialogs } from '../src/runtime'
+import { createHoverboard, defineSurface, useSurfaces } from '../src/runtime'
 
 const Confirm = defineComponent({ name: 'Confirm', props: { message: String } })
 const Banner = defineComponent({ name: 'Banner', props: { text: String } })
 
-const install = (options: Parameters<typeof createDialogs>[0] = { ssr: false }) => createApp({}).use(createDialogs(options))
+const install = (options: Parameters<typeof createHoverboard>[0] = { ssr: false }) => createApp({}).use(createHoverboard(options))
 type InstalledApp = ReturnType<typeof install>
 
-const stackOf = (app: InstalledApp) => app.runWithContext(useDialogs).stack
+const stackOf = (app: InstalledApp) => app.runWithContext(useSurfaces).stack
 const componentsOf = (app: InstalledApp): Component[] => stackOf(app).value.map(({ content }) => content.component)
 
 /** A copy of the entry that has seen no app yet. */
@@ -22,10 +22,10 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('defineDialog', () => {
+describe('defineSurface', () => {
   it('opens with its props and gives the result', async () => {
     const app = install()
-    const result = defineDialog(Confirm).open({ message: 'Delete?' })
+    const result = defineSurface(Confirm).open({ message: 'Delete?' })
     const [entry] = stackOf(app).value
     expect(entry?.content).toMatchObject({ component: Confirm, props: { message: 'Delete?' } })
     entry?.resolve(true)
@@ -35,54 +35,54 @@ describe('defineDialog', () => {
   it('needs no app until it opens', async () => {
     vi.stubGlobal('window', {})
     const runtime = await freshRuntime()
-    const confirm = runtime.defineDialog(Confirm)
-    expect(() => confirm.open()).toThrow('createDialogs')
-    const app = createApp({}).use(runtime.createDialogs())
+    const confirm = runtime.defineSurface(Confirm)
+    expect(() => confirm.open()).toThrow('createHoverboard')
+    const app = createApp({}).use(runtime.createHoverboard())
     void confirm.open()
-    expect(app.runWithContext(runtime.useDialogs).stack.value).toHaveLength(1)
+    expect(app.runWithContext(runtime.useSurfaces).stack.value).toHaveLength(1)
   })
 
   it('says whether it is open, also when it was opened twice', () => {
     install()
-    const confirm = defineDialog(Confirm)
+    const confirm = defineSurface(Confirm)
     const isOpen = computed(() => confirm.isOpen)
     expect(isOpen.value).toBe(false)
     void confirm.open()
     void confirm.open()
     expect(isOpen.value).toBe(true)
-    useDialogs().closeTop()
+    useSurfaces().closeTop()
     expect(isOpen.value).toBe(true)
-    useDialogs().closeTop()
+    useSurfaces().closeTop()
     expect(isOpen.value).toBe(false)
   })
 
-  it('close() dismisses each of its own dialogs with the reason `close`, and no other', async () => {
+  it('close() dismisses each of its own surfaces with the reason `close`, and no other', async () => {
     const app = install()
-    const confirm = defineDialog(Confirm)
-    const same = defineDialog(Confirm)
+    const confirm = defineSurface(Confirm)
+    const same = defineSurface(Confirm)
     const results = [confirm.open(), confirm.open()]
     void same.open()
     confirm.close()
     expect(await Promise.all(results)).toEqual([
       { status: 'dismissed', reason: 'close' }, { status: 'dismissed', reason: 'close' }
     ])
-    expect(stackOf(app).value.map(({ content }) => content.dialog)).toEqual([same])
+    expect(stackOf(app).value.map(({ content }) => content.surface)).toEqual([same])
     expect([confirm.isOpen, same.isOpen]).toEqual([false, true])
   })
 
   it('takes the options of open() over its own', () => {
     const app = install()
-    const banner = defineDialog(Banner, { mode: 'detached' })
+    const banner = defineSurface(Banner, { mode: 'detached' })
     void banner.open()
     void banner.open({}, { mode: 'stack' })
     expect(stackOf(app).value.map(({ mode }) => mode)).toEqual(['detached', 'stack'])
   })
 })
 
-describe('useDialogs', () => {
-  it('opens a component without defineDialog', async () => {
+describe('useSurfaces', () => {
+  it('opens a component without defineSurface', async () => {
     const app = install()
-    const { open, stack } = useDialogs()
+    const { open, stack } = useSurfaces()
     const result = open(Banner, { text: 'Sale' }, { mode: 'detached' })
     expect(componentsOf(app)).toEqual([Banner])
     expect(stack.value[0]).toMatchObject({ mode: 'detached', content: { props: { text: 'Sale' } } })
@@ -90,9 +90,9 @@ describe('useDialogs', () => {
     expect(await result).toEqual({ status: 'dismissed', reason: 'user' })
   })
 
-  it('closes the top dialog or all of them', () => {
+  it('closes the top surface or all of them', () => {
     const app = install()
-    const { open, closeTop, closeAll } = useDialogs()
+    const { open, closeTop, closeAll } = useSurfaces()
     for (const component of [Confirm, Banner, Confirm]) void open(component)
     closeTop()
     expect(componentsOf(app)).toEqual([Confirm, Banner])
@@ -102,17 +102,17 @@ describe('useDialogs', () => {
 })
 
 describe('two apps', () => {
-  it('a component opens dialogs in its own app', () => {
+  it('a component opens surfaces in its own app', () => {
     const [one, two] = [install(), install()]
-    const confirm = defineDialog(Confirm)
+    const confirm = defineSurface(Confirm)
     void one.runWithContext(() => confirm.open())
     expect([componentsOf(one), componentsOf(two)]).toEqual([[Confirm], []])
     expect([one, two].map((app) => app.runWithContext(() => confirm.isOpen))).toEqual([true, false])
   })
 
-  it('useDialogs() stays with the app it was called in', () => {
+  it('useSurfaces() stays with the app it was called in', () => {
     const one = install()
-    const { open } = one.runWithContext(useDialogs)
+    const { open } = one.runWithContext(useSurfaces)
     const two = install()
     void open(Confirm)
     expect([componentsOf(one), componentsOf(two)]).toEqual([[Confirm], []])
@@ -120,7 +120,7 @@ describe('two apps', () => {
 
   it('outside a component, an event handler reaches the app that was installed last', () => {
     const [one, two] = [install(), install()]
-    void defineDialog(Confirm).open()
+    void defineSurface(Confirm).open()
     expect([componentsOf(one), componentsOf(two)]).toEqual([[], [Confirm]])
   })
 
@@ -132,10 +132,10 @@ describe('two apps', () => {
       createElement: node, createText: node, createComment: node, insert: nothing, remove: nothing, setText: nothing,
       setElementText: nothing, patchProp: nothing, parentNode: nothing, nextSibling: nothing
     })
-    const two = renderer.createApp({ render: nothing }).use(createDialogs({ ssr: false }))
+    const two = renderer.createApp({ render: nothing }).use(createHoverboard({ ssr: false }))
     two.mount({})
     two.unmount()
-    void defineDialog(Confirm).open()
+    void defineSurface(Confirm).open()
     expect(componentsOf(one)).toEqual([Confirm])
   })
 })
@@ -145,8 +145,8 @@ describe('on the server', () => {
 
   it('opens nothing, in a component and outside of one', async () => {
     const runtime = await freshRuntime()
-    const app = createApp({}).use(runtime.createDialogs())
-    const confirm = runtime.defineDialog(Confirm)
+    const app = createApp({}).use(runtime.createHoverboard())
+    const confirm = runtime.defineSurface(Confirm)
     expect(await app.runWithContext(() => confirm.open())).toEqual(ssr)
     expect(await confirm.open()).toEqual(ssr)
     expect(confirm.isOpen).toBe(false)
@@ -154,9 +154,9 @@ describe('on the server', () => {
 
   it('does not look for the anchor', async () => {
     const runtime = await freshRuntime()
-    const app = createApp({}).use(runtime.createDialogs())
+    const app = createApp({}).use(runtime.createHoverboard())
     const anchor = vi.fn()
-    const confirm = runtime.defineDialog(Confirm, { anchor })
+    const confirm = runtime.defineSurface(Confirm, { anchor })
     expect(await app.runWithContext(() => confirm.open())).toEqual(ssr)
     expect(await confirm.open()).toEqual(ssr)
     expect(anchor).not.toHaveBeenCalled()
@@ -164,20 +164,20 @@ describe('on the server', () => {
 
   it('keeps no app for the next request', async () => {
     const runtime = await freshRuntime()
-    createApp({}).use(runtime.createDialogs())
+    createApp({}).use(runtime.createHoverboard())
     vi.stubGlobal('window', {})
-    expect(() => runtime.useDialogs()).toThrow('createDialogs')
+    expect(() => runtime.useSurfaces()).toThrow('createHoverboard')
   })
 })
 
-it('calls the listeners with the dialog', () => {
+it('calls the listeners with the surface', () => {
   const seen: unknown[] = []
   install({
     ssr: false,
     onOpen: ({ content }) => seen.push(content.component),
     onClose: ({ content }, result) => seen.push([content.component, result])
   })
-  const confirm = defineDialog(Confirm)
+  const confirm = defineSurface(Confirm)
   void confirm.open()
   confirm.close()
   expect(seen).toEqual([Confirm, [Confirm, { status: 'dismissed', reason: 'close' }]])

@@ -1,22 +1,22 @@
 import { defineComponent, h, ref, shallowRef } from 'vue'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { defineDialog, DialogHost, useDialogContext, useDialogs } from '../../src/runtime'
-import type { DialogContext, DialogOptions } from '../../src/runtime'
+import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/runtime'
+import type { SurfaceContext, SurfaceOptions } from '../../src/runtime'
 import { app, Ask, isEmpty, Modal, rests, root, shows, start, texts, transition, until } from './setup'
 
-const contexts: DialogContext[] = []
+const contexts: SurfaceContext[] = []
 
 /** A menu that remembers its context. */
 const Menu = defineComponent({
   props: { text: { type: String, default: 'menu' } },
   setup(props) {
-    contexts.push(useDialogContext())
+    contexts.push(useSurfaceContext())
     return () => h('section', [h('button', { class: 'item' }, props.text)])
   }
 })
 
-const ask = defineDialog(Ask)
-const menu = defineDialog(Menu)
+const ask = defineSurface(Ask)
+const menu = defineSurface(Menu)
 let button: HTMLButtonElement
 
 const lastAnchor = () => contexts.at(-1)?.anchor.value
@@ -39,7 +39,7 @@ beforeEach(() => {
 afterEach(() => button.remove())
 
 describe('the element', () => {
-  it.each<[string, () => DialogOptions['anchor']]>([
+  it.each<[string, () => SurfaceOptions['anchor']]>([
     ['an element', () => button],
     ['a ref', () => shallowRef(button)],
     ['a getter', () => () => button]
@@ -50,16 +50,16 @@ describe('the element', () => {
     expect(lastAnchor()).toBe(button)
   })
 
-  it('can come from an event and from defineDialog', async () => {
+  it('can come from an event and from defineSurface', async () => {
     start()
     button.addEventListener('click', ({ currentTarget }) => void menu.open({ text: 'event' }, { anchor: currentTarget }))
     button.click()
-    void defineDialog(Menu, { anchor: () => button }).open({ text: 'defined' })
+    void defineSurface(Menu, { anchor: () => button }).open({ text: 'defined' })
     await shows('event', 'defined')
     expect(contexts.map(({ anchor }) => anchor.value)).toEqual([button, button])
   })
 
-  it('stays the same until the dialog closes', async () => {
+  it('stays the same until the surface closes', async () => {
     const anchor = shallowRef<HTMLElement>(button)
     start()
     void menu.open({}, { anchor })
@@ -68,12 +68,12 @@ describe('the element', () => {
     expect(lastAnchor()).toBe(button)
   })
 
-  it.each<[string, () => DialogOptions['anchor']]>([
+  it.each<[string, () => SurfaceOptions['anchor']]>([
     ['there is none', () => undefined],
     ['the getter finds none', () => () => document.querySelector('#nowhere')],
     ['it is not in the page', () => document.createElement('button')],
     ['it is no element', () => window]
-  ])('is null when %s, and the dialog opens over the page', async (_case, anchor) => {
+  ])('is null when %s, and the surface opens over the page', async (_case, anchor) => {
     start()
     void menu.open({}, { anchor: anchor() })
     await shows('menu')
@@ -82,7 +82,7 @@ describe('the element', () => {
 })
 
 describe('when the anchor goes away', () => {
-  it('the dialog is dismissed with the reason `unmounted`', async () => {
+  it('the surface is dismissed with the reason `unmounted`', async () => {
     start()
     const result = menu.open({}, { anchor: button })
     void ask.open({ text: 'other' })
@@ -115,8 +115,8 @@ describe('when the anchor goes away', () => {
   })
 })
 
-describe.each([['with a presentation', Modal, 'article'], ['without a presentation', undefined, 'section']])('an anchor inside a dialog %s', (_name, presentation, outermost) => {
-  it('the dialog renders inside that one, at any depth', async () => {
+describe.each([['with a presentation', Modal, 'article'], ['without a presentation', undefined, 'section']])('an anchor inside a surface %s', (_name, presentation, outermost) => {
+  it('the surface renders inside that one, at any depth', async () => {
     start(presentation)
     const { inside } = await openModal()
     void menu.open({}, { anchor: inside })
@@ -131,7 +131,7 @@ describe.each([['with a presentation', Modal, 'article'], ['without a presentati
     const { inside } = await openModal()
     const result = menu.open({}, { anchor: inside })
     await shows('modal', 'menu')
-    const { stack, closeTop } = app.runWithContext(useDialogs)
+    const { stack, closeTop } = app.runWithContext(useSurfaces)
     expect(stack.value.map(({ isTop, isActive }) => [isTop, isActive])).toEqual([[false, true], [true, true]])
     await rests()
     closeTop()
@@ -180,11 +180,11 @@ describe.each([['with a presentation', Modal, 'article'], ['without a presentati
   })
 })
 
-it('a dialog without a presentation can render again around the one inside it', async () => {
+it('a surface without a presentation can render again around the one inside it', async () => {
   const items = ref(['a'])
   const List = defineComponent({ setup: () => () => h('section', items.value.map((item) => h('p', { key: item }, item))) })
   start()
-  void defineDialog(List).open()
+  void defineSurface(List).open()
   await shows('a')
   void menu.open({}, { anchor: root.querySelector('p') })
   await shows('a', 'menu')
@@ -196,8 +196,8 @@ it('a dialog without a presentation can render again around the one inside it', 
   expect(root.querySelector('section > section .item')).toBe(element)
 })
 
-it('a dialog with a `<DialogHost>` of its own renders there', async () => {
-  start(undefined, { page: () => h('nav', h(DialogHost, { dialog: menu })) })
+it('a surface with a `<SurfaceHost>` of its own renders there', async () => {
+  start(undefined, { page: () => h('nav', h(SurfaceHost, { surface: menu })) })
   const { inside, result } = await openModal()
   const inner = menu.open({}, { anchor: inside })
   await until(() => expect(root.querySelector('nav .item')).not.toBeNull())
