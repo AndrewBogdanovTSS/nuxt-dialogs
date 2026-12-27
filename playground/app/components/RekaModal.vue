@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** The same as `BaseModal.vue`, built on `reka-ui`: that holds the focus, knows Escape and locks the page. */
-import { DialogContent, DialogOverlay, DialogRoot, DialogTitle } from 'reka-ui'
+import { DialogContent, DialogDescription, DialogOverlay, DialogRoot, DialogTitle } from 'reka-ui'
 
 defineOptions({ inheritAttrs: false })
 const { role = 'dialog' } = defineProps<{
@@ -38,6 +38,8 @@ watch(open, (isOpen) => {
         <DialogTitle class="sr-only">
           {{ title }}
         </DialogTitle>
+        <!-- The text is in the content. In development `reka-ui` warns when it does not find an element of its own. -->
+        <DialogDescription v-if="describedBy" hidden />
         <slot />
       </DialogContent>
     </DialogRoot>
