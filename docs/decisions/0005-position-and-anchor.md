@@ -42,7 +42,8 @@ quickShop.open({ productId }, { anchor: event.currentTarget })
 ```
 
 - `anchor` is an element, a ref or a getter. It is read when the dialog opens, and that element stays
-  the anchor until the dialog closes. When there is no element, the dialog opens over the page.
+  the anchor until the dialog closes. When there is no element, the dialog opens over the page. An
+  element that is not in the page, or that is in a dialog that is closing, counts as none.
 - An anchor does not change the presentation. The default `adaptive` is a modal (DEC-0007), so a dialog
   at an element names its own.
 - The package passes the anchor to the presentation and never computes a position. The presentation
@@ -66,5 +67,5 @@ quickShop.open({ productId }, { anchor: event.currentTarget })
   the presentation.
 - The links of a mega menu are in the HTML that the server sends only when its host keeps it mounted
   (DEC-0006).
-- `test/stack.test.ts` covers the mode `replace`, for a holder that the test names itself. Nothing reads an
-  anchor yet, so nothing checks the rest.
+- `test/stack.test.ts` and `test/browser/anchor.browser.ts` cover this. No presentation uses the anchor
+  yet, so nothing checks a position.

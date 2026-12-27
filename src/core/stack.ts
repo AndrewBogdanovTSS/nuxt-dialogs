@@ -17,7 +17,10 @@ export type DialogMode = 'stack' | 'replace' | 'detached'
 export interface EntryOptions<Content> {
   /** `stack` by default. */
   mode?: DialogMode
-  /** The dialog that holds the anchor of this one (DEC-0005). The stack itself knows no elements. */
+  /**
+   * The dialog that holds the anchor of this one (DEC-0005). When it closes, this one does too. The stack
+   * itself knows no elements.
+   */
   parent?: DialogEntry<Content>
 }
 
@@ -92,6 +95,7 @@ export const createDialogStack = <Content>(
       entries.value = entries.value.filter((other) => other !== entry)
       answer(outcome)
       notify(() => onClose?.(entry, outcome))
+      for (const inside of entries.value.filter(({ parent: holder }) => holder === entry)) inside.dismiss('unmounted')
     }
 
     const entry: DialogEntry<Content, T> = {

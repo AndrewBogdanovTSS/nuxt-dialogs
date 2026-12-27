@@ -1,10 +1,14 @@
 /** Renders the dialogs of a stack and adds no element of its own. */
 import {
-  defineComponent, h, onBeforeUnmount, onErrorCaptured, provide, shallowRef, Suspense, toRef, Transition, vShow, watch, withDirectives
+  computed, defineComponent, h, onBeforeUnmount, onErrorCaptured, provide, shallowRef, Suspense, Teleport, toRef, Transition, vShow,
+  watch, withDirectives
 } from 'vue'
-import type { Component, PropType, VNode } from 'vue'
+import type { Component, PropType, VNode, VNodeChild } from 'vue'
+import { anchorOf } from './anchor'
+import { currentDialogs } from './app'
 import { CONTEXT } from './context'
-import { openerOf, setRoot } from './opener'
+import { openerOf } from './opener'
+import { setRoot } from './roots'
 import type { DialogEntry } from './stack'
 import type { DialogContent } from './types'
 
@@ -32,6 +36,10 @@ const DialogView = defineComponent({
     gone: (_entry: Entry) => true
   },
   setup(props, { emit, slots }) {
+    const { places, stack } = currentDialogs()
+    /** The dialogs that stand at an element of this one. They render inside it, within its focus trap. */
+    const within = computed(() => places.take(stack.value, props.entry))
+    const root = shallowRef<Element>()
     let hasMounted = false
     let hasFailed = false
     /** The dialog itself, and what stands around it. The same when nothing does. */
@@ -45,6 +53,7 @@ const DialogView = defineComponent({
       isActive: toRef(() => props.entry.isActive),
       level: toRef(() => props.entry.level),
       opener: toRef(() => openerOf(props.entry)),
+      anchor: toRef(() => anchorOf(props.entry)),
       resolve: (value) => props.entry.resolve(value),
       dismiss: onDismiss
     })
@@ -72,8 +81,9 @@ const DialogView = defineComponent({
       return false
     })
 
-    return () => {
+    return (): VNodeChild => {
       const { entry, open, presentation } = props
+      const others = () => h(StackHost, { entries: within.value, presentation })
       const content = () => inner = h(entry.content.component, {
         ...entry.content.props,
         onDismiss,
@@ -83,20 +93,25 @@ const DialogView = defineComponent({
         }
       }, slots)
       // A component that failed would fail again while the presentation leaves
-      const inside = () => hasFailed ? [] : h(Suspense, null, content)
+      const inside = () => [hasFailed ? null : h(Suspense, null, content), others()]
       const dialog = () => presentation ? h(presentation, { onDismiss }, inside) : content()
       const transition = {
         name: 'dialog',
         appear: true,
         // `v-show` starts the transition, not the mounting
         persisted: true,
-        onBeforeEnter: (root: Element) => {
-          setRoot(entry, root)
+        onBeforeEnter: (element: Element) => {
+          root.value = element
+          setRoot(entry, element)
           emit('entered', entry)
         },
         onAfterLeave: () => emit('gone', entry)
       }
-      return h(Suspense, null, () => h(Transition, transition, () => outer = withDirectives(dialog(), [[vShow, open]])))
+      return [
+        h(Suspense, null, () => h(Transition, transition, () => outer = withDirectives(dialog(), [[vShow, open]]))),
+        // Without a presentation there is no slot to put them in
+        !presentation && root.value ? h(Teleport, { to: root.value }, others()) : null
+      ]
     }
   }
 })

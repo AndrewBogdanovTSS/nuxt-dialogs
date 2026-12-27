@@ -2,7 +2,7 @@
  * What an app gets from the types of a component. Nothing here runs: `vue-tsc` reads it, against the
  * built package. It fails when a line below stops being true, and when an expected error is missing.
  */
-import { defineAsyncComponent, defineComponent } from 'vue'
+import { defineAsyncComponent, defineComponent, ref } from 'vue'
 import type { Component, DefineComponent } from 'vue'
 import { defineDialog, useDialogContext, useDialogs } from 'nuxt-dialogs/runtime'
 import type { DialogResult } from 'nuxt-dialogs/runtime'
@@ -92,6 +92,13 @@ export const answer = async (): Promise<boolean> => {
   read(wrong)
   return result.value
 }
+
+// The anchor: an element, a ref, a getter, or what an event gives
+void defineDialog(Help, { anchor: () => document.querySelector('#help') }).open()
+void defineDialog(Help).open({}, { anchor: ref<HTMLElement | null>(null) })
+export const onClick = (event: MouseEvent) => defineDialog(Help).open({}, { anchor: event.currentTarget })
+// @ts-expect-error a selector is not an element
+void defineDialog(Help).open({}, { anchor: '#help' })
 
 // Inside a dialog the value has the type that the component names
 const { resolve } = useDialogContext<boolean>()

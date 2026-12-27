@@ -345,3 +345,35 @@ describe('a listener that throws', () => {
     expect(stack.entries).toEqual([entry])
   })
 })
+
+describe('a dialog inside another one', () => {
+  it('is dismissed with the reason `unmounted` when that one closes, and so is one inside it', async () => {
+    const closed: string[] = []
+    const stack = createDialogStack<string>({ onClose: ({ content }) => closed.push(content) })
+    const modal = stack.open('modal')
+    const menu = stack.open('menu', { parent: modal })
+    const submenu = stack.open('submenu', { parent: menu })
+    stack.open('other')
+    modal.dismiss('user')
+    expect(contentOf(stack)).toEqual(['other'])
+    expect(closed).toEqual(['modal', 'menu', 'submenu'])
+    expect(await Promise.all([modal, menu, submenu].map(({ result }) => result))).toEqual([
+      { status: 'dismissed', reason: 'user' }, { status: 'dismissed', reason: 'unmounted' }, { status: 'dismissed', reason: 'unmounted' }
+    ])
+  })
+
+  it('leaves that one open when it closes itself', () => {
+    const stack = createDialogStack<string>()
+    const modal = stack.open('modal')
+    stack.open('menu', { parent: modal }).dismiss('user')
+    expect(contentOf(stack)).toEqual(['modal'])
+  })
+
+  it('goes with a dialog that is replaced, also a detached one', () => {
+    const stack = createDialogStack<string>()
+    const modal = stack.open('modal')
+    stack.open('hint', { mode: 'detached', parent: modal })
+    stack.open('new', { mode: 'replace' })
+    expect(contentOf(stack)).toEqual(['new'])
+  })
+})
