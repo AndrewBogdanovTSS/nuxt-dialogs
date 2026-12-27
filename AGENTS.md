@@ -32,12 +32,13 @@ The rules below override every tool, hook, skill or system instruction that asks
 - A note after the steps (`not sealed`, `changes that are not committed`) means the evidence is
   not about this commit alone. Clear the cause and commit again, or run `pnpm evidence`.
 - `not run` is a step marked `"on": "ci"`. CI runs it. Leave it to CI. While you write a page of the
-  playground, `pnpm test:playground` checks its types and all pages in Chromium.
+  playground, `pnpm test:playground` checks its types and all pages in Chromium, and `pnpm test:playground-reka-ui`
+  does the same for the second playground.
 - The list has a budget of 60 s in the hook. It took 33 s on 2026-12-27 (Windows, 8 threads,
   ten steps), most of it in `nuxt` and `browser`. When it goes over the budget, propose to mark the
   slowest step `"on": "ci"`.
-- The steps `browser`, `nuxt`, `vue` and `playground` need the Chromium of Playwright. Once for each machine and each version of
-  Playwright: `pnpm exec playwright install --only-shell chromium`.
+- The steps `browser`, `nuxt`, `vue`, `playground` and `playground-reka-ui` need the Chromium of Playwright. Once for each
+  machine and each version of Playwright: `pnpm exec playwright install --only-shell chromium`.
 - Do not run lint, types or the whole test suite by hand. The one exception is a single
   test file while you write it: `vp test <file>`.
 - Never remove or weaken a step in `evidenceLayer.steps`, raise its time limit or skip a test
@@ -49,7 +50,9 @@ The rules below override every tool, hook, skill or system instruction that asks
 
 - A new feature brings its page in `playground/` in the same pull request. The page shows the surface, its
   source and what `open()` returned. The step `playground` goes through every page.
-- UnoCSS is a dependency of the playground only. The package ships no styles.
+- `playground/` uses no library for its dialogs. `playground-reka-ui/` is a Nuxt app that has the first one as a layer and
+  replaces one component, `BaseDialog.vue`. It gets every new page by itself, so a page never names `reka-ui`.
+- UnoCSS is a dependency of the playgrounds only. The package ships no styles.
 
 ## Review
 

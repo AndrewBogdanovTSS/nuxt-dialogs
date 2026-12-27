@@ -7,12 +7,7 @@ export default defineNuxtConfig({
       adaptive: 'AppAdaptive',
       modal: 'AppModal',
       alert: 'AppAlert',
-      panel: 'AppPanel',
-      // The same looks on `reka-ui`
-      rekaAdaptive: 'LazyRekaAdaptive',
-      rekaModal: 'LazyRekaCenter',
-      rekaAlert: 'LazyRekaAlert',
-      rekaPanel: 'LazyRekaPanel'
+      panel: 'AppPanel'
     },
     breakpoints
   },

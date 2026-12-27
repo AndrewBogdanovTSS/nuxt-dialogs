@@ -17,4 +17,11 @@ The playground is a Nuxt app with UnoCSS that shows what the package can do:
 pnpm playground
 ```
 
+The package needs no library for its dialogs, and it works with the one you have. The second playground shows that with
+[`reka-ui`](https://reka-ui.com). It is a Nuxt app over the first one as a layer, and replaces one component:
+
+```bash
+pnpm playground:reka-ui
+```
+
 The rules for changes are in [`AGENTS.md`](AGENTS.md).

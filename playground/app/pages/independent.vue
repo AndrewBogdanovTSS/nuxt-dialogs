@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { LazyAddressForm } from '#components'
 import base from '~/components/BaseDialog.vue?raw'
-import form from '~/components/AddressForm.vue?raw'
-import modal from '~/components/AppModal.vue?raw'
-import panel from '~/components/AppPanel.vue?raw'
+import form from '../components/AddressForm.vue?raw'
+import modal from '../components/AppModal.vue?raw'
+import panel from '../components/AppPanel.vue?raw'
 import source from './independent.vue?raw'
-import { breakpoints } from '~~/breakpoints'
+import { breakpoints } from '../../breakpoints'
 
 const addressForm = defineSurface(LazyAddressForm, {
   presentation: { base: 'panel', lg: 'modal' },

@@ -9,8 +9,7 @@
   },
   "dependencies": {
     "nuxt": "^4.7.1",
-    "vue-hoverboard": "workspace:*",
-    "reka-ui": "^2.13.0"
+    "vue-hoverboard": "workspace:*"
   },
   "devDependencies": {
     "@unocss/nuxt": "^66.15.0",

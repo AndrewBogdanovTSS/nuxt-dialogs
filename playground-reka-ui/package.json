@@ -1,0 +1,21 @@
+{
+  "name": "vue-hoverboard-playground-reka-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "typecheck": "nuxt prepare && vue-tsc --build --noEmit"
+  },
+  "dependencies": {
+    "nuxt": "^4.7.1",
+    "reka-ui": "^2.13.0",
+    "vue-hoverboard": "workspace:*"
+  },
+  "devDependencies": {
+    "@unocss/nuxt": "^66.15.0",
+    "typescript": "^6.0.3",
+    "unocss": "^66.15.0",
+    "vue-tsc": "^3.4.4"
+  }
+}

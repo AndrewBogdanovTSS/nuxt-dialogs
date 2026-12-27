@@ -1,6 +1,7 @@
 # `vue-tsc` does not run on TypeScript 7, so the packages that use it have 6.
 packages:
   - playground
+  - playground-reka-ui
   - test/types
   - test/fixtures/*
 

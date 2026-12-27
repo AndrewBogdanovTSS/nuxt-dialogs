@@ -46,7 +46,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: true
-      # For the steps `browser`, `nuxt` and `playground`. The steps themselves need no network.
+      # For the steps `browser`, `nuxt`, `vue` and those of the playgrounds. The steps themselves need no network.
       - run: pnpm exec playwright install --only-shell chromium
       - run: pnpm evidence --all
       # A failed run is evidence too.

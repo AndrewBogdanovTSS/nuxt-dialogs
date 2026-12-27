@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { AddressForm } from '#components'
-import appModal from '~/components/AppModal.vue?raw'
+import appModal from '../../components/AppModal.vue?raw'
 import baseDialog from '~/components/BaseDialog.vue?raw'
 import source from './modal-in-html.vue?raw'
 
