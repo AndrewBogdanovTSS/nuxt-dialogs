@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import type { NuxtModule } from '@nuxt/schema'
 import {
   addComponent, addImports, addPluginTemplate, addRouteMiddleware, addTemplate, addTypeTemplate, defineNuxtModule
@@ -90,10 +91,14 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
       nuxt: '>=4.0.0'
     }
   },
-  setup({ presentations = {}, breakpoints = {} }) {
+  setup({ presentations = {}, breakpoints = {} }, nuxt) {
     if ('base' in breakpoints) throw new Error('[nuxt-dialogs] `base` is the presentation below every breakpoint, so it cannot be the name of one')
 
-    addImports(['defineDialog', 'useDialogs', 'useDialogContext'].map((name) => ({ name, from: RUNTIME })))
+    const file = (name: string) => fileURLToPath(new URL(name, import.meta.url))
+    // When only a layer depends on this package, TypeScript does not find it from the app by its name. Every
+    // type would be `any` then, without an error. So it gets the files, here and in `paths`.
+    const typeFrom = file('runtime.mjs')
+    addImports(['defineDialog', 'useDialogs', 'useDialogContext'].map((name) => ({ name, from: RUNTIME, typeFrom })))
     addComponent({ name: 'DialogHost', export: 'DialogHost', filePath: RUNTIME })
     addPluginTemplate({
       filename: 'nuxt-dialogs.mjs',
@@ -108,6 +113,11 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
     const { dst } = addTemplate({ filename: 'nuxt-dialogs.middleware.mjs', getContents: () => MIDDLEWARE })
     addRouteMiddleware({ name: 'nuxt-dialogs', path: dst, global: true }, { prepend: true })
     addTypeTemplate({ filename: 'types/nuxt-dialogs.d.ts', getContents: () => types(presentations, breakpoints) })
+    nuxt.hook('prepare:types', ({ tsConfig }) => {
+      tsConfig.compilerOptions ??= {}
+      tsConfig.compilerOptions.paths ??= {}
+      tsConfig.compilerOptions.paths[RUNTIME] = [file('runtime.d.mts')]
+    })
   }
 })
 

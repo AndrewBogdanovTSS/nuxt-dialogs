@@ -266,6 +266,24 @@ importers:
         specifier: ^3.4.4
         version: 3.4.5(typescript@6.0.3)
 
+  test/fixtures/layers:
+    dependencies:
+      nuxt:
+        specifier: ^4.7.1
+        version: 4.7.1(63cbf0f70d766a9c0ed5787aee620899)
+      nuxt-dialogs-fixture-shop:
+        specifier: workspace:*
+        version: link:../shop
+
+  test/fixtures/shop:
+    dependencies:
+      nuxt:
+        specifier: ^4.7.1
+        version: 4.7.1(63cbf0f70d766a9c0ed5787aee620899)
+      nuxt-dialogs:
+        specifier: workspace:*
+        version: link:../../..
+
   test/fixtures/spa:
     dependencies:
       nuxt:
