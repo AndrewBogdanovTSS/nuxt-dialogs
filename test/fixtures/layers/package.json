@@ -1,0 +1,9 @@
+{
+  "name": "nuxt-dialogs-fixture-layers",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "nuxt": "^4.7.1",
+    "nuxt-dialogs-fixture-shop": "workspace:*"
+  }
+}

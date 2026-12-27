@@ -57,5 +57,7 @@ defineDialog(AddressForm, { presentation: { base: 'panel', lg: 'modal' } })
   such as a focus trap on narrow screens only, needs independent components.
 - The `breakpoints` of the module serve only independent components. An app that uses both
   strategies has to keep them equal to the breakpoints of its CSS.
+- Presentations and dialogs are components with a name, so a layer overrides them as it overrides any
+  component. `test/nuxt/layers.nuxt.ts` shows both, in an app that knows this package only through a layer.
 - `test/browser/presentation.browser.ts` covers this in Chromium, and `test/nuxt` covers the options of the
   module, their types and a resize in a real app.

@@ -1,0 +1,10 @@
+{
+  "name": "nuxt-dialogs-fixture-shop",
+  "private": true,
+  "type": "module",
+  "main": "nuxt.config.ts",
+  "dependencies": {
+    "nuxt": "^4.7.1",
+    "nuxt-dialogs": "workspace:*"
+  }
+}
