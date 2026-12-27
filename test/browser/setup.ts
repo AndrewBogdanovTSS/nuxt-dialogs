@@ -3,6 +3,7 @@ import { createApp, createSSRApp, defineComponent, h, shallowRef } from 'vue'
 import type { App, Component, VNodeChild } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, beforeEach, expect, vi } from 'vite-plus/test'
+import { provideSurfaces } from '../../src/core/app'
 import { AutomaticHost } from '../../src/core/surface-host'
 import { createHoverboard } from '../../src/index'
 import type { HoverboardOptions } from '../../src/index'
@@ -46,11 +47,12 @@ const listen = (to: App) => {
 
 interface StartOptions { mount?: boolean, page?: () => VNodeChild }
 
-/** An app with the automatic host, and with a page when the test gives one. */
+/** An app with the automatic host in its root, where the tests look, and with a page when the test gives one. */
 export const startWith = (options: HoverboardOptions, { mount = true, page }: StartOptions = {}) => {
   const isMounted = shallowRef(mount)
   const host = () => isMounted.value ? h(AutomaticHost) : null
-  app = createApp({ render: () => page ? [h('main', [page()]), host()] : host() }).use(createHoverboard(options))
+  app = createApp({ render: () => page ? [h('main', [page()]), host()] : host() })
+  provideSurfaces(app, options)
   listen(app)
   app.mount(root)
   return isMounted

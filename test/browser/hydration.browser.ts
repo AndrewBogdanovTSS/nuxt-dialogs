@@ -1,9 +1,9 @@
 import { defineAsyncComponent, defineComponent, h, ref } from 'vue'
 import type { Component } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { defineSurface, SurfaceHost, mountSurfaces, useSurfaceContext } from '../../src/index'
+import { defineSurface, SurfaceHost, useSurfaceContext } from '../../src/index'
 import type { HoverboardOptions } from '../../src/index'
-import { app, Ask, click, Modal, root, serve, shows, texts, transition, until, warnings } from './setup'
+import { Ask, click, Modal, root, serve, shows, texts, transition, until, warnings } from './setup'
 
 const setups = vi.fn()
 const Menu = defineComponent({
@@ -139,7 +139,6 @@ describe.each<[string, Component | undefined]>([['without a presentation', undef
   it('a surface that stands at an element of an open one renders inside it', async () => {
     const start = await serve(() => h(SurfaceHost, { surface: ask, open: true }), names)
     start()
-    mountSurfaces(app)
     void defineSurface(Menu, { anchor: () => root.querySelector('.x') }).open({ items })
     await until(() => expect(box()?.contains(nav())).toBe(true))
   })

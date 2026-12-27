@@ -1,4 +1,5 @@
-/** Which surfaces close when the app goes to another path (DEC-0006). Knows no router: the module calls this. */
+/** Which surfaces close when the app goes to another path (DEC-0006). */
+import type { App } from 'vue'
 import { currentSurfaces } from './app'
 import type { AppSurfaces } from './app'
 import type { DismissReason } from './stack'
@@ -8,6 +9,13 @@ export interface NavigationRoute {
   readonly path: string
   /** The first target, when a redirect led here. */
   readonly redirectedFrom?: NavigationRoute
+}
+
+/** What this needs of a router. That of Vue Router has it, and the one of a Nuxt app without pages. */
+export interface HoverboardRouter {
+  beforeEach(guard: (to: NavigationRoute, from: NavigationRoute) => void): () => void
+  afterEach(hook: (to: NavigationRoute, from: NavigationRoute, failure?: unknown) => void): () => void
+  isReady(): Promise<unknown>
 }
 
 type Entries = AppSurfaces['stack']['value']
@@ -28,12 +36,8 @@ const dismiss = (entries: Entries, reason: DismissReason): void => {
   for (const entry of [...entries].reverse()) entry.dismiss(reason)
 }
 
-/**
- * Remembers what is open when a navigation begins. The module calls it before every middleware of the app,
- * so that a surface that one of them opens is not among those that close. It is called again for a redirect.
- */
-export const beginNavigation = (to: NavigationRoute, from: NavigationRoute): void => {
-  const surfaces = currentSurfaces()
+/** Remembers what is open when a navigation begins. It is called again for a redirect. */
+const begin = (surfaces: AppSurfaces, to: NavigationRoute, from: NavigationRoute): void => {
   const target = targetOf(to)
   if (departures.get(surfaces)?.target === target) return
   // The path and not the route: the router of an app without pages changes its route in place
@@ -41,13 +45,33 @@ export const beginNavigation = (to: NavigationRoute, from: NavigationRoute): voi
 }
 
 /** Closes what was open when this navigation began. Not for one that was refused or overtaken. */
-export const endNavigation = (to: NavigationRoute): void => {
-  const surfaces = currentSurfaces()
+const end = (surfaces: AppSurfaces, to: NavigationRoute): void => {
   const departure = departures.get(surfaces)
   if (departure?.target !== targetOf(to)) return
   if (to.path === departure.path) return
   dismiss(departure.entries.filter(({ content }) => content.closeOnNavigation !== false), 'navigation')
 }
+
+/**
+ * Lets the navigations of a router close the surfaces of an app, from the call of the result on. The one that
+ * brings the first page closes nothing, because there was no page before.
+ */
+export const followRouter = (app: App, surfaces: AppSurfaces, router: HoverboardRouter) => {
+  app.onUnmount(router.beforeEach((to, from) => begin(surfaces, to, from)))
+  const follow = () => {
+    app.onUnmount(router.afterEach((to, _from, failure) => {
+      if (!failure) end(surfaces, to)
+    }))
+  }
+  // When the first page has failed, the next one still ends a navigation
+  return () => void router.isReady().then(follow, follow)
+}
+
+/**
+ * Says that a navigation begins, before the guard of `createHoverboard` does. For an app whose own guard comes
+ * first and opens a surface: that one is not among those that close then.
+ */
+export const beginNavigation = (to: NavigationRoute, from: NavigationRoute): void => begin(currentSurfaces(), to, from)
 
 /**
  * Says whether the page before is still there although the address is new. A `<SurfaceHost>` on it does not

@@ -31,16 +31,17 @@ const ENTRY = 'vue-hoverboard'
  */
 const plugin = ({ presentations, breakpoints, sizes }: Required<ModuleOptions>) => `import { watch } from 'vue'
 import { defineNuxtPlugin, useError, useRoute } from '#app'
-import { createHoverboard, dismissAll, endNavigation, mountSurfaces, setLeaving } from '${ENTRY}'
+import { createHoverboard, dismissAll, setLeaving } from '${ENTRY}'
 import { ${[...new Set(Object.values(presentations))].join(', ')} } from '#components'
 
 export default defineNuxtPlugin({
   name: 'vue-hoverboard',
   enforce: 'pre',
   setup(nuxtApp) {
-    const { vueApp, hook } = nuxtApp
+    const { vueApp, $router: router } = nuxtApp
     vueApp.use(createHoverboard({
       ssr: import.meta.server,
+      router,
       onOpen: (surface) => nuxtApp.callHook('surface:open', surface),
       onClose: (surface, result) => nuxtApp.callHook('surface:close', surface, result),
       presentations: { ${Object.entries(presentations).map(([name, component]) => `${JSON.stringify(name)}: ${component}`).join(', ')} },
@@ -49,15 +50,9 @@ export default defineNuxtPlugin({
     }))
     if (import.meta.server) return
 
-    hook('app:mounted', () => {
-      mountSurfaces(vueApp)
-      nuxtApp.$router.afterEach((to, _from, failure) => {
-        if (!failure) vueApp.runWithContext(() => endNavigation(to))
-      })
-    })
     // Nuxt changes this route only when the next page is there, and the router does it before
     const route = useRoute()
-    watch(() => route.fullPath !== nuxtApp.$router.currentRoute.value.fullPath, (isLeaving) => {
+    watch(() => route.fullPath !== router.currentRoute.value.fullPath, (isLeaving) => {
       vueApp.runWithContext(() => setLeaving(isLeaving))
     })
     // Runs before the error page renders, so what that page opens stays
@@ -68,7 +63,10 @@ export default defineNuxtPlugin({
 })
 `
 
-/** The first thing that happens in a navigation: the middleware of the app can open a surface. */
+/**
+ * The first thing that happens in a navigation: the middleware of the app can open a surface, and Nuxt runs it
+ * before the guard of the plugin above.
+ */
 const MIDDLEWARE = `import { defineNuxtRouteMiddleware } from '#app'
 import { beginNavigation } from '${ENTRY}'
 
