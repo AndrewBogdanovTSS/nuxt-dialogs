@@ -42,5 +42,5 @@ type DismissReason = 'user' | 'close' | 'replaced' | 'navigation' | 'unmounted' 
 - The result is always truthy, so `if (await open())` is still a mistake. Code that uses the answer
   does not compile without the check, but a dialog whose answer is only yes or no stays exposed.
   The README has to show the `status` check first.
-- There is no code yet. Until the tests for `open()` exist, `pnpm evidence` passes without checking
-  this.
+- `test/stack.test.ts` holds the stack to this. `useDialogs()` does not exist yet, so nothing checks what
+  an app gets from it.
