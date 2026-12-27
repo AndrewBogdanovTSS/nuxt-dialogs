@@ -67,5 +67,5 @@ quickShop.open({ productId }, { anchor: event.currentTarget })
   the presentation.
 - The links of a mega menu are in the HTML that the server sends only when its host keeps it mounted
   (DEC-0006).
-- `test/stack.test.ts` covers the mode `replace`, for a holder that the test names itself. Nothing reads an
-  anchor yet, so nothing checks the rest.
+- `test/stack.test.ts` and `test/browser/anchor.browser.ts` cover this. No presentation uses the anchor
+  yet, so nothing checks a position.
