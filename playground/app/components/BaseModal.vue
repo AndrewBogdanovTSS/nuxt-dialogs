@@ -1,10 +1,19 @@
 <script setup lang="ts">
 /** What each modal here is made of: the element of the browser, which holds the focus and knows Escape. */
+defineProps<{
+  /** The name of the dialog for a screen reader. */
+  title?: string
+}>()
 const emit = defineEmits<{ dismiss: [] }>()
 const { open, opener } = useDialogContext()
 const dialog = useTemplateRef('dialog')
+/** In the HTML of the server it is visible, but not modal yet. */
+const openAtFirst = open.value
 
 const show = (element: HTMLDialogElement) => {
+  const { clientWidth, style } = document.documentElement
+  // The scrollbar goes while a modal is open. The page keeps its place, so that nothing jumps.
+  if (!document.querySelector('dialog:modal')) style.setProperty('--scrollbar', `${innerWidth - clientWidth}px`)
   element.removeAttribute('open')
   element.showModal()
 }
@@ -43,7 +52,10 @@ const onClose = () => {
 
 <template>
   <!-- `closedby` lets a click outside cancel it, in browsers that know the attribute -->
-  <dialog ref="dialog" closedby="any" class="fixed z-10 overflow-y-auto bg-white text-slate-900 shadow-xl" @cancel="onCancel" @close="onClose">
+  <dialog
+    ref="dialog" :open="openAtFirst" :aria-label="title" closedby="any"
+    class="fixed z-10 overflow-y-auto bg-white text-slate-900 shadow-xl" @cancel="onCancel" @close="onClose"
+  >
     <slot />
   </dialog>
 </template>
@@ -52,7 +64,8 @@ const onClose = () => {
 .dialog-enter-active, .dialog-leave-active { transition: opacity 200ms, translate 200ms; }
 .dialog-enter-from, .dialog-leave-to { opacity: 0; translate: var(--dialog-from, 0 1rem); }
 dialog::backdrop { background: rgb(15 23 42 / 40%); }
-html:has(dialog:modal) { overflow: hidden; }
+/* The page behind does not scroll */
+html:has(dialog:modal) { overflow: hidden; padding-right: var(--scrollbar, 0); }
 @media (prefers-reduced-motion: reduce) {
   .dialog-enter-active, .dialog-leave-active { transition-duration: 1ms; }
 }

@@ -3,7 +3,17 @@ import { breakpoints } from './breakpoints'
 export default defineNuxtConfig({
   modules: ['nuxt-dialogs', '@unocss/nuxt'],
   dialogs: {
-    presentations: { adaptive: 'AppAdaptive', modal: 'AppModal', panel: 'AppPanel' },
+    presentations: {
+      adaptive: 'AppAdaptive',
+      modal: 'AppModal',
+      alert: 'AppAlert',
+      panel: 'AppPanel',
+      // The same looks on `reka-ui`
+      rekaAdaptive: 'LazyRekaAdaptive',
+      rekaModal: 'LazyRekaCenter',
+      rekaAlert: 'LazyRekaAlert',
+      rekaPanel: 'LazyRekaPanel'
+    },
     breakpoints
   },
   app: { head: { title: 'nuxt-dialogs', htmlAttrs: { lang: 'en' } } },

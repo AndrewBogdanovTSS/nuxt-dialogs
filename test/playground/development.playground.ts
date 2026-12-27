@@ -1,7 +1,7 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createPage, setup, url } from '@nuxt/test-utils/e2e'
 import { afterAll, afterEach, describe, expect, it } from 'vite-plus/test'
-import { root } from './static'
+import { modals, root } from './static'
 
 /** The tests edit files, so they do it in a copy. Git ignores it, and it finds the packages of the playground. */
 const copy = `${root}/hot.local.d`
@@ -31,8 +31,29 @@ afterAll(() => {
 })
 
 /** Without an error handler, as every Nuxt app in development: an error stops Vue in the middle of its work. */
-describe('somebody edits a file while a dialog is open', async () => {
+describe('in development', async () => {
   await setup({ rootDir: copy, browser: true, dev: true })
+
+  it('no example has a warning, neither from Vue nor from `reka-ui`', async () => {
+    const page = await createPage()
+    page.setDefaultTimeout(10_000)
+    const complaints: string[] = []
+    let at = ''
+    page.on('console', (message) => {
+      if (['warning', 'error'].includes(message.type())) complaints.push(`${at}: ${message.text()}`)
+    })
+    page.on('pageerror', (error) => complaints.push(`${at}: ${String(error)}`))
+    for (const { name, button, library } of modals) {
+      at = `${name}, ${library}`
+      await page.goto(url(`/${name}`), { waitUntil: 'hydration' })
+      await page.click(button)
+      await page.waitForSelector(':is([role=dialog], [role=alertdialog], dialog)')
+      await page.keyboard.press('Escape')
+      await page.waitForSelector(':is([role=dialog], [role=alertdialog], dialog)', { state: 'detached' })
+    }
+    expect(complaints).toEqual([])
+    await page.close()
+  }, 60_000)
 
   const open = async () => {
     const page = await createPage()

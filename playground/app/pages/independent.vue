@@ -9,7 +9,7 @@ import { breakpoints } from '~~/breakpoints'
 
 const addressForm = defineDialog(LazyAddressForm, {
   presentation: { base: 'panel', lg: 'modal' },
-  presentationProps: { 'aria-label': 'Delivery address' }
+  presentationProps: { title: 'Delivery address' }
 })
 const { result, show } = useResult()
 </script>
