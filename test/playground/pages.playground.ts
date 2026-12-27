@@ -74,6 +74,15 @@ describe('every page', () => {
     expect(await focused()).toBe('Edit the address')
     await page.close()
   })
+
+  it.each(examples)('%s notices when the browser closes its dialog, as a `<form method="dialog">` does', async (name) => {
+    const { page, open, gone, result } = await visit(name)
+    await open()
+    await page.evaluate(() => document.querySelector('dialog')?.close())
+    await gone()
+    expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
+    await page.close()
+  })
 })
 
 describe('a form on two screens', () => {
