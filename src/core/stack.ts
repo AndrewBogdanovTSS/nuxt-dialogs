@@ -42,9 +42,9 @@ export interface DialogStack<Content> {
   /** From the bottom to the top, detached ones too. Reactive. */
   readonly entries: readonly DialogEntry<Content>[]
   open<T = unknown>(content: Content, options?: EntryOptions<Content>): DialogEntry<Content, T>
-  closeTop(): void
+  readonly closeTop: () => void
   /** Detached dialogs close last. Dialogs that open in response stay open. */
-  closeAll(): void
+  readonly closeAll: () => void
 }
 
 export interface DialogStackOptions<Content> {
@@ -52,6 +52,18 @@ export interface DialogStackOptions<Content> {
   ssr?: boolean
   onOpen?: (entry: DialogEntry<Content>) => void
   onClose?: (entry: DialogEntry<Content>, result: DialogResult) => void
+}
+
+/** The error of a listener belongs to the app. The stack reports it like any uncaught error and goes on. */
+const notify = (listener: () => void): void => {
+  try {
+    listener()
+  }
+  catch (error) {
+    queueMicrotask(() => {
+      throw error
+    })
+  }
 }
 
 /** Whether the dialog is `holder` or has its anchor inside it, also through other dialogs. */
@@ -79,7 +91,7 @@ export const createDialogStack = <Content>(
       if (!entries.value.includes(entry)) return
       entries.value = entries.value.filter((other) => other !== entry)
       answer(outcome)
-      onClose?.(entry, outcome)
+      notify(() => onClose?.(entry, outcome))
     }
 
     const entry: DialogEntry<Content, T> = {
@@ -104,7 +116,7 @@ export const createDialogStack = <Content>(
     if (ssr) answer({ status: 'dismissed', reason: 'ssr' })
     else {
       entries.value = [...entries.value, entry]
-      onOpen?.(entry)
+      notify(() => onOpen?.(entry))
     }
     return entry
   }
