@@ -30,13 +30,18 @@ a closed dialog, such as a kept one (DEC-0006).
 
 ### What the package gives
 
+The presentation calls `useDialogContext()`, and so can any component inside the dialog. Nothing comes as
+a prop: a prop that the presentation does not declare would end up on its root element, and `open` on a
+`<dialog>` shows it.
+
 | Name       | Meaning                                                                                                       |
 |------------|---------------------------------------------------------------------------------------------------------------|
 | `open`     | False for a closed dialog that is kept in the page, and from the start of the leave transition                |
 | `isActive` | False while a dialog of the stack is open above and is not inside this one. Detached dialogs do not count (DEC-0003). `isTop` is only about the order of closing |
-| `opener`   | The element that had the focus when the dialog opened. When it was inside a dialog that this one replaced, the opener of that dialog. Null when there is none or it is gone |
+| `opener`   | The element that had the focus when the dialog opened. When it was inside a dialog that is no longer open, such as the one that this one replaced, the opener of that dialog. Null when there is none or it is gone |
 | `anchor`   | The element from DEC-0005                                                                                     |
 | `level`    | The number for the z-index                                                                                    |
+| `resolve`, `dismiss` | For a component deep inside. The dialog itself and the presentation can emit these events |
 
 A dialog whose anchor is inside another dialog renders inside that dialog, unless it has a
 `<DialogHost>` of its own. So a menu in a modal is within the reach of the modal's focus trap, and a
@@ -81,6 +86,5 @@ focus and keys, and shown in the playground. A new type comes with both.
 - A dialog rendered inside another one can be cut off by its `overflow`. The top layer, which
   `popover` uses, avoids that.
 - Scroll lock belongs to the presentation too.
-- `test/stack.test.ts` covers `isActive`, `isTop` and `level`. `test/browser/host.browser.ts` covers the
-  transition in Chromium. A presentation gets only its `dismiss` heard so far, so nothing checks the
-  rest.
+- The tests in `test/browser` cover the transition and what the package gives, in Chromium. There is no
+  `anchor` yet, and no presentation that holds the focus, so nothing checks those.

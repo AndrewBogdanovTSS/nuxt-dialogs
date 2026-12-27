@@ -1,79 +1,8 @@
-import { createApp, defineAsyncComponent, defineComponent, h, onUnmounted, ref, shallowRef, Teleport } from 'vue'
-import type { App, Component } from 'vue'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { StackHost } from '../../src/core/host'
-import { createDialogs, defineDialog, useDialogs } from '../../src/runtime'
-
-/** Resolves with its answer, and shows its text. */
-const Ask = defineComponent({
-  props: { text: { type: String, default: 'ask' } },
-  emits: { resolve: (_answer: string) => true, dismiss: () => true },
-  setup: (props, { emit }) => () => h('section', [
-    h('button', { onClick: () => emit('resolve', props.text) }, props.text),
-    h('button', { class: 'x', onClick: () => emit('dismiss') }, 'x')
-  ])
-})
-
-const Modal = defineComponent({
-  emits: ['dismiss'],
-  setup: (_, { emit, slots }) => () => h('article', [slots.default?.(), h('button', { class: 'close', onClick: () => emit('dismiss') })])
-})
-
-const errors: unknown[] = []
-let app: App
-let root: HTMLElement
-let style: HTMLStyleElement
-
-/** An app that has nothing but the host. */
-const start = (presentation?: Component, { mount = true } = {}) => {
-  const isMounted = shallowRef(mount)
-  app = createApp({
-    setup() {
-      const { stack } = useDialogs()
-      return () => isMounted.value ? h(StackHost, { entries: stack.value, presentation }) : null
-    }
-  }).use(createDialogs())
-  app.config.errorHandler = (error) => errors.push(error)
-  app.config.warnHandler = (warning) => {
-    // Vue says this after each error in `setup`
-    if (!warning.includes('missing template or render function')) throw new Error(warning)
-  }
-  app.mount(root)
-  return isMounted
-}
-
-const texts = () => [...root.querySelectorAll('section')].map((section) => section.firstElementChild?.textContent)
-const click = (selector: string) => root.querySelector<HTMLElement>(selector)?.click()
-const until = (check: () => void) => vi.waitFor(check, { interval: 10, timeout: 3000 })
-const shows = (...expected: string[]) => until(() => expect(texts()).toEqual(expected))
-/** Its enter transition has ended. A dialog that closes before that may have nothing to fade out. */
-const rests = () => until(() => expect(root.querySelector('[class*=dialog-]')).toBeNull())
-/** Not even a placeholder of a closed dialog is left. */
-const isEmpty = () => until(() => expect(root.innerHTML).toBe(''))
-
-/** Settles when the transition begins, so that no test has to catch it in time. */
-const transition = (name: 'enter' | 'leave', selector: string) => new Promise<void>((resolve) => {
-  root.addEventListener('transitionrun', ({ target }) => {
-    if ((target as Element).matches(`${selector}.dialog-${name}-active`)) resolve()
-  })
-})
-
-beforeEach(() => {
-  errors.length = 0
-  root = document.createElement('div')
-  style = document.createElement('style')
-  style.textContent = `
-    .dialog-enter-active, .dialog-leave-active { transition: opacity 80ms }
-    .dialog-enter-from, .dialog-leave-to { opacity: 0 }
-  `
-  document.body.append(style, root)
-})
-
-afterEach(() => {
-  app.unmount()
-  root.remove()
-  style.remove()
-})
+import { defineAsyncComponent, defineComponent, h, onUnmounted, ref, Teleport } from 'vue'
+import type { Component } from 'vue'
+import { describe, expect, it, vi } from 'vite-plus/test'
+import { defineDialog, useDialogs } from '../../src/runtime'
+import { app, Ask, click, errors, isEmpty, Modal, rests, root, shows, start, texts, transition, until } from './setup'
 
 describe.each([['with a presentation', Modal], ['without a presentation', undefined]])('%s', (_name, presentation) => {
   const outermost = presentation ? 'article' : 'section'

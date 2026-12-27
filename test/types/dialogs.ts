@@ -4,7 +4,7 @@
  */
 import { defineAsyncComponent, defineComponent } from 'vue'
 import type { Component, DefineComponent } from 'vue'
-import { defineDialog, useDialogs } from 'nuxt-dialogs/runtime'
+import { defineDialog, useDialogContext, useDialogs } from 'nuxt-dialogs/runtime'
 import type { DialogResult } from 'nuxt-dialogs/runtime'
 import Address from './components/Address.vue'
 import Confirm from './components/Confirm.vue'
@@ -92,6 +92,12 @@ export const answer = async (): Promise<boolean> => {
   read(wrong)
   return result.value
 }
+
+// Inside a dialog the value has the type that the component names
+const { resolve } = useDialogContext<boolean>()
+resolve(true)
+// @ts-expect-error the value is a boolean
+resolve('yes')
 
 // A typed dialog can go where any dialog is expected, such as the content of the stack
 const { stack } = useDialogs()
