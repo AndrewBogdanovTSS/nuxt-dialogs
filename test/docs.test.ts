@@ -7,7 +7,7 @@ const read = (file: URL) => readFileSync(file, 'utf8').replaceAll('\r\n', '\n')
 const text = read(page)
 
 /** A link to a file on a line of its own, and the code of that file in the block below. */
-const shown = [...text.matchAll(/^\[`[^`]+`\]\(([^)]+)\)\n\n```vue\n([\s\S]*?)^```$/gm)]
+const shown = [...text.matchAll(/^\[`[^`]+`\]\(([^)]+)\)\n\n```(?:vue|ts)\n([\s\S]*?)^```$/gm)]
   .map(([, path = '', code = '']) => ({ path, code }))
 
 describe('`docs/presentations.md`', () => {
@@ -16,8 +16,9 @@ describe('`docs/presentations.md`', () => {
   })
 
   it('names the file of every component that it shows', () => {
-    expect(shown.length).toBeGreaterThan(0)
-    expect(text.match(/^```vue$/gm)).toHaveLength(shown.length)
+    const components = shown.filter(({ path }) => path.endsWith('.vue'))
+    expect(components.length).toBeGreaterThan(0)
+    expect(text.match(/^```vue$/gm)).toHaveLength(components.length)
   })
 
   it('has no link to a file that is gone', () => {

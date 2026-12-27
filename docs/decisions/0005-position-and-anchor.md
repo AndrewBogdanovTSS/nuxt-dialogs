@@ -67,5 +67,5 @@ quickShop.open({ productId }, { anchor: event.currentTarget })
   the presentation.
 - The links of a mega menu are in the HTML that the server sends only when its host keeps it mounted
   (DEC-0006).
-- `test/stack.test.ts` and `test/browser/anchor.browser.ts` cover this. No presentation uses the anchor
-  yet, so nothing checks a position.
+- `test/stack.test.ts` and `test/browser/anchor.browser.ts` cover this. The step `playground` checks the
+  place of a popover and of a tooltip, with CSS anchor positioning, and that of a popover with `reka-ui`.

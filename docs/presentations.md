@@ -7,21 +7,25 @@ screen. The package ships none, because it has no styles and renders no element 
 Each of them has a page in the playground, where you can open it: `pnpm playground`. The classes are those of UnoCSS
 with `presetWind4`, which has the names of Tailwind CSS 4.
 
-| Type                      | For                                        | Role            |
-|---------------------------|--------------------------------------------|-----------------|
-| [Adaptive](#adaptive)     | Any form. The default                      | `dialog`        |
-| [Modal](#modal)           | Something that has to be done first        | `dialog`        |
-| [Alert](#alert)           | A question before something is gone        | `alertdialog`   |
-| [Panel](#panel)           | Something long, such as filters on a phone | `dialog`        |
-| [Side panel](#side-panel) | Something to read beside the page          | `dialog`        |
-| [Banner](#banner)         | A message that can wait                    | `complementary` |
-| [None](#none)             | A surface with a window of its own         | Yours           |
+| Type                              | For                                        | Role            |
+|-----------------------------------|--------------------------------------------|-----------------|
+| [Adaptive](#adaptive)             | Any form. The default                      | `dialog`        |
+| [Modal](#modal)                   | Something that has to be done first        | `dialog`        |
+| [Alert](#alert)                   | A question before something is gone        | `alertdialog`   |
+| [Panel](#panel)                   | Something long, such as filters on a phone | `dialog`        |
+| [Side panel](#side-panel)         | Something to read beside the page          | `dialog`        |
+| [Banner](#banner)                 | A message that can wait                    | `complementary` |
+| [Popover dialog](#popover-dialog) | Something at an element, such as a cart    | `dialog`        |
+| [Mega menu](#mega-menu)           | The navigation of a shop                   | `navigation`    |
+| [Tooltip](#tooltip)               | A hint for a control                       | `tooltip`       |
+| [None](#none)                     | A surface with a window of its own         | Yours           |
 
 The first four are modal: the page behind waits until they close.
 
 ## Use them
 
-Copy the types that you need, with `BaseDialog.vue` for the modal ones, and give each type a name:
+Copy the types that you need, with `BaseDialog.vue` for the modal ones and `useAtElement.ts` for those at an element.
+Then give each type a name:
 
 ```ts
 // nuxt.config.ts
@@ -34,7 +38,10 @@ export default defineNuxtConfig({
       alert: 'AppAlert',
       panel: 'AppPanel',
       sidePanel: 'AppSidePanel',
-      banner: 'AppBanner'
+      banner: 'AppBanner',
+      popover: 'AppPopover',
+      megaMenu: 'AppMegaMenu',
+      tooltip: 'AppTooltip'
     }
   }
 })
@@ -50,8 +57,8 @@ const addressForm = defineSurface(AddressForm, {
 ```
 
 Without Nuxt, give the components themselves to `createHoverboard({ presentations: { modal: AppModal } })`. Then add
-the imports that Nuxt does for you: `BaseDialog` in each modal type, `useSurfaceContext` from `vue-hoverboard`, and
-`nextTick`, `useTemplateRef` and `watch` from `vue`.
+the imports that Nuxt does for you: the components and functions that you copied, `useSurfaceContext` from
+`vue-hoverboard`, and the rest from `vue`.
 
 ## What the modal ones share
 
@@ -261,7 +268,7 @@ defineProps<{
   title: string
 }>()
 defineEmits<{ dismiss: [] }>()
-const { open, opener, level } = useSurfaceContext()
+const { open, opener, level, isTop } = useSurfaceContext()
 const panel = useTemplateRef('panel')
 
 watch([panel, open], async ([element, isOpen]) => {
@@ -284,7 +291,7 @@ watch([panel, open], async ([element, isOpen]) => {
   <dialog
     ref="panel" :aria-label="title" :style="{ zIndex: 10 + level }"
     class="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none max-w-80 w-full overflow-y-auto border-l border-slate-200 bg-white text-slate-900 shadow-xl"
-    @keydown.esc="$emit('dismiss')"
+    @keydown.esc="isTop && !$event.defaultPrevented && $emit('dismiss')"
   >
     <slot />
   </dialog>
@@ -350,6 +357,257 @@ const { level } = useSurfaceContext()
 </style>
 ```
 
+## What those at an element share
+
+Popover dialog, mega menu and tooltip get the element from the option `anchor`. The package closes them when that element
+goes, and the presentation finds the place. These three functions do the rest. In a Nuxt app the file belongs in
+`app/composables`.
+
+- **The place** comes from CSS: `position-area` says on which side, and `position-try-fallbacks` where to go when there is no
+  room. Chrome 137, Firefox 147 and Safari 26 know all of it. For older browsers take a library.
+- **Above everything else:** a popover is in the top layer, so no `overflow` cuts it off, also in a modal.
+- **A click outside** dismisses the surface. A click on the anchor does not, because the button there has a click of its
+  own. Without that, the button would close the surface and open it again.
+- **Escape** goes to the top surface only, and never further to a modal around it.
+
+[`useAtElement.ts`](../playground/base/app/composables/useAtElement.ts)
+
+```ts
+/** What the presentations at an element share. Each function belongs in the `setup` of a presentation. */
+import type { Ref } from 'vue'
+
+type Root = Readonly<Ref<HTMLElement | null>>
+
+/** Shows a popover at the anchor of its surface, above everything else. Its CSS says on which side. */
+export const usePopover = (root: Root) => {
+  const { open, anchor } = useSurfaceContext()
+  watch([root, open], async ([element, isOpen]) => {
+    if (!element || !isOpen) return
+    // A kept surface is hidden until the page has rendered, and nothing in it can get the focus
+    await nextTick()
+    if (!open.value) return
+    // It stays a popover for the leave transition, and a kept one also after that
+    if (element.matches(':popover-open')) element.hidePopover()
+    element.showPopover({ source: anchor.value instanceof HTMLElement ? anchor.value : undefined })
+  }, { flush: 'post', immediate: true })
+}
+
+/** Dismisses the surface with Escape and with a click outside. A click on the anchor is left to the page. */
+export const useClickAway = (root: Root, dismiss: () => void) => {
+  const { open, isTop, anchor } = useSurfaceContext()
+  onMounted(() => watch(open, (isOpen, _wasOpen, onCleanup) => {
+    if (!isOpen) return
+    const listening = new AbortController()
+    onCleanup(() => listening.abort())
+    document.addEventListener('pointerdown', ({ target }) => {
+      const isInside = target instanceof Node && (root.value?.contains(target) || anchor.value?.contains(target))
+      if (isTop.value && !isInside) dismiss()
+    }, listening)
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || !isTop.value) return
+      // Otherwise the browser would also close a modal around it
+      event.preventDefault()
+      dismiss()
+    }, listening)
+  }, { immediate: true }))
+}
+
+/** Gives the focus back on closing, but only when it is still inside. */
+export const useFocusReturn = (root: Root) => {
+  const { open, opener } = useSurfaceContext()
+  watch(open, (isOpen) => {
+    if (!isOpen && root.value?.contains(document.activeElement) && opener.value instanceof HTMLElement) opener.value.focus()
+  }, { flush: 'post' })
+}
+```
+
+## Popover dialog
+
+A dialog at an element, such as a cart or a quick shop. The page stays usable.
+
+| Element            | Role     | Focus                                    | Keys     |
+|--------------------|----------|------------------------------------------|----------|
+| `<dialog popover>` | `dialog` | Goes to the first control, and can leave | `Escape` |
+
+The anchor can be known from the start, or come with the click:
+
+```ts
+const cart = defineSurface(MiniCart, {
+  presentation: { base: 'panel', lg: 'popover' },
+  presentationProps: { title: 'Your cart' },
+  anchor: cartButton
+})
+const toggleCart = () => cart.isOpen ? cart.close() : cart.open({ items })
+
+const shop = defineSurface(QuickShop, { presentation: 'popover', presentationProps: { title: 'Quick shop' } })
+const onClick = (event: MouseEvent) => shop.open({ product }, { anchor: event.currentTarget })
+```
+
+The cart is a modal panel on a narrow screen, where there is no room beside a button. These are two components, because one
+holds the focus and the other does not.
+
+[`AppPopover.vue`](../playground/base/app/components/AppPopover.vue)
+
+```vue
+<script setup lang="ts">
+/** A dialog at an element. The page stays usable: the focus moves in, and can leave. */
+defineProps<{
+  /** The name of the dialog for a screen reader. */
+  title: string
+}>()
+const emit = defineEmits<{ dismiss: [] }>()
+const { anchor } = useSurfaceContext()
+const popover = useTemplateRef('popover')
+usePopover(popover)
+useClickAway(popover, () => emit('dismiss'))
+useFocusReturn(popover)
+</script>
+
+<template>
+  <dialog
+    ref="popover" popover="manual" :aria-label="title" :class="{ 'at-anchor': anchor }"
+    class="max-h-[80dvh] w-80 overflow-y-auto border border-slate-200 rounded-xl bg-white p-0 text-slate-900 shadow-xl"
+  >
+    <slot />
+  </dialog>
+</template>
+
+<style scoped>
+/* Below the anchor, with the ends in one line. On the other side when there is no room. */
+.at-anchor { position-area: block-end span-inline-start; position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline; margin: 0.5rem 0; }
+.surface-enter-active, .surface-leave-active { transition: opacity 150ms; }
+.surface-enter-from, .surface-leave-to { opacity: 0; }
+</style>
+```
+
+## Mega menu
+
+The navigation of a shop, below its button.
+
+| Element              | Role         | Focus                                        | Keys     |
+|----------------------|--------------|----------------------------------------------|----------|
+| `<nav>` with a label | `navigation` | Stays on the button, and the links come next | `Escape` |
+
+- It has no role `menu`. That one is for the commands of an app, and promises other keys.
+- The button has `aria-expanded`, and `aria-controls` with the id of the menu.
+- Put a `<SurfaceHost keep-mounted>` right after the button. Then the links are in the HTML of the server, where a search
+  engine reads them, and `Tab` goes from the button to them.
+- When the same menu is a modal panel on a phone, that panel is a second surface.
+
+```vue-html
+<button ref="button" :aria-expanded="menu.isOpen" :aria-controls="id" @click="toggle">Shop</button>
+<SurfaceHost :surface="menu" keep-mounted />
+```
+
+[`AppMegaMenu.vue`](../playground/base/app/components/AppMegaMenu.vue)
+
+```vue
+<script setup lang="ts">
+/** The links below their button. They are navigation, so they have no role `menu`, and the focus stays on the button. */
+defineProps<{
+  /** The name of the navigation for a screen reader. */
+  title: string
+}>()
+const emit = defineEmits<{ dismiss: [] }>()
+const nav = useTemplateRef('nav')
+useClickAway(nav, () => emit('dismiss'))
+useFocusReturn(nav)
+</script>
+
+<template>
+  <!-- Its host stands in the header, so it needs no anchor for its place -->
+  <nav ref="nav" :aria-label="title" class="absolute inset-x-0 top-full z-10 border border-slate-200 rounded-b-xl bg-white shadow-xl">
+    <slot />
+  </nav>
+</template>
+
+<style scoped>
+.surface-enter-active, .surface-leave-active { transition: opacity 150ms; }
+.surface-enter-from, .surface-leave-to { opacity: 0; }
+</style>
+```
+
+## Tooltip
+
+A hint for a control. It shows for the mouse and for the keyboard.
+
+| Element         | Role      | Focus               | Keys                                            |
+|-----------------|-----------|---------------------|-------------------------------------------------|
+| `<div popover>` | `tooltip` | Stays on the button | `Escape` closes the hint, and nothing around it |
+
+- `mode: 'detached'` keeps it outside the order, so a modal below it stays the top one.
+- The button names the hint with `aria-describedby`. A hint is no place for a link or a button: nobody can get there with the
+  keyboard.
+- When to show it is up to the app. `InfoTip.vue` is a button that does it.
+
+[`AppTooltip.vue`](../playground/base/app/components/AppTooltip.vue)
+
+```vue
+<script setup lang="ts">
+/** A hint for its anchor, which names it with `aria-describedby`. It never takes the focus. */
+const emit = defineEmits<{ dismiss: [] }>()
+const { open, anchor } = useSurfaceContext()
+const tip = useTemplateRef('tip')
+usePopover(tip)
+
+const onKeydown = (event: KeyboardEvent) => {
+  if (event.key !== 'Escape' || !open.value) return
+  event.preventDefault()
+  emit('dismiss')
+}
+// In the capture phase, so before the surface around it, which leaves a key alone that somebody has used
+onMounted(() => document.addEventListener('keydown', onKeydown, true))
+onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown, true))
+</script>
+
+<template>
+  <!-- The space around the box belongs to it, so that the mouse can go there from the anchor -->
+  <div ref="tip" popover="manual" role="tooltip" :class="{ 'at-anchor': anchor }" class="max-w-60 border-0 bg-transparent p-1.5">
+    <p class="rounded-md bg-slate-900 px-3 py-1.5 text-sm text-white">
+      <slot />
+    </p>
+  </div>
+</template>
+
+<style scoped>
+.at-anchor { position-area: block-start; position-try-fallbacks: flip-block; margin: 0; }
+.surface-enter-active, .surface-leave-active { transition: opacity 100ms; }
+.surface-enter-from, .surface-leave-to { opacity: 0; }
+</style>
+```
+
+[`InfoTip.vue`](../playground/base/app/components/InfoTip.vue)
+
+```vue
+<script setup lang="ts">
+import { HintText } from '#components'
+
+/** A small button with a hint, which shows for the mouse and for the keyboard. */
+defineProps<{
+  /** What a screen reader calls the button. */
+  label: string
+  text: string
+}>()
+const id = useId()
+const button = useTemplateRef('button')
+const isOpen = ref(false)
+const hint = defineSurface(HintText, { presentation: 'tooltip', presentationProps: { id }, mode: 'detached', anchor: button })
+</script>
+
+<template>
+  <!-- The hint is inside of this element, so the mouse does not leave it on the way from the button to the hint -->
+  <span class="inline-block" @mouseenter="isOpen = true" @mouseleave="isOpen = false" @focusin="isOpen = true" @focusout="isOpen = false">
+    <button
+      ref="button" type="button" :aria-label="label" :aria-describedby="isOpen ? id : undefined"
+      class="size-6 cursor-help border border-slate-400 rounded-full bg-white text-sm font-semibold"
+    >
+      ?
+    </button>
+    <SurfaceHost v-model:open="isOpen" :surface="hint" :props="{ text }" />
+  </span>
+</template>
+```
+
 ## None
 
 A surface that brings its own window. With `presentation: false` nothing stands around it, also not the adaptive one:
@@ -408,9 +666,9 @@ const sizes = { S: '86 to 92', M: '93 to 99', L: '100 to 106', XL: '107 to 113' 
 
 ## With a library
 
-The package needs none, and it works with the one you have. The second playground replaces `BaseDialog.vue` with
-[one on `reka-ui`](../playground/reka-ui/app/components/BaseDialog.vue) that takes the same props. All types stay as they
-are. Start it with `pnpm playground:reka-ui`.
+The package needs none, and it works with the one you have. The second playground replaces two components with ones on
+`reka-ui` that take the same props: [`BaseDialog.vue`](../playground/reka-ui/app/components/BaseDialog.vue) and
+[`AppPopover.vue`](../playground/reka-ui/app/components/AppPopover.vue). Everything else stays as it is. Start it with `pnpm playground:reka-ui`.
 
 What to look at when you build one on a library of your own:
 

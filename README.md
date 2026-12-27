@@ -18,7 +18,7 @@ pnpm playground
 ```
 
 The package needs no library for its dialogs, and it works with the one you have. The second playground shows that with
-[`reka-ui`](https://reka-ui.com). It is a Nuxt app over the first one as a layer, and replaces one component:
+[`reka-ui`](https://reka-ui.com). It is a Nuxt app over the first one as a layer, and replaces two components:
 
 ```bash
 pnpm playground:reka-ui

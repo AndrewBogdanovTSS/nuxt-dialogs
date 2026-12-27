@@ -11,6 +11,9 @@ const groups = {
     { to: '/presentations/panel', title: 'Panel' },
     { to: '/presentations/side-panel', title: 'Side panel' },
     { to: '/presentations/banner', title: 'Banner' },
+    { to: '/presentations/popover', title: 'Popover dialog' },
+    { to: '/presentations/mega-menu', title: 'Mega menu' },
+    { to: '/presentations/tooltip', title: 'Tooltip' },
     { to: '/presentations/none', title: 'None' },
     { to: '/presentations/modal-in-html', title: 'In the first HTML' }
   ]

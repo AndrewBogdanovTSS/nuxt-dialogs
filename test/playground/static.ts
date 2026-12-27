@@ -36,7 +36,7 @@ export const modals = [
   { name: 'presentations/none', role: 'dialog', first: 'Close' }
 ] as const
 /** What does not block the page. Each has a button that closes it. */
-export const others = ['presentations/side-panel', 'presentations/banner'] as const
+export const others = ['presentations/side-panel', 'presentations/banner', 'presentations/popover'] as const
 export const BUTTON = 'main .button-main'
 
 const TYPES: Record<string, string> = {

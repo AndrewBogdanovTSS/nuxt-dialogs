@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
-import type { Browser } from 'playwright'
+import type { Browser, Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { breakpoints } from '../../playground/base/breakpoints'
 import { BUTTON, isNative, modals, pages, pagesRoot, servePlayground } from './static'
@@ -220,6 +220,146 @@ describe('what does not block the page', () => {
     expect(await banner.count()).toBe(1)
     await banner.getByRole('button', { name: 'Close', exact: true }).click()
     await banner.waitFor({ state: 'detached' })
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+})
+
+describe('what stands at an element', () => {
+  const boxOf = async (page: Page, selector: string) => {
+    const box = await page.locator(selector).boundingBox() ?? { x: -1, y: -1, width: 0, height: 0 }
+    return { left: box.x, right: box.x + box.width, top: box.y, bottom: box.y + box.height }
+  }
+
+  it('the cart is below its button, takes the focus, and closes with the button, a click outside and Escape', async () => {
+    const { page, complaints, open, gone, result, focused, isInside } = await visit('presentations/popover', WIDE)
+    await open()
+    expect(await page.getByRole('dialog', { name: 'Your cart', exact: true }).count()).toBe(1)
+    const [cart, button] = [await boxOf(page, DIALOG), await boxOf(page, BUTTON)]
+    expect(cart.top - button.bottom).toBeCloseTo(8, 0)
+    expect(cart.right - button.right).toBeCloseTo(0, 0)
+    await expect.poll(isInside).toBe(true)
+    await page.click(BUTTON)
+    await gone()
+    expect(await result()).toEqual({ status: 'dismissed', reason: 'close' })
+    expect(await focused()).toBe('Cart (2)')
+    await open()
+    await page.click('main h1')
+    await gone()
+    expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
+    await open()
+    await expect.poll(isInside).toBe(true)
+    await page.keyboard.press('Escape')
+    await gone()
+    expect(await focused()).toBe('Cart (2)')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('the cart is a modal panel on a narrow screen', async () => {
+    const { page, complaints, open, box, gone, scrolls } = await visit('presentations/popover')
+    await open()
+    expect(await box()).toEqual({ left: 40, right: 0, bottom: 0 })
+    expect(await scrolls()).toBe(0)
+    await page.keyboard.press('Escape')
+    await gone()
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('the quick shop opens at the button that was clicked, and one click takes it to another', async () => {
+    const { page, complaints, rests, gone, result } = await visit('presentations/popover', { width: 1280, height: 1000 })
+    for (const at of [1, 3]) {
+      const selector = `main li:nth-child(${at}) .button`
+      await page.click(selector)
+      await page.waitForSelector(`${DIALOG} h2:text-is("${at === 1 ? 'Linen shirt' : 'Rain jacket'}")`)
+      await rests()
+      const button = await boxOf(page, selector)
+      await expect.poll(async () => (await boxOf(page, DIALOG)).top - button.bottom).toBeCloseTo(8, 0)
+      const shop = await boxOf(page, DIALOG)
+      expect(Math.min(Math.abs(shop.right - button.right), Math.abs(shop.left - button.left))).toBeLessThan(1)
+    }
+    // Escape belongs to the hint in it first
+    await page.focus(`${DIALOG} button[aria-label="How does it fit?"]`)
+    await page.getByRole('tooltip').waitFor()
+    await page.keyboard.press('Escape')
+    await page.getByRole('tooltip').waitFor({ state: 'detached' })
+    await page.waitForTimeout(300)
+    await page.selectOption('[name=size]', 'L')
+    await page.click(`${DIALOG} .button-main`)
+    await gone()
+    expect(await result()).toEqual({ status: 'resolved', value: { name: 'Rain jacket', size: 'L' } })
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('the mega menu has its links in the HTML, leaves the focus on the button, and closes on a new page', async () => {
+    const html = await (await fetch(site.url('/presentations/mega-menu'))).text()
+    expect(/<nav[^>]*aria-label="Shop"[^>]*display:none[\s\S]*?<\/nav>/.exec(html)?.[0]).toContain('href="/presentations/side-panel"')
+    const { page, complaints, focused } = await visit('presentations/mega-menu')
+    const menu = page.getByRole('navigation', { name: 'Shop', exact: true })
+    const toggles = async (isOpen: boolean) => {
+      await menu.waitFor({ state: isOpen ? 'visible' : 'hidden' })
+      expect(await page.getAttribute(BUTTON, 'aria-expanded')).toBe(String(isOpen))
+    }
+    expect(await menu.count()).toBe(0)
+    await page.click(BUTTON)
+    await toggles(true)
+    expect(await page.locator(`#${await page.getAttribute(BUTTON, 'aria-controls')}`).isVisible()).toBe(true)
+    expect(await focused()).toBe('Shop')
+    await page.click(BUTTON)
+    await toggles(false)
+    await page.click(BUTTON)
+    await toggles(true)
+    await page.keyboard.press('Tab')
+    expect(await focused()).toBe('Adaptive')
+    await page.keyboard.press('Escape')
+    await toggles(false)
+    expect(await focused()).toBe('Shop')
+    await page.click(BUTTON)
+    await menu.getByRole('link', { name: 'Banner', exact: true }).click()
+    await page.waitForSelector('h1:text-is("Banner")')
+    expect(await menu.count()).toBe(0)
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('the tooltip shows for the mouse and the keyboard, and the mouse can go to it', async () => {
+    const { page, complaints, focused } = await visit('presentations/tooltip', WIDE)
+    const hint = page.getByRole('tooltip')
+    const button = page.getByRole('button', { name: 'When on Saturday?' })
+    await button.hover()
+    await hint.waitFor()
+    expect(await button.getAttribute('aria-describedby')).toBe(await hint.getAttribute('id'))
+    expect((await boxOf(page, 'button[aria-describedby]')).top - (await boxOf(page, '[role=tooltip]')).bottom).toBeCloseTo(0, 0)
+    await hint.hover()
+    await page.waitForTimeout(200)
+    expect(await hint.textContent()).toContain('Between 9 and 13')
+    await page.hover('main h1')
+    await hint.waitFor({ state: 'detached' })
+    await button.focus()
+    await hint.waitFor()
+    await page.keyboard.press('Escape')
+    await hint.waitFor({ state: 'detached' })
+    expect(await focused()).toBe('?')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('in a modal, Escape closes the tooltip first and then the modal', async () => {
+    const { page, complaints, open, gone, result } = await visit('presentations/tooltip')
+    await open()
+    await page.keyboard.press('Tab')
+    const hint = page.getByRole('tooltip')
+    await hint.waitFor()
+    expect(await hint.textContent()).toContain('three digits')
+    await page.keyboard.press('Escape')
+    await hint.waitFor({ state: 'detached' })
+    await page.waitForTimeout(300)
+    expect(await page.locator(DIALOG).count()).toBe(1)
+    await page.keyboard.press('Escape')
+    await gone()
+    expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
     expect(complaints).toEqual([])
     await page.close()
   })
