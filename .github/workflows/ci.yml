@@ -5,14 +5,16 @@ on:
     branches: [main]
   pull_request:
 
-# A newer push makes the older run's evidence about a commit nobody will review.
+# A newer push to a pull request makes the older run's evidence about a commit nobody will review.
+# On main every commit has a group of its own, so each keeps its evidence.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
+# The ruleset of `main` on GitHub requires these jobs by name. A job with a new name needs a change there.
 jobs:
   # The whole list from `evidenceLayer.steps`, with the steps marked `ci`. A review of a pull
   # request starts from the files this job uploads: `pnpm review:start <pull request>`.
