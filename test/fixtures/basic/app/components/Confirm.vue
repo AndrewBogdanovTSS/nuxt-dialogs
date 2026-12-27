@@ -2,7 +2,7 @@
 defineProps<{ message: string }>()
 defineEmits<{ resolve: [answer: boolean], dismiss: [] }>()
 
-// What a dialog has to see: the app, its router and its plugins
+// What a surface has to see: the app, its router and its plugins
 const route = useRoute()
 const { $greeting } = useNuxtApp()
 </script>

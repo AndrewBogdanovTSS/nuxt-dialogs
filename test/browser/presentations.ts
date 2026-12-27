@@ -4,7 +4,7 @@
  */
 import { DialogContent, DialogRoot, DialogTitle, PopoverAnchor, PopoverContent, PopoverRoot } from 'reka-ui'
 import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
-import { useDialogContext } from '../../src/runtime'
+import { useSurfaceContext } from '../../src/runtime'
 
 const focus = (element: Element | null) => {
   if (element instanceof HTMLElement) element.focus()
@@ -13,7 +13,7 @@ const focus = (element: Element | null) => {
 export const Native = defineComponent({
   emits: ['dismiss'],
   setup(_, { emit, slots }) {
-    const { open, isTop, opener, anchor } = useDialogContext()
+    const { open, isTop, opener, anchor } = useSurfaceContext()
     const dialog = shallowRef<HTMLDialogElement>()
 
     const show = (element: HTMLDialogElement) => {
@@ -68,7 +68,7 @@ export const Native = defineComponent({
 export const Reka = defineComponent({
   emits: ['dismiss'],
   setup(_, { emit, slots }) {
-    const { open, opener, anchor } = useDialogContext()
+    const { open, opener, anchor } = useSurfaceContext()
     const root = shallowRef<HTMLElement>()
     const state = () => ({
       open: open.value,

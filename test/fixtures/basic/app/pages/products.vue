@@ -1,8 +1,8 @@
 <script lang="ts">
 import { LazyConfirm } from '#components'
 
-const hint = defineDialog(LazyConfirm, { presentation: false })
-const product = defineDialog(LazyConfirm, { presentation: false, closeOnNavigation: false })
+const hint = defineSurface(LazyConfirm, { presentation: false })
+const product = defineSurface(LazyConfirm, { presentation: false, closeOnNavigation: false })
 </script>
 
 <script setup lang="ts">
@@ -23,11 +23,11 @@ const open = computed({
       Hint
     </button>
     <output>{{ isHint }}</output>
-    <DialogHost v-model:open="isHint" :dialog="hint" :props="{ message: 'Hint' }" />
+    <SurfaceHost v-model:open="isHint" :surface="hint" :props="{ message: 'Hint' }" />
     <NuxtLink to="/products/1">
       /products/1
     </NuxtLink>
-    <DialogHost v-model:open="open" :dialog="product" :props="{ message: `Product ${route.params.id}` }" />
+    <SurfaceHost v-model:open="open" :surface="product" :props="{ message: `Product ${route.params.id}` }" />
     <NuxtPage />
   </main>
 </template>

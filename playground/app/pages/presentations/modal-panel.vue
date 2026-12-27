@@ -8,8 +8,8 @@ import shopFilters from '~/components/ShopFilters.vue?raw'
 import source from './modal-panel.vue?raw'
 
 const presentationProps = { title: 'Filters' }
-const native = defineDialog(LazyShopFilters, { presentation: 'panel', presentationProps })
-const reka = defineDialog(LazyShopFilters, { presentation: 'rekaPanel', presentationProps })
+const native = defineSurface(LazyShopFilters, { presentation: 'panel', presentationProps })
+const reka = defineSurface(LazyShopFilters, { presentation: 'rekaPanel', presentationProps })
 const { result, show } = useResult()
 </script>
 

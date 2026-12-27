@@ -1,8 +1,8 @@
 import { defineAsyncComponent, defineComponent, h, ref } from 'vue'
 import type { Component } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { defineDialog, DialogHost, mountDialogs, useDialogContext } from '../../src/runtime'
-import type { DialogsOptions } from '../../src/runtime'
+import { defineSurface, SurfaceHost, mountSurfaces, useSurfaceContext } from '../../src/runtime'
+import type { HoverboardOptions } from '../../src/runtime'
 import { app, Ask, click, Modal, root, serve, shows, texts, transition, until, warnings } from './setup'
 
 const setups = vi.fn()
@@ -13,26 +13,26 @@ const Menu = defineComponent({
     return () => h('nav', [h('input'), ...props.items.map((href) => h('a', { href }, href))])
   }
 })
-const menu = defineDialog(Menu)
+const menu = defineSurface(Menu)
 const items = ['/shoes', '/shirts']
 
-const ask = defineDialog(Ask)
+const ask = defineSurface(Ask)
 const nav = () => root.querySelector('nav')
 const section = () => root.querySelector('section')
 const frame = () => new Promise(requestAnimationFrame)
 
-/** A page with a dialog that the server has at once, and the browser only after `load()`. */
-const serveLazy = async (component: Component, host: object, options: DialogsOptions, whileLoading?: 'hide' | 'show') => {
+/** A page with a surface that the server has at once, and the browser only after `load()`. */
+const serveLazy = async (component: Component, host: object, options: HoverboardOptions, whileLoading?: 'hide' | 'show') => {
   let load = () => {}
   const pending = new Promise<Component>((resolve) => { load = () => resolve(component) })
   // Two of them: an async component loads once
-  const [onServer, dialog] = [Promise.resolve(component), pending].map((code) => defineDialog(defineAsyncComponent(() => code), { whileLoading }))
+  const [onServer, surface] = [Promise.resolve(component), pending].map((code) => defineSurface(defineAsyncComponent(() => code), { whileLoading }))
   let isServer = true
-  const start = await serve(() => h(DialogHost, { dialog: isServer ? onServer! : dialog!, ...host }), options)
+  const start = await serve(() => h(SurfaceHost, { surface: isServer ? onServer! : surface!, ...host }), options)
   isServer = false
   start()
   await frame()
-  return { dialog: dialog!, load }
+  return { surface: surface!, load }
 }
 
 beforeEach(() => {
@@ -50,8 +50,8 @@ describe.each<[string, Component | undefined]>([['without a presentation', undef
   const names = adaptive ? { presentations: { adaptive } } : {}
   const box = () => root.querySelector<HTMLElement>(adaptive ? 'article' : 'section, nav')
 
-  it('a kept dialog keeps its nodes and its component until after the first opening', async () => {
-    const start = await serve(() => h(DialogHost, { dialog: menu, props: { items }, keepMounted: true }), names)
+  it('a kept surface keeps its nodes and its component until after the first opening', async () => {
+    const start = await serve(() => h(SurfaceHost, { surface: menu, props: { items }, keepMounted: true }), names)
     const element = nav()
     expect(box()?.style.display).toBe('none')
     expect([...root.querySelectorAll('a')].map((link) => link.textContent)).toEqual(items)
@@ -64,11 +64,11 @@ describe.each<[string, Component | undefined]>([['without a presentation', undef
     expect(setups).toHaveBeenCalledOnce()
   })
 
-  it.each([['', {}], [' and is kept', { keepMounted: true }]])('a dialog that is open%s stays as it is, and leaves with its transition', async (_kept, more) => {
+  it.each([['', {}], [' and is kept', { keepMounted: true }]])('a surface that is open%s stays as it is, and leaves with its transition', async (_kept, more) => {
     const isOpen = ref(true)
     const opened = vi.fn()
     const start = await serve(
-      () => h(DialogHost, { dialog: ask, open: isOpen.value, 'onUpdate:open': (value: boolean) => { isOpen.value = value }, ...more }),
+      () => h(SurfaceHost, { surface: ask, open: isOpen.value, 'onUpdate:open': (value: boolean) => { isOpen.value = value }, ...more }),
       { ...names, onOpen: opened }
     )
     const element = section()
@@ -88,14 +88,14 @@ describe.each<[string, Component | undefined]>([['without a presentation', undef
     click('.x')
     await leaves
     expect(isOpen.value).toBe(false)
-    await until(() => expect(root.querySelector('[class*=dialog-]')).toBeNull())
+    await until(() => expect(root.querySelector('[class*=surface-]')).toBeNull())
     expect(enters).not.toHaveBeenCalled()
     const back = transition('enter', adaptive ? 'article' : 'section')
     isOpen.value = true
     await back
   })
 
-  it.each(['hide', 'show'] as const)('a lazy dialog that is open stays while its code loads, with `%s`', async (whileLoading) => {
+  it.each(['hide', 'show'] as const)('a lazy surface that is open stays while its code loads, with `%s`', async (whileLoading) => {
     const { load } = await serveLazy(Ask, { open: true }, names, whileLoading)
     const element = section()
     expect(texts()).toEqual(['ask'])
@@ -108,11 +108,11 @@ describe.each<[string, Component | undefined]>([['without a presentation', undef
     await shows()
   })
 
-  it.each(['hide', 'show'] as const)('a lazy kept dialog that opens while its code loads comes in, with `%s`', async (whileLoading) => {
-    const { dialog, load } = await serveLazy(Menu, { props: { items }, keepMounted: true }, names, whileLoading)
+  it.each(['hide', 'show'] as const)('a lazy kept surface that opens while its code loads comes in, with `%s`', async (whileLoading) => {
+    const { surface, load } = await serveLazy(Menu, { props: { items }, keepMounted: true }, names, whileLoading)
     const element = nav()
     const enters = transition('enter', adaptive ? 'article' : 'nav')
-    void dialog.open({ items: ['/sale'] })
+    void surface.open({ items: ['/sale'] })
     await frame()
     // The window can come in with the content of the server
     expect(box()?.style.display).toBe(adaptive && whileLoading === 'show' ? '' : 'none')
@@ -123,11 +123,11 @@ describe.each<[string, Component | undefined]>([['without a presentation', undef
     expect([...root.querySelectorAll('a')].map((link) => link.textContent)).toEqual(['/sale'])
   })
 
-  it.each(['hide', 'show'] as const)('a lazy kept dialog that opens and closes while its code loads shows the props of its host again, with `%s`', async (whileLoading) => {
-    const { dialog, load } = await serveLazy(Menu, { props: { items }, keepMounted: true }, names, whileLoading)
-    void dialog.open({ items: ['/sale'] })
+  it.each(['hide', 'show'] as const)('a lazy kept surface that opens and closes while its code loads shows the props of its host again, with `%s`', async (whileLoading) => {
+    const { surface, load } = await serveLazy(Menu, { props: { items }, keepMounted: true }, names, whileLoading)
+    void surface.open({ items: ['/sale'] })
     await frame()
-    dialog.close()
+    surface.close()
     await frame()
     setups.mockClear()
     load()
@@ -136,27 +136,27 @@ describe.each<[string, Component | undefined]>([['without a presentation', undef
     await until(() => expect([...root.querySelectorAll('a')].map((link) => link.textContent)).toEqual(items))
   })
 
-  it('a dialog that stands at an element of an open one renders inside it', async () => {
-    const start = await serve(() => h(DialogHost, { dialog: ask, open: true }), names)
+  it('a surface that stands at an element of an open one renders inside it', async () => {
+    const start = await serve(() => h(SurfaceHost, { surface: ask, open: true }), names)
     start()
-    mountDialogs(app)
-    void defineDialog(Menu, { anchor: () => root.querySelector('.x') }).open({ items })
+    mountSurfaces(app)
+    void defineSurface(Menu, { anchor: () => root.querySelector('.x') }).open({ items })
     await until(() => expect(box()?.contains(nav())).toBe(true))
   })
 })
 
-it.each([true, false])('a presentation whose code loads late finds the dialog of the server, open there: %s', async (open) => {
+it.each([true, false])('a presentation whose code loads late finds the surface of the server, open there: %s', async (open) => {
   let load = () => {}
   // What it gets from the context is in the HTML too, and Vue does not correct that later
   const Layer = defineComponent({
     setup(_, { slots }) {
-      const { level, open: isOpen } = useDialogContext()
+      const { level, open: isOpen } = useSurfaceContext()
       return () => h('article', { 'data-context': `${level.value} ${isOpen.value}` }, slots.default?.())
     }
   })
   const late = defineAsyncComponent(() => new Promise<Component>((resolve) => { load = () => resolve(Layer) }))
   const start = await serve(
-    () => h(DialogHost, { dialog: ask, keepMounted: true, open }), { presentations: { adaptive: Layer } }, { presentations: { adaptive: late } }
+    () => h(SurfaceHost, { surface: ask, keepMounted: true, open }), { presentations: { adaptive: Layer } }, { presentations: { adaptive: late } }
   )
   const element = section()
   const article = root.querySelector('article')
@@ -176,10 +176,10 @@ it.each([true, false])('a presentation whose code loads late finds the dialog of
   await until(() => expect(article?.style.display).toBe('none'))
 })
 
-it('a dialog whose presentation depends on the width opens in the browser', async () => {
-  const byWidth = defineDialog(Ask, { presentation: { base: 'panel', lg: 'modal' } })
+it('a surface whose presentation depends on the width opens in the browser', async () => {
+  const byWidth = defineSurface(Ask, { presentation: { base: 'panel', lg: 'modal' } })
   const start = await serve(
-    () => h(DialogHost, { dialog: byWidth, open: true }), { presentations: { panel: Modal, modal: Modal }, breakpoints: { lg: 1024 } }
+    () => h(SurfaceHost, { surface: byWidth, open: true }), { presentations: { panel: Modal, modal: Modal }, breakpoints: { lg: 1024 } }
   )
   expect(texts()).toEqual([])
   expect(warnings).toHaveLength(1)

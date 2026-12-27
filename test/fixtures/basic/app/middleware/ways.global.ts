@@ -1,6 +1,6 @@
 import { LazyConfirm } from '#components'
 
-const why = defineDialog(LazyConfirm, { presentation: false })
+const why = defineSurface(LazyConfirm, { presentation: false })
 
 /** The ways a navigation can go: refused, sent elsewhere, or waiting for the event `go`. */
 export default defineNuxtRouteMiddleware(async (to) => {

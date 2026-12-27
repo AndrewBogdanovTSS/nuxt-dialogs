@@ -6,7 +6,7 @@ import { openPage } from './page'
 describe('an app with server rendering', async () => {
   await setup({ rootDir: fileURLToPath(new URL('../fixtures/basic', import.meta.url)), browser: true })
 
-  it('opens a lazy dialog without a host in `app.vue`, and gives its answer', async () => {
+  it('opens a lazy surface without a host in `app.vue`, and gives its answer', async () => {
     const { page, complaints } = await openPage(url('/'))
     await page.click('#ask')
     expect(await page.textContent('body > .adaptive > .confirm h2')).toBe('Delete?')
@@ -19,7 +19,7 @@ describe('an app with server rendering', async () => {
     await page.close()
   })
 
-  it('renders a dialog in its `<DialogHost>`, and shares the stack', async () => {
+  it('renders a surface in its `<SurfaceHost>`, and shares the stack', async () => {
     const { page, complaints } = await openPage(url('/'))
     await page.click('#ask-here')
     expect(await page.textContent('#place > .adaptive > .confirm h2')).toBe('Here?')
@@ -56,7 +56,7 @@ describe('an app with server rendering', async () => {
     await page.close()
   })
 
-  it('calls its hooks once for each dialog that opens or closes', async () => {
+  it('calls its hooks once for each surface that opens or closes', async () => {
     const { page, complaints } = await openPage(url('/'))
     await page.click('#close-top')
     await page.click('#ask')
@@ -72,7 +72,7 @@ describe('an app with server rendering', async () => {
     await page.close()
   })
 
-  it('on a slow connection, a dialog comes in at its full size', async () => {
+  it('on a slow connection, a surface comes in at its full size', async () => {
     const { page, complaints } = await openPage(url('/'))
     await page.route('**/_nuxt/**', async (route) => {
       await new Promise((resolve) => setTimeout(resolve, 150))
@@ -98,13 +98,13 @@ describe('an app with server rendering', async () => {
     await page.close()
   })
 
-  it('sends no closed dialog in the HTML', async () => {
+  it('sends no closed surface in the HTML', async () => {
     const html = await $fetch<string>('/')
     expect(html).toContain('id="ask"')
     expect(html).not.toContain('class="confirm"')
   })
 
-  it('sends the links of a closed kept dialog, and opens it with the same nodes', async () => {
+  it('sends the links of a closed kept surface, and opens it with the same nodes', async () => {
     expect(await $fetch<string>('/server')).toMatch(/<div class="adaptive"[^>]*style="display:none;"[^>]*>.*?<nav[^>]*>.*?<a href="\/shoes"/)
     const { page, complaints } = await openPage(url('/server'))
     const link = await page.$('nav a')
@@ -116,7 +116,7 @@ describe('an app with server rendering', async () => {
     await page.close()
   })
 
-  it('sends a dialog that its model holds open, and it closes in the browser', async () => {
+  it('sends a surface that its model holds open, and it closes in the browser', async () => {
     expect(await $fetch<string>('/server?banner=1')).toMatch(/<div class="modal"[^>]*data-name="modal"[^>]*>.*?Sale 1/)
     const { page, complaints } = await openPage(url('/server?banner=1'))
     await page.click('.modal .no')
@@ -135,7 +135,7 @@ describe('an app with server rendering', async () => {
     expect(pages.map((html) => /<i[^>]*>(.*?)<\/i>/.exec(html)?.[1])).toEqual(ids.map((id) => `Sale ${id}`))
   })
 
-  it('leaves a dialog to the browser when its presentation depends on the width', async () => {
+  it('leaves a surface to the browser when its presentation depends on the width', async () => {
     expect(await $fetch<string>('/server?width=1')).not.toContain('Wide')
     const { page, complaints } = await openPage(url('/server?width=1'))
     expect(await page.textContent('.modal h2')).toBe('Wide')

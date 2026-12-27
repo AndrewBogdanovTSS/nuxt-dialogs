@@ -34,7 +34,7 @@ const visit = async (name: string, viewport = NARROW) => {
   /** It stands still when its enter transition has ended. */
   const rests = async () => {
     await page.waitForSelector(DIALOG)
-    await page.waitForFunction(() => !document.querySelector('[class*=dialog-enter]'))
+    await page.waitForFunction(() => !document.querySelector('[class*=surface-enter]'))
   }
   const open = async (button = 'main .button-main') => {
     await page.click(button)

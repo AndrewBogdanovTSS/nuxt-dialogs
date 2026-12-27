@@ -91,7 +91,7 @@ const ciEvidence = (pr: string, head: string): string => {
   if (run.conclusion !== 'success') refuse(`CI ended with "${run.conclusion}" for ${head.slice(0, 7)}: ${run.url}`)
 
   const steps = listedSteps(head)
-  const dir = mkdtempSync(join(tmpdir(), 'nuxt-dialogs-evidence-'))
+  const dir = mkdtempSync(join(tmpdir(), 'vue-hoverboard-evidence-'))
   try {
     const bundles = CI_SYSTEMS.map((system) => {
       gh('run', 'download', String(run.databaseId), '--name', `evidence-${system}`, '--dir', join(dir, system))

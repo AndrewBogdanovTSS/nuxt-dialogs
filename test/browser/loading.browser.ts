@@ -2,16 +2,16 @@ import { defineAsyncComponent, defineComponent, h, ref, watch } from 'vue'
 import type { Component } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { page } from 'vite-plus/test/browser/context'
-import { defineDialog, DialogHost, useDialogContext, useDialogs } from '../../src/runtime'
-import type { DialogContext, DialogOptions } from '../../src/runtime'
+import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/runtime'
+import type { SurfaceContext, SurfaceOptions } from '../../src/runtime'
 import { app, isEmpty, root, serve, shows, start, startWith, style, texts, transition, until } from './setup'
 
-const contexts = new Map<string, DialogContext>()
+const contexts = new Map<string, SurfaceContext>()
 
 /** As big as its content, with a border around it. */
 const Box = defineComponent({
   setup(_, { slots }) {
-    const context = useDialogContext()
+    const context = useSurfaceContext()
     return () => h('article', { style: 'width: fit-content; padding: 10px' }, [
       context.isLoading.value ? h('i', { style: 'display: block; width: 200px; height: 100px' }) : null, slots.default?.()
     ])
@@ -21,7 +21,7 @@ const Box = defineComponent({
 const Content = defineComponent({
   props: { text: { type: String, default: 'content' } },
   setup(props) {
-    contexts.set(props.text, useDialogContext())
+    contexts.set(props.text, useSurfaceContext())
     return () => h('section', { style: 'width: 200px; height: 100px' }, [h('b', props.text)])
   }
 })
@@ -52,12 +52,12 @@ const sizes = () => {
   }
 }
 
-describe('a dialog whose code is loading', () => {
+describe('a surface whose code is loading', () => {
   it('comes in with its content, in its full size from the first frame on', async () => {
     start(Box)
     const { component, load } = lazily(Content)
     const stop = sizes()
-    void defineDialog(component).open()
+    void defineSurface(component).open()
     for (let n = 0; n < 3; n++) await frame()
     expect(root.querySelector('article')).toBeNull()
     const enters = transition('enter', 'article')
@@ -76,7 +76,7 @@ describe('a dialog whose code is loading', () => {
       }
     })
     start(Box)
-    const slow = defineDialog(Slow)
+    const slow = defineSurface(Slow)
     for (let round = 0; round < 2; round++) {
       const stop = sizes()
       void slow.open()
@@ -91,10 +91,10 @@ describe('a dialog whose code is loading', () => {
     }
   })
 
-  it('says so in `isLoading`, until the content is there or the dialog closes', async () => {
+  it('says so in `isLoading`, until the content is there or the surface closes', async () => {
     start(Box)
     const { component, load } = lazily(Content)
-    const lazy = defineDialog(component)
+    const lazy = defineSurface(component)
     expect(lazy.isLoading).toBe(false)
     void lazy.open()
     await until(() => expect(lazy.isLoading).toBe(true))
@@ -110,7 +110,7 @@ describe('a dialog whose code is loading', () => {
 
   it('never says so when there is nothing to load', async () => {
     start(Box)
-    const eager = defineDialog(Content)
+    const eager = defineSurface(Content)
     const seen = vi.fn()
     watch(() => eager.isLoading, seen, { flush: 'sync' })
     void eager.open()
@@ -122,7 +122,7 @@ describe('a dialog whose code is loading', () => {
     const box = lazily(Box)
     const content = lazily(Content)
     startWith({ presentations: { adaptive: box.component } })
-    const lazy = defineDialog(content.component)
+    const lazy = defineSurface(content.component)
     void lazy.open()
     await until(() => expect(box.loader).toHaveBeenCalledOnce())
     expect(content.loader).toHaveBeenCalledOnce()
@@ -138,13 +138,13 @@ describe('a dialog whose code is loading', () => {
 
   it('leaves the one below active until it comes in', async () => {
     start(Box)
-    void defineDialog(Content).open({ text: 'below' })
+    void defineSurface(Content).open({ text: 'below' })
     await shows('below')
     const below = contexts.get('below')!
     const seen: boolean[] = []
     watch(below.isActive, (isActive) => seen.push(isActive), { flush: 'sync' })
     const { component, load } = lazily(Content)
-    const lazy = defineDialog(component)
+    const lazy = defineSurface(component)
     void lazy.open()
     await until(() => expect(lazy.isLoading).toBe(true))
     expect(below.isTop.value).toBe(false)
@@ -159,21 +159,21 @@ describe('a dialog whose code is loading', () => {
   it('stands in the stack, so that `closeTop()` closes it', async () => {
     start(Box)
     const { component } = lazily(Content)
-    const result = defineDialog(component).open()
+    const result = defineSurface(component).open()
     await frame()
-    app.runWithContext(useDialogs).closeTop()
+    app.runWithContext(useSurfaces).closeTop()
     expect(await result).toEqual({ status: 'dismissed', reason: 'close' })
     await isEmpty()
   })
 })
 
 describe('with `whileLoading: \'show\'`', () => {
-  const options: DialogOptions = { whileLoading: 'show' }
+  const options: SurfaceOptions = { whileLoading: 'show' }
 
   it('the window comes in at once and knows that it is loading, so it can keep its size', async () => {
     start(Box)
     const { component, load } = lazily(Content)
-    const lazy = defineDialog(component, options)
+    const lazy = defineSurface(component, options)
     const stop = sizes()
     const enters = transition('enter', 'article')
     void lazy.open()
@@ -188,7 +188,7 @@ describe('with `whileLoading: \'show\'`', () => {
     expect(await stop()).toEqual(['220x120'])
   })
 
-  it.each<[string, DialogOptions['whileLoading'], string]>([
+  it.each<[string, SurfaceOptions['whileLoading'], string]>([
     ['pixels', { minWidth: 200, minHeight: 100 }, '220x120'],
     ['CSS lengths', { minWidth: '200px', minHeight: 'min(100px, 50vh)' }, '220x120'],
     ['a height only', { minHeight: 100 }, '20x120'],
@@ -201,7 +201,7 @@ describe('with `whileLoading: \'show\'`', () => {
     const { component, load } = lazily(Content)
     const stop = sizes()
     const enters = transition('enter', 'article')
-    void defineDialog(component).open({}, { whileLoading })
+    void defineSurface(component).open({}, { whileLoading })
     await enters
     expect(texts()).toEqual([])
     load()
@@ -212,11 +212,11 @@ describe('with `whileLoading: \'show\'`', () => {
 
   it('a size without a name is an error that changes nothing', async () => {
     startWith({ presentations: { adaptive: Box }, sizes: { adaptive: { md: { minWidth: 200 } } } })
-    void defineDialog(Content).open({ text: 'below' })
+    void defineSurface(Content).open({ text: 'below' })
     await shows('below')
-    expect(() => defineDialog(Content).open({}, { mode: 'replace', whileLoading: 'lg' })).toThrow('no size "lg" for the presentation "adaptive"')
+    expect(() => defineSurface(Content).open({}, { mode: 'replace', whileLoading: 'lg' })).toThrow('no size "lg" for the presentation "adaptive"')
     expect(texts()).toEqual(['below'])
-    expect(app.runWithContext(useDialogs).stack.value).toHaveLength(1)
+    expect(app.runWithContext(useSurfaces).stack.value).toHaveLength(1)
   })
 
   describe('one name has a size of its own in each presentation', () => {
@@ -232,21 +232,21 @@ describe('with `whileLoading: \'show\'`', () => {
       const { component } = lazily(defineComponent({ render: () => h('section') }))
       // Without the element that Box itself shows while it is loading, the placeholder decides
       style.textContent = 'article i { display: none !important }'
-      void defineDialog(component, { presentation: { base: 'panel', lg: 'modal' }, whileLoading: 'md' }).open()
+      void defineSurface(component, { presentation: { base: 'panel', lg: 'modal' }, whileLoading: 'md' }).open()
       await until(() => expect(width()).toBe(expected))
     })
 
     it('a presentation that has no such size is an error at every width', async () => {
       await page.viewport(500, 700)
       startWith({ ...names, sizes })
-      const dialog = defineDialog(Content, { presentation: { base: 'panel', lg: 'modal' }, whileLoading: 'lg' })
-      expect(() => dialog.open()).toThrow('no size "lg" for the presentation "modal"')
+      const surface = defineSurface(Content, { presentation: { base: 'panel', lg: 'modal' }, whileLoading: 'lg' })
+      expect(() => surface.open()).toThrow('no size "lg" for the presentation "modal"')
     })
 
-    it('nothing around the dialog needs no size', async () => {
+    it('nothing around the surface needs no size', async () => {
       startWith({ ...names, sizes })
       const { component, load } = lazily(Content)
-      void defineDialog(component, { presentation: { base: 'panel', lg: false }, whileLoading: 'md' }).open()
+      void defineSurface(component, { presentation: { base: 'panel', lg: false }, whileLoading: 'md' }).open()
       for (let n = 0; n < 3; n++) await frame()
       expect(root.childElementCount).toBe(0)
       load()
@@ -254,10 +254,10 @@ describe('with `whileLoading: \'show\'`', () => {
     })
   })
 
-  it.each<[string, DialogOptions['whileLoading']]>([['a size', { minWidth: 200 }], ['a name', 'md']])('without a presentation there is nothing to show before the content, with %s', async (_name, whileLoading) => {
+  it.each<[string, SurfaceOptions['whileLoading']]>([['a size', { minWidth: 200 }], ['a name', 'md']])('without a presentation there is nothing to show before the content, with %s', async (_name, whileLoading) => {
     start()
     const { component, load } = lazily(Content)
-    const lazy = defineDialog(component, { whileLoading })
+    const lazy = defineSurface(component, { whileLoading })
     void lazy.open()
     for (let n = 0; n < 3; n++) await frame()
     expect(root.childElementCount).toBe(0)
@@ -269,19 +269,19 @@ describe('with `whileLoading: \'show\'`', () => {
 
   it('the one below is not active any more', async () => {
     start(Box)
-    void defineDialog(Content).open({ text: 'below' })
+    void defineSurface(Content).open({ text: 'below' })
     await shows('below')
     const { component } = lazily(Content)
-    void defineDialog(component, options).open()
+    void defineSurface(component, options).open()
     await until(() => expect(contexts.get('below')?.isActive.value).toBe(false))
   })
 })
 
-describe('a kept dialog', () => {
+describe('a kept surface', () => {
   it.each(['hide', 'show', 'md'] as const)('that opens while its code loads comes in, and keeps its component after that, with `%s`', async (whileLoading) => {
     const { component, load } = lazily(Content)
-    const lazy = defineDialog(component, { whileLoading })
-    startWith({ presentations: { adaptive: Box }, sizes: { adaptive: { md: { minWidth: 200 } } } }, { page: () => h(DialogHost, { dialog: lazy, keepMounted: true }) })
+    const lazy = defineSurface(component, { whileLoading })
+    startWith({ presentations: { adaptive: Box }, sizes: { adaptive: { md: { minWidth: 200 } } } }, { page: () => h(SurfaceHost, { surface: lazy, keepMounted: true }) })
     await frame()
     expect(lazy.isLoading).toBe(false)
     void lazy.open({ text: 'one' })
@@ -302,8 +302,8 @@ describe('a kept dialog', () => {
   it('from the server is not loading: its content is there', async () => {
     const isServer = ref(true)
     const { component, load } = lazily(Content)
-    const [onServer, lazy] = [defineDialog(Content), defineDialog(component)]
-    const begin = await serve(() => h(DialogHost, { dialog: isServer.value ? onServer : lazy, open: true }), { presentations: { adaptive: Box } })
+    const [onServer, lazy] = [defineSurface(Content), defineSurface(component)]
+    const begin = await serve(() => h(SurfaceHost, { surface: isServer.value ? onServer : lazy, open: true }), { presentations: { adaptive: Box } })
     isServer.value = false
     begin()
     await frame()

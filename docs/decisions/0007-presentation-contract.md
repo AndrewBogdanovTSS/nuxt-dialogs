@@ -5,8 +5,8 @@ date: 2026-12-27
 supersedes: null
 invariants:
   - The package renders no element of its own, except an empty one in the place of content that is still loading and has a size; it sets no role and never moves focus; enforced by `pnpm evidence`.
-  - A window comes into the page with its content, unless the dialog asks for `whileLoading`; enforced by `pnpm evidence`.
-  - A dialog without a `<DialogHost>` of its own, whose anchor is inside another dialog, renders inside that dialog and leaves it active; enforced by `pnpm evidence`.
+  - A window comes into the page with its content, unless the surface asks for `whileLoading`; enforced by `pnpm evidence`.
+  - A surface without a `<SurfaceHost>` of its own, whose anchor is inside another surface, renders inside that surface and leaves it active; enforced by `pnpm evidence`.
   - Every presentation type of this record has a section in the documentation and a page in the playground; enforced by `pnpm evidence`.
 review_by: 2027-12-27
 enforce_owner: Andrii Bohdanov
@@ -20,41 +20,41 @@ The package opens a modal, a tooltip and a mega menu in the same way, but they a
 on the page. The native `<dialog>` has the role `dialog`, and only `alertdialog` may replace it, so it
 is wrong for a tooltip, a menu or a banner. They also treat focus in different ways.
 
-A presentation cannot get the focus right on its own. It does not know which dialogs are open above
+A presentation cannot get the focus right on its own. It does not know which surfaces are open above
 it, that it is closed but kept in the page, or where the focus was before.
 
 ## Decision
 
 The package renders no element of its own, sets no role and never moves focus. The presentation does,
 and the package tells it what it needs. The only style that the package sets is the `display: none` of
-a closed dialog, such as a kept one (DEC-0006). There is one exception, for a dialog that asks for it: an
+a closed surface, such as a kept one (DEC-0006). There is one exception, for a surface that asks for it: an
 empty element that holds the size of content that is still loading.
 
 ### What the package gives
 
-The presentation calls `useDialogContext()`, and so can any component inside the dialog. Nothing comes as
+The presentation calls `useSurfaceContext()`, and so can any component inside the surface. Nothing comes as
 a prop: a prop that the presentation does not declare would end up on its root element, and `open` on a
 `<dialog>` shows it.
 
 | Name       | Meaning                                                                                                       |
 |------------|---------------------------------------------------------------------------------------------------------------|
-| `open`     | False for a closed dialog that is kept in the page, and from the start of the leave transition                |
-| `isActive` | False while a dialog of the stack is open above and is not inside this one. Detached dialogs do not count (DEC-0003), nor does one that the user cannot see yet. `isTop` is only about the order of closing |
-| `opener`   | The element that had the focus when the dialog opened. When it belongs to a dialog that is no longer open, such as a replaced one or one below that closed first, the opener of that dialog. Null when there is none or it is gone |
+| `open`     | False for a closed surface that is kept in the page, and from the start of the leave transition                |
+| `isActive` | False while a surface of the stack is open above and is not inside this one. Detached surfaces do not count (DEC-0003), nor does one that the user cannot see yet. `isTop` is only about the order of closing |
+| `opener`   | The element that had the focus when the surface opened. When it belongs to a surface that is no longer open, such as a replaced one or one below that closed first, the opener of that surface. Null when there is none or it is gone |
 | `anchor`   | The element from DEC-0005                                                                                     |
 | `level`    | The number for the z-index                                                                                    |
 | `isLoading` | The content is not there yet. A presentation sees it only with `whileLoading` |
-| `presentation` | Its name, or null when nothing stands around the dialog (DEC-0004) |
-| `resolve`, `dismiss` | For a component deep inside. The dialog itself and the presentation can emit these events |
+| `presentation` | Its name, or null when nothing stands around the surface (DEC-0004) |
+| `resolve`, `dismiss` | For a component deep inside. The surface itself and the presentation can emit these events |
 
-A dialog whose anchor is inside another dialog renders inside that dialog, unless it has a
-`<DialogHost>` of its own. So a menu in a modal is within the reach of the modal's focus trap, and a
+A surface whose anchor is inside another surface renders inside that surface, unless it has a
+`<SurfaceHost>` of its own. So a menu in a modal is within the reach of the modal's focus trap, and a
 native modal `<dialog>` does not make it inert. It comes after the content in the slot of the presentation,
 or at the end of the root element when there is no presentation.
 
-The package puts a `<Transition name="dialog">` around the presentation, or around the dialog itself when
-it has none. So the classes `dialog-enter-active`, `dialog-leave-active` and the others go to its root,
-and that has to be one element. The dialog stays mounted, with its props and its state, until the leave
+The package puts a `<Transition name="surface">` around the presentation, or around the surface itself when
+it has none. So the classes `surface-enter-active`, `surface-leave-active` and the others go to its root,
+and that has to be one element. The surface stays mounted, with its props and its state, until the leave
 transition has ended. With another root, such as a `<Teleport>`, it goes away as soon as it closes.
 
 ### While the content loads
@@ -63,13 +63,13 @@ The code of a lazy component takes time, and so does the data of an async `setup
 The option `whileLoading` says what the user sees until then:
 
 ```ts
-defineDialog(LazyAddressForm)                                                       // `hide`: nothing, then the whole dialog
-defineDialog(LazyAddressForm, { whileLoading: 'show' })                             // the window, which draws a skeleton itself
-defineDialog(LazyAddressForm, { whileLoading: { minWidth: 480, minHeight: 300 } })  // the window, with the place of the content held
-defineDialog(LazyAddressForm, { whileLoading: 'md' })                               // the same, with a size from the config
+defineSurface(LazyAddressForm)                                                       // `hide`: nothing, then the whole surface
+defineSurface(LazyAddressForm, { whileLoading: 'show' })                             // the window, which draws a skeleton itself
+defineSurface(LazyAddressForm, { whileLoading: { minWidth: 480, minHeight: 300 } })  // the window, with the place of the content held
+defineSurface(LazyAddressForm, { whileLoading: 'md' })                               // the same, with a size from the config
 
 // nuxt.config.ts: one name, and a size of its own in each presentation
-dialogs: {
+hoverboard: {
   sizes: {
     modal: { sm: { minWidth: 320 }, md: { minWidth: 480, minHeight: 300 } },
     panel: { sm: { minWidth: 280 }, md: { minWidth: 360, minHeight: '100vh' } }
@@ -78,16 +78,16 @@ dialogs: {
 ```
 
 - By default the window waits for its content. It comes in at its full size and does not jump.
-- `isLoading` of the dialog is true while it is open and its content is not there, so that a button can
-  show it. The dialog is in the stack all that time, so `closeTop()` closes it.
+- `isLoading` of the surface is true while it is open and its content is not there, so that a button can
+  show it. The surface is in the stack all that time, so `closeTop()` closes it.
 - A size is for the content and not for the window, so that the paddings of any presentation fit. It is a
   minimum: content that is bigger still changes the window.
-- The name of a size means the one of the presentation that the dialog opens in. With names by breakpoint
+- The name of a size means the one of the presentation that the surface opens in. With names by breakpoint
   (DEC-0004), `md` is the one of the panel on a phone and the one of the modal on a wide screen.
-- A name that no presentation has is a type error. When a presentation that the dialog can open in does not
+- A name that no presentation has is a type error. When a presentation that the surface can open in does not
   have it, `open()` throws before anything changes, at every width. Sizes for a presentation that nobody has
   registered stop the build.
-- Without a presentation there is no window, so the dialog always waits.
+- Without a presentation there is no window, so the surface always waits.
 - The code of the presentation and that of the content load at the same time.
 
 ### What a modal presentation does
@@ -110,27 +110,27 @@ dialogs: {
 | Popover dialog  | Mini-cart, quick shop    | `<dialog popover>`                             | Moves in, can leave                |
 | Mega menu       | Shop navigation          | `<nav>`, its button has `aria-expanded`        | Stays on the button                |
 | Tooltip         | Hint for an icon         | Role `tooltip`, trigger has `aria-describedby` | Stays on the trigger               |
-| None            | `presentation: false`, a dialog with its own window | Whatever the component renders | The component does all of the above |
+| None            | `presentation: false`, a surface with its own window | Whatever the component renders | The component does all of the above |
 
 The package does not ship these. Each one is a component to copy: documented with its element, role,
 focus and keys, and shown in the playground. A new type comes with both.
 
 ## Consequences
 
-- A focus trap switched on when the component mounts is a mistake: a kept dialog is mounted while it is
+- A focus trap switched on when the component mounts is a mistake: a kept surface is mounted while it is
   closed. The trap follows `open` and `isActive`.
-- A dialog that is open in the first HTML has no opener. A native `<dialog open>` from the server is not
+- A surface that is open in the first HTML has no opener. A native `<dialog open>` from the server is not
   modal: the presentation closes it and calls `showModal()` after hydration.
-- A dialog rendered inside another one can be cut off by its `overflow`. The top layer, which
+- A surface rendered inside another one can be cut off by its `overflow`. The top layer, which
   `popover` uses, avoids that.
 - Scroll lock belongs to the presentation too.
-- Hot reload works on an open dialog. A new template shows at once and keeps what was typed. A new script
-  of the dialog or of its presentation starts that component again: the dialog stays open and can answer,
-  but what was typed is gone. A new script of the page with its `<DialogHost>` closes it with `unmounted`.
-- With `mode: 'replace'` the old dialog leaves at once, so the page is bare until the content of the new one
+- Hot reload works on an open surface. A new template shows at once and keeps what was typed. A new script
+  of the surface or of its presentation starts that component again: the surface stays open and can answer,
+  but what was typed is gone. A new script of the page with its `<SurfaceHost>` closes it with `unmounted`.
+- With `mode: 'replace'` the old surface leaves at once, so the page is bare until the content of the new one
   is there. Steps of one form should show their window, or load their code before.
 - The focus stays on the page until the window comes in, and the user can still use the page. A button that
-  must not open two dialogs has to look at `isLoading`.
+  must not open two surfaces has to look at `isLoading`.
 - `test/browser/hot-reload.browser.ts` and the step `playground` cover hot reload, the second one with a real
   development server.
 - `test/browser/loading.browser.ts` holds the size of a window from its first frame on, and `test/nuxt` does

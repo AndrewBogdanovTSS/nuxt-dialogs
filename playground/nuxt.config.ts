@@ -1,8 +1,8 @@
 import { breakpoints } from './breakpoints'
 
 export default defineNuxtConfig({
-  modules: ['nuxt-dialogs', '@unocss/nuxt'],
-  dialogs: {
+  modules: ['vue-hoverboard', '@unocss/nuxt'],
+  hoverboard: {
     presentations: {
       adaptive: 'AppAdaptive',
       modal: 'AppModal',
@@ -16,7 +16,7 @@ export default defineNuxtConfig({
     },
     breakpoints
   },
-  app: { head: { title: 'nuxt-dialogs', htmlAttrs: { lang: 'en' } } },
+  app: { head: { title: 'vue-hoverboard', htmlAttrs: { lang: 'en' } } },
   compatibilityDate: '2026-12-01',
   devtools: { enabled: false },
   telemetry: false

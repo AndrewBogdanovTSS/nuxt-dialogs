@@ -14,7 +14,7 @@ const cwd = fileURLToPath(new URL('../fixtures/layers', import.meta.url))
 describe('an app made of layers', async () => {
   await setup({ rootDir: cwd, browser: true })
 
-  it('takes a dialog and its presentation from the layer that overrides them', async () => {
+  it('takes a surface and its presentation from the layer that overrides them', async () => {
     const { page, complaints } = await openPage(url('/'))
     await page.click('#ask')
     expect(await page.textContent('body > .brand-adaptive > .brand h2')).toBe('Delete?')

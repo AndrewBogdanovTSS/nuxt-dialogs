@@ -12,7 +12,7 @@ const { role = 'dialog' } = defineProps<{
   describedBy?: string
 }>()
 const emit = defineEmits<{ dismiss: [] }>()
-const { open, opener } = useDialogContext()
+const { open, opener } = useSurfaceContext()
 const box = useTemplateRef('box')
 
 const onUpdate = (isOpen: boolean) => {
@@ -27,7 +27,7 @@ watch(open, (isOpen) => {
 
 <template>
   <!-- One root element for the transition. Its background is the backdrop, and the overlay locks the page. -->
-  <div ref="box" class="reka-dialog fixed inset-0 z-10 bg-slate-900/40">
+  <div ref="box" class="reka-modal fixed inset-0 z-10 bg-slate-900/40">
     <DialogRoot :open @update:open="onUpdate">
       <DialogOverlay class="absolute inset-0" />
       <DialogContent
@@ -47,7 +47,7 @@ watch(open, (isOpen) => {
 </template>
 
 <style>
-.reka-dialog.dialog-enter-active, .reka-dialog.dialog-leave-active, .reka-content { transition: opacity 200ms, translate 200ms; }
-.reka-dialog.dialog-enter-from, .reka-dialog.dialog-leave-to { opacity: 0; translate: none; }
-.reka-dialog:is(.dialog-enter-from, .dialog-leave-to) .reka-content { translate: var(--dialog-from, 0 1rem); }
+.reka-modal.surface-enter-active, .reka-modal.surface-leave-active, .reka-content { transition: opacity 200ms, translate 200ms; }
+.reka-modal.surface-enter-from, .reka-modal.surface-leave-to { opacity: 0; translate: none; }
+.reka-modal:is(.surface-enter-from, .surface-leave-to) .reka-content { translate: var(--surface-from, 0 1rem); }
 </style>

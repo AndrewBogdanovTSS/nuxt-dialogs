@@ -1,25 +1,25 @@
 import { defineComponent, h } from 'vue'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
-import { defineDialog, useDialogContext, useDialogs } from '../../src/runtime'
-import type { DialogContext } from '../../src/runtime'
+import { defineSurface, useSurfaceContext, useSurfaces } from '../../src/runtime'
+import type { SurfaceContext } from '../../src/runtime'
 import { app, Ask, isEmpty, rests, root, shows, start, texts, transition, until } from './setup'
 
 /** The context of each presentation, in the order of opening. */
-const contexts: DialogContext[] = []
-const contextAt = (index: number): DialogContext => {
+const contexts: SurfaceContext[] = []
+const contextAt = (index: number): SurfaceContext => {
   const context = contexts[index]
-  if (!context) throw new Error(`there is no dialog ${index}`)
+  if (!context) throw new Error(`there is no surface ${index}`)
   return context
 }
 
 const Framed = defineComponent({
   setup(_, { slots }) {
-    contexts.push(useDialogContext())
+    contexts.push(useSurfaceContext())
     return () => h('article', slots.default?.())
   }
 })
 
-const ask = defineDialog(Ask)
+const ask = defineSurface(Ask)
 
 /** A focused button on the page, or inside `parent`. */
 const focusedButton = (parent: Element = document.body) => {
@@ -57,11 +57,11 @@ describe('open, isTop, isActive and level', () => {
     const [lower, upper] = [contextAt(0), contextAt(1)]
     expect([lower, upper].map(({ isTop, isActive, level }) => [isTop.value, isActive.value, level.value]))
       .toEqual([[false, false, 1], [true, true, 2]])
-    app.runWithContext(useDialogs).closeTop()
+    app.runWithContext(useSurfaces).closeTop()
     expect([lower.isTop.value, lower.isActive.value]).toEqual([true, true])
   })
 
-  it('a detached dialog takes nothing from the one below it', async () => {
+  it('a detached surface takes nothing from the one below it', async () => {
     start(Framed)
     void ask.open({ text: 'modal' })
     void ask.open({ text: 'banner' }, { mode: 'detached' })
@@ -105,7 +105,7 @@ describe('opener', () => {
     expect(contextAt(1).opener.value).toBeNull()
   })
 
-  it('is an element of the dialog below when that one stays open', async () => {
+  it('is an element of the surface below when that one stays open', async () => {
     start(Framed)
     void ask.open({ text: 'lower' })
     await shows('lower')
@@ -116,14 +116,14 @@ describe('opener', () => {
     expect(contextAt(1).opener.value).toBe(inside)
   })
 
-  it('is the one of the dialog below when that one closes first', async () => {
+  it('is the one of the surface below when that one closes first', async () => {
     const button = focusedButton()
     start(Framed)
     const lower = ask.open({ text: 'lower' })
     await shows('lower')
     await rests()
     root.querySelector('button')?.focus()
-    void defineDialog(Ask).open({ text: 'upper' })
+    void defineSurface(Ask).open({ text: 'upper' })
     await shows('lower', 'upper')
     ask.close()
     await lower
@@ -134,7 +134,7 @@ describe('opener', () => {
     expect(contextAt(1).opener.value).toBeNull()
   })
 
-  it('is the one of the dialog that this one replaced, also after several of them', async () => {
+  it('is the one of the surface that this one replaced, also after several of them', async () => {
     const button = focusedButton()
     start(Framed)
     void ask.open({ text: 'first' })
@@ -148,7 +148,7 @@ describe('opener', () => {
     button.remove()
   })
 
-  it('is the focused element when that was outside the dialog that this one replaced', async () => {
+  it('is the focused element when that was outside the surface that this one replaced', async () => {
     start(Framed)
     void ask.open({ text: 'first menu' })
     await shows('first menu')
@@ -159,7 +159,7 @@ describe('opener', () => {
     next.remove()
   })
 
-  it('is the one of a dialog that is still leaving', async () => {
+  it('is the one of a surface that is still leaving', async () => {
     const button = focusedButton()
     start(Framed)
     const answered = ask.open({ text: 'step one' })
@@ -175,10 +175,10 @@ describe('opener', () => {
   })
 })
 
-describe('useDialogContext()', () => {
+describe('useSurfaceContext()', () => {
   const Deep = defineComponent({
     setup() {
-      const { resolve, dismiss } = useDialogContext<number>()
+      const { resolve, dismiss } = useSurfaceContext<number>()
       return () => h('p', [h('button', { class: 'yes', onClick: () => resolve(7) }), h('button', { class: 'no', onClick: dismiss })])
     }
   })
@@ -189,14 +189,14 @@ describe('useDialogContext()', () => {
     ['.no', { status: 'dismissed', reason: 'user' }]
   ])('a deep child answers with `%s`', async (selector, expected) => {
     start()
-    const result = defineDialog(Around).open()
+    const result = defineSurface(Around).open()
     await shows('deep')
     root.querySelector<HTMLElement>(selector)?.click()
     expect(await result).toEqual(expected)
   })
 
-  it('throws outside of a dialog', () => {
+  it('throws outside of a surface', () => {
     start()
-    expect(() => app.runWithContext(() => useDialogContext())).toThrow('inside a dialog')
+    expect(() => app.runWithContext(() => useSurfaceContext())).toThrow('inside a surface')
   })
 })

@@ -1,7 +1,7 @@
 <script lang="ts">
 import { LazyConfirm } from '#components'
 
-const quickShop = defineDialog(LazyConfirm, { presentation: false })
+const quickShop = defineSurface(LazyConfirm, { presentation: false })
 </script>
 
 <script setup lang="ts">
@@ -20,8 +20,8 @@ const open = computed({
     <NuxtLink v-for="to in ['/shop?product=1&color=red', '/shop?product=2&color=red', '/later', '/slow']" :key="to" :to="to">
       {{ to }}
     </NuxtLink>
-    <DialogHost
-      v-model:open="open" :dialog="quickShop" :props="{ message: `Product ${route.query.product}` }"
+    <SurfaceHost
+      v-model:open="open" :surface="quickShop" :props="{ message: `Product ${route.query.product}` }"
       @result="log.push($event.status === 'resolved' ? 'resolved' : $event.reason)"
     />
   </main>

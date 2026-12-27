@@ -1,20 +1,20 @@
-/** What `defineDialog` was given. A host needs it to show a closed dialog and to open one itself. */
+/** What `defineSurface` was given. A host needs it to show a closed surface and to open one itself. */
 import type { Component } from 'vue'
-import type { DialogOptions } from './types'
+import type { SurfaceOptions } from './types'
 
 interface Definition {
   readonly component: Component
-  readonly options: DialogOptions
+  readonly options: SurfaceOptions
 }
 
 const definitions = new WeakMap<object, Definition>()
 
-export const setDefinition = (dialog: object, definition: Definition): void => {
-  definitions.set(dialog, definition)
+export const setDefinition = (surface: object, definition: Definition): void => {
+  definitions.set(surface, definition)
 }
 
-export const definitionOf = (dialog: object): Definition => {
-  const definition = definitions.get(dialog)
-  if (!definition) throw new Error('This is not a dialog. A <DialogHost> takes what defineDialog() returned')
+export const definitionOf = (surface: object): Definition => {
+  const definition = definitions.get(surface)
+  if (!definition) throw new Error('This is not a surface. A <SurfaceHost> takes what defineSurface() returned')
   return definition
 }

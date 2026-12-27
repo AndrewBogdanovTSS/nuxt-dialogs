@@ -1,24 +1,24 @@
 import { computed, defineComponent, h, inject, KeepAlive, provide, ref, shallowRef } from 'vue'
 import { describe, expect, it } from 'vite-plus/test'
-import { defineDialog, DialogHost, useDialogContext, useDialogs } from '../../src/runtime'
+import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/runtime'
 import { app, Ask, click, isEmpty, root, shows, start, texts, until } from './setup'
 
-const ask = defineDialog(Ask)
+const ask = defineSurface(Ask)
 
-/** The texts of the dialogs in the page, and of those in the automatic host. */
+/** The texts of the surfaces in the page, and of those in the automatic host. */
 const places = () => {
   const inPage = [...root.querySelectorAll('main section')].map((section) => section.firstElementChild?.textContent)
   return { page: inPage, automatic: texts().filter((text) => !inPage.includes(text)) }
 }
 
 describe('without a slot', () => {
-  it('renders its dialog at its place, where the dialog sees what the parent provides', async () => {
+  it('renders its surface at its place, where the surface sees what the parent provides', async () => {
     const Reader = defineComponent({ setup: () => () => h('section', [h('b', inject('page', 'nothing'))]) })
-    const reader = defineDialog(Reader)
+    const reader = defineSurface(Reader)
     const Page = defineComponent({
       setup() {
         provide('page', 'from the page')
-        return () => h('div', [h(DialogHost, { dialog: reader })])
+        return () => h('div', [h(SurfaceHost, { surface: reader })])
       }
     })
     start(undefined, { page: () => h(Page) })
@@ -33,13 +33,13 @@ describe('without a slot', () => {
     const levels: number[] = []
     const Seven = defineComponent({
       setup() {
-        const { level, resolve } = useDialogContext<number>()
+        const { level, resolve } = useSurfaceContext<number>()
         levels.push(level.value)
         return () => h('section', [h('button', { onClick: () => resolve(7) }, 'seven')])
       }
     })
-    const seven = defineDialog(Seven)
-    start(undefined, { page: () => h(DialogHost, { dialog: seven }) })
+    const seven = defineSurface(Seven)
+    start(undefined, { page: () => h(SurfaceHost, { surface: seven }) })
     const result = seven.open()
     await shows('seven')
     click('main button')
@@ -49,11 +49,11 @@ describe('without a slot', () => {
   })
 })
 
-it('gives the dialog the props of the host, and those of open() win', async () => {
+it('gives the surface the props of the host, and those of open() win', async () => {
   const Pair = defineComponent({ props: { a: String, b: String }, setup: (props) => () => h('section', [h('b', `${props.a} ${props.b}`)]) })
-  const pair = defineDialog(Pair)
+  const pair = defineSurface(Pair)
   const b = ref('host')
-  start(undefined, { page: () => h(DialogHost, { dialog: pair, props: { a: 'host', b: b.value } }) })
+  start(undefined, { page: () => h(SurfaceHost, { surface: pair, props: { a: 'host', b: b.value } }) })
   void pair.open({ a: 'open' })
   await shows('open host')
   b.value = 'later'
@@ -63,11 +63,11 @@ it('gives the dialog the props of the host, and those of open() win', async () =
 describe('with slots', () => {
   const Card = defineComponent({ setup: (_, { slots }) => () => h('section', [h('b', slots.default?.()), h('i', slots.footer?.())]) })
 
-  it('gives them to the dialog, and they share the state of the page', async () => {
-    const card = defineDialog(Card)
+  it('gives them to the surface, and they share the state of the page', async () => {
+    const card = defineSurface(Card)
     const typed = ref('one')
     start(undefined, {
-      page: () => [h('u', typed.value), h(DialogHost, { dialog: card }, {
+      page: () => [h('u', typed.value), h(SurfaceHost, { surface: card }, {
         default: () => h('input', { value: typed.value, onInput: (event: Event) => { typed.value = (event.target as HTMLInputElement).value } }),
         footer: () => `typed: ${typed.value}`
       })]
@@ -85,25 +85,25 @@ describe('with slots', () => {
 })
 
 describe('two kinds of hosts, one stack', () => {
-  it('a dialog without a host of its own renders in the automatic one', async () => {
-    const other = defineDialog(Ask)
-    start(undefined, { page: () => h(DialogHost, { dialog: ask }) })
+  it('a surface without a host of its own renders in the automatic one', async () => {
+    const other = defineSurface(Ask)
+    start(undefined, { page: () => h(SurfaceHost, { surface: ask }) })
     void other.open({ text: 'other' })
     void ask.open({ text: 'mine' })
-    void app.runWithContext(useDialogs).open(Ask, { text: 'loose' })
+    void app.runWithContext(useSurfaces).open(Ask, { text: 'loose' })
     await until(() => expect(places()).toEqual({ page: ['mine'], automatic: ['other', 'loose'] }))
-    const { stack, closeTop } = app.runWithContext(useDialogs)
+    const { stack, closeTop } = app.runWithContext(useSurfaces)
     expect(stack.value.map(({ level }) => level)).toEqual([1, 2, 3])
     closeTop()
     closeTop()
     await shows('other')
   })
 
-  it('a dialog that opens while the page is set up renders at its place', async () => {
+  it('a surface that opens while the page is set up renders at its place', async () => {
     const Page = defineComponent({
       setup() {
         void ask.open({ text: 'early' })
-        return () => h(DialogHost, { dialog: ask })
+        return () => h(SurfaceHost, { surface: ask })
       }
     })
     const isPage = ref(false)
@@ -112,9 +112,9 @@ describe('two kinds of hosts, one stack', () => {
     await until(() => expect(places()).toEqual({ page: ['early'], automatic: [] }))
   })
 
-  it('a dialog that is open already stays where it is', async () => {
+  it('a surface that is open already stays where it is', async () => {
     const isPage = ref(false)
-    start(undefined, { page: () => isPage.value ? h(DialogHost, { dialog: ask }) : null })
+    start(undefined, { page: () => isPage.value ? h(SurfaceHost, { surface: ask }) : null })
     void ask.open({ text: 'first' })
     await shows('first')
     const element = root.querySelector('section')
@@ -124,10 +124,10 @@ describe('two kinds of hosts, one stack', () => {
     expect([...root.querySelectorAll('section')]).toContain(element)
   })
 
-  it('of two hosts for one dialog, the one that came last takes it', async () => {
+  it('of two hosts for one surface, the one that came last takes it', async () => {
     const isSecond = ref(true)
     start(undefined, {
-      page: () => [h('div', { id: 'a' }, h(DialogHost, { dialog: ask })), isSecond.value ? h('div', { id: 'b' }, h(DialogHost, { dialog: ask })) : null]
+      page: () => [h('div', { id: 'a' }, h(SurfaceHost, { surface: ask })), isSecond.value ? h('div', { id: 'b' }, h(SurfaceHost, { surface: ask })) : null]
     })
     void ask.open({ text: 'one' })
     await until(() => expect(root.querySelector('#b section')).not.toBeNull())
@@ -140,11 +140,11 @@ describe('two kinds of hosts, one stack', () => {
 })
 
 describe('when it goes away', () => {
-  it('dismisses its dialog with the reason `unmounted`, and no other', async () => {
+  it('dismisses its surface with the reason `unmounted`, and no other', async () => {
     const isPage = ref(true)
-    start(undefined, { page: () => isPage.value ? h(DialogHost, { dialog: ask }) : null })
+    start(undefined, { page: () => isPage.value ? h(SurfaceHost, { surface: ask }) : null })
     const mine = ask.open({ text: 'mine' })
-    void app.runWithContext(useDialogs).open(Ask, { text: 'other' })
+    void app.runWithContext(useSurfaces).open(Ask, { text: 'other' })
     await shows('mine', 'other')
     isPage.value = false
     expect(await mine).toEqual({ status: 'dismissed', reason: 'unmounted' })
@@ -155,7 +155,7 @@ describe('when it goes away', () => {
 
   it('does the same when `<KeepAlive>` puts its page aside', async () => {
     const isPage = ref(true)
-    const Page = defineComponent({ name: 'Page', setup: () => () => h('div', h(DialogHost, { dialog: ask })) })
+    const Page = defineComponent({ name: 'Page', setup: () => () => h('div', h(SurfaceHost, { surface: ask })) })
     const Other = defineComponent({ name: 'Other', setup: () => () => h('p') })
     start(undefined, { page: () => h(KeepAlive, null, () => h(isPage.value ? Page : Other)) })
     const first = ask.open({ text: 'first' })
@@ -172,19 +172,19 @@ describe('when it goes away', () => {
   })
 })
 
-it('knows its dialog when a `ref` holds it', async () => {
+it('knows its surface when a `ref` holds it', async () => {
   const current = ref(ask)
-  start(undefined, { page: () => h(DialogHost, { dialog: current.value }) })
+  start(undefined, { page: () => h(SurfaceHost, { surface: current.value }) })
   void ask.open({ text: 'mine' })
   await until(() => expect(places()).toEqual({ page: ['mine'], automatic: [] }))
   expect(current.value.isOpen).toBe(true)
 })
 
-it('follows a change of its dialog', async () => {
-  const other = defineDialog(Ask)
+it('follows a change of its surface', async () => {
+  const other = defineSurface(Ask)
   const current = shallowRef(ask)
   const isOpen = computed(() => [ask.isOpen, other.isOpen])
-  start(undefined, { page: () => h(DialogHost, { dialog: current.value }) })
+  start(undefined, { page: () => h(SurfaceHost, { surface: current.value }) })
   void ask.open({ text: 'old' })
   await until(() => expect(places().page).toEqual(['old']))
   current.value = other
@@ -194,7 +194,7 @@ it('follows a change of its dialog', async () => {
   expect(isOpen.value).toEqual([true, true])
 })
 
-it('leaves nothing in the page after its dialog has closed', async () => {
+it('leaves nothing in the page after its surface has closed', async () => {
   start()
   void ask.open()
   await shows('ask')

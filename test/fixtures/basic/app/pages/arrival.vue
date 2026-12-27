@@ -1,7 +1,7 @@
 <script lang="ts">
 import { LazyConfirm } from '#components'
 
-const hello = defineDialog(LazyConfirm, { presentation: false })
+const hello = defineSurface(LazyConfirm, { presentation: false })
 </script>
 
 <script setup lang="ts">

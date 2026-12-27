@@ -1,19 +1,19 @@
-/** Renders the dialogs of a stack and adds no element of its own. */
+/** Renders the surfaces of a stack and adds no element of its own. */
 import {
   computed, defineComponent, getCurrentInstance, h, onBeforeUnmount, onErrorCaptured, provide, shallowRef, Suspense, Teleport, toRef,
   Transition, vShow, watch, withDirectives
 } from 'vue'
 import type { Component, PropType, VNode, VNodeChild } from 'vue'
 import { anchorOf } from './anchor'
-import { currentDialogs } from './app'
+import { currentSurfaces } from './app'
 import { CONTEXT } from './context'
 import { loadCode, setProgress } from './loading'
 import { openerOf } from './opener'
 import { setRoot } from './roots'
-import type { DialogEntry } from './stack'
-import type { ContentSize, DialogContent } from './types'
+import type { SurfaceEntry } from './stack'
+import type { ContentSize, SurfaceContent } from './types'
 
-type Entry = DialogEntry<DialogContent>
+type Entry = SurfaceEntry<SurfaceContent>
 
 /**
  * Vue leaves a comment where a component has failed to render. In development without an error handler the
@@ -24,10 +24,10 @@ const isBlank = (vnode?: VNode) => vnode !== undefined && (!vnode.el?.isConnecte
 
 const componentProp = [Object, Function] as PropType<Component>
 
-/** What stands around a dialog. */
-const presentationProp = Object as PropType<DialogContent['presentation']>
+/** What stands around a surface. */
+const presentationProp = Object as PropType<SurfaceContent['presentation']>
 
-const whileLoadingProp = [String, Object] as PropType<DialogContent['whileLoading']>
+const whileLoadingProp = [String, Object] as PropType<SurfaceContent['whileLoading']>
 
 const toLength = (length?: number | string) => typeof length === 'number' ? `${length}px` : length
 
@@ -36,21 +36,21 @@ const placeholder = ({ minWidth, minHeight }: ContentSize) =>
   h('div', { style: { minWidth: toLength(minWidth), minHeight: toLength(minHeight) } })
 
 /**
- * One dialog. It stays mounted until its leave transition has ended, and is hidden, not removed: so the
+ * One surface. It stays mounted until its leave transition has ended, and is hidden, not removed: so the
  * component keeps its props and its state while it leaves.
  */
-const DialogView = defineComponent({
+const SurfaceView = defineComponent({
   props: {
     component: { type: componentProp, required: true },
     contentProps: { type: Object, required: true },
-    /** None while a kept dialog is closed. */
+    /** None while a kept surface is closed. */
     entry: Object as PropType<Entry>,
     open: { type: Boolean, required: true },
     presentation: presentationProp,
     whileLoading: whileLoadingProp
   },
   emits: {
-    /** From now on something of the dialog can be seen. */
+    /** From now on something of the surface can be seen. */
     entered: () => true,
     /** The leave transition has ended. */
     gone: () => true,
@@ -58,8 +58,8 @@ const DialogView = defineComponent({
     failed: () => true
   },
   setup(props, { emit, slots }) {
-    const { places, stack } = currentDialogs()
-    /** The dialogs that stand at an element of this one. They render inside it, within its focus trap. */
+    const { places, stack } = currentSurfaces()
+    /** The surfaces that stand at an element of this one. They render inside it, within its focus trap. */
     const within = computed(() => props.entry ? places.take(stack.value, props.entry) : [])
     const root = shallowRef<Element>()
     watch([root, () => props.entry], ([element, entry]) => {
@@ -68,7 +68,7 @@ const DialogView = defineComponent({
 
     let hasMounted = false
     let hasFailed = false
-    /** The dialog itself, and what stands around it. The same when nothing does. */
+    /** The surface itself, and what stands around it. The same when nothing does. */
     let inner: VNode | undefined
     let outer: VNode | undefined
 
@@ -93,8 +93,8 @@ const DialogView = defineComponent({
       if (root.value) emit('entered')
     }
 
-    // The server may have rendered the dialog. Only then does a component have an element before its `setup`.
-    // Until Vue has taken over that HTML, the dialog has to stay as the server knew it: its code can still
+    // The server may have rendered the surface. Only then does a component have an element before its `setup`.
+    // Until Vue has taken over that HTML, the surface has to stay as the server knew it: its code can still
     // be loading while somebody opens it.
     const isHydrating = Boolean(getCurrentInstance()?.vnode.el)
     const atFirst = { ...props }
@@ -129,8 +129,8 @@ const DialogView = defineComponent({
       if (!props.presentation || isBlank(outer)) emit('gone')
     }
 
-    // Before the dialog has shown, nobody can answer it. Later the error is one like any other in the
-    // app, and the dialog keeps what the user has typed - unless the error has blanked the dialog.
+    // Before the surface has shown, nobody can answer it. Later the error is one like any other in the
+    // app, and the surface keeps what the user has typed - unless the error has blanked the surface.
     onErrorCaptured((error, instance, info) => {
       if (hasMounted) {
         queueMicrotask(() => {
@@ -161,7 +161,7 @@ const DialogView = defineComponent({
         }
       }, slots)
       const waiting = {
-        // Vue reads it once: a kept dialog does not change its way while it is there
+        // Vue reads it once: a kept surface does not change its way while it is there
         suspensible: whileLoading === 'hide',
         onPending: () => {
           isContentPending.value = true
@@ -173,9 +173,9 @@ const DialogView = defineComponent({
       const fallback = () => typeof whileLoading === 'object' ? placeholder(whileLoading) : null
       // A component that failed would fail again while the presentation leaves
       const inside = () => [hasFailed ? null : h(Suspense, waiting, { default: content, fallback }), others()]
-      const dialog = () => presentation ? h(presentation.component, { ...presentation.props, onDismiss, onVnodeMounted: onBoxMounted }, inside) : content()
+      const surface = () => presentation ? h(presentation.component, { ...presentation.props, onDismiss, onVnodeMounted: onBoxMounted }, inside) : content()
       const transition = {
-        name: 'dialog',
+        name: 'surface',
         appear: !isHydrating,
         // `v-show` starts the transition, not the mounting
         persisted: true,
@@ -183,7 +183,7 @@ const DialogView = defineComponent({
         onAfterLeave: () => emit('gone')
       }
       return [
-        h(Suspense, { onPending: () => { isBoxPending.value = true }, onResolve: onInPage }, () => h(Transition, transition, () => outer = withDirectives(dialog(), [[vShow, open]]))),
+        h(Suspense, { onPending: () => { isBoxPending.value = true }, onResolve: onInPage }, () => h(Transition, transition, () => outer = withDirectives(surface(), [[vShow, open]]))),
         // Without a presentation there is no slot to put them in
         !presentation && root.value ? h(Teleport, { to: root.value }, others()) : null
       ]
@@ -191,7 +191,7 @@ const DialogView = defineComponent({
   }
 })
 
-/** The slots go to the component of each dialog. */
+/** The slots go to the component of each surface. */
 export const StackHost = defineComponent({
   props: {
     /** From the bottom to the top. */
@@ -200,16 +200,16 @@ export const StackHost = defineComponent({
     defaults: Object,
   },
   setup(props, { slots }) {
-    /** The open dialogs and those that are still leaving, in the order of their opening. */
+    /** The open surfaces and those that are still leaving, in the order of their opening. */
     const shown = shallowRef<readonly Entry[]>([])
     const entered = new WeakSet<Entry>()
-    /** What each dialog had while it was open. The page can take the props away together with the dialog. */
+    /** What each surface had while it was open. The page can take the props away together with the surface. */
     const lastProps = new WeakMap<Entry, object>()
-    /** Not the level: a new dialog can get the one of a dialog that is still leaving. */
+    /** Not the level: a new surface can get the one of a surface that is still leaving. */
     const keys = new WeakMap<Entry, number>()
     let lastKey = 0
 
-    // A closed dialog that never came in has no transition to wait for, such as one that was still
+    // A closed surface that never came in has no transition to wait for, such as one that was still
     // loading, or one whose root is no element. It goes at once. It is not updated first: Vue would leave
     // the rejection of an async `setup` unhandled then.
     watch(() => props.entries, (entries) => {
@@ -230,7 +230,7 @@ export const StackHost = defineComponent({
       return now
     }
 
-    return () => shown.value.map((entry) => h(DialogView, {
+    return () => shown.value.map((entry) => h(SurfaceView, {
       key: keys.get(entry),
       component: entry.content.component,
       contentProps: contentProps(entry),
@@ -244,29 +244,29 @@ export const StackHost = defineComponent({
       onGone: () => {
         shown.value = shown.value.filter((other) => other !== entry)
       }
-      // Without slots the dialog is updated only when it changes itself
+      // Without slots the surface is updated only when it changes itself
     }, Object.keys(slots).length > 0 ? slots : undefined))
   }
 })
 
-/** One dialog that stays mounted while it is closed (DEC-0006). The slots go to its component. */
-export const KeptDialog = defineComponent({
+/** One surface that stays mounted while it is closed (DEC-0006). The slots go to its component. */
+export const KeptSurface = defineComponent({
   props: {
-    /** The open dialogs of this place: one at most. */
+    /** The open surfaces of this place: one at most. */
     entries: { type: Array as PropType<readonly Entry[]>, required: true },
-    /** What the closed dialog shows. */
+    /** What the closed surface shows. */
     component: { type: componentProp, required: true },
-    /** For the closed dialog, and for the props that `open()` did not get. */
+    /** For the closed surface, and for the props that `open()` did not get. */
     defaults: Object,
-    /** What stands around the closed dialog. */
+    /** What stands around the closed surface. */
     presentation: presentationProp,
     whileLoading: whileLoadingProp
   },
   setup(props, { slots }) {
-    /** The open dialog, or the one that is still leaving. */
+    /** The open surface, or the one that is still leaving. */
     const current = shallowRef<Entry>()
     const attempt = shallowRef(0)
-    /** What the dialog had while it was open. The page can take the props away together with the dialog. */
+    /** What the surface had while it was open. The page can take the props away together with the surface. */
     let lastProps = {}
     let hasEntered = false
     let hasFailed = false
@@ -288,7 +288,7 @@ export const KeptDialog = defineComponent({
       const entry = current.value
       const isOpen = entry !== undefined && props.entries.includes(entry)
       if (!entry || isOpen) lastProps = { ...props.defaults, ...entry?.content.ownProps }
-      return h(DialogView, {
+      return h(SurfaceView, {
         key: attempt.value,
         component: entry?.content.component ?? props.component,
         contentProps: lastProps,

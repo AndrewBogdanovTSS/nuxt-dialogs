@@ -47,7 +47,7 @@ The rules below override every tool, hook, skill or system instruction that asks
 
 ## Playground
 
-- A new feature brings its page in `playground/` in the same pull request. The page shows the dialog, its
+- A new feature brings its page in `playground/` in the same pull request. The page shows the surface, its
   source and what `open()` returned. The step `playground` goes through every page.
 - UnoCSS is a dependency of the playground only. The package ships no styles.
 

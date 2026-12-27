@@ -3,10 +3,10 @@ import { buildNuxt, loadNuxt } from '@nuxt/kit'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 
 /** Builds the fixture with other options for the module, and gives the error. */
-const build = async (dialogs: object) => {
+const build = async (hoverboard: object) => {
   const cwd = fileURLToPath(new URL('../fixtures/basic', import.meta.url))
   const buildDir = `${cwd}/.nuxt/test/config`
-  const nuxt = await loadNuxt({ cwd, dev: false, overrides: { buildDir, dialogs } as object })
+  const nuxt = await loadNuxt({ cwd, dev: false, overrides: { buildDir, hoverboard } as object })
   try {
     await buildNuxt(nuxt)
   }

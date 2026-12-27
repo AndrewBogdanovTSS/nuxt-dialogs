@@ -1,14 +1,16 @@
 {
-  "name": "nuxt-dialogs",
+  "name": "vue-hoverboard",
   "version": "0.0.0",
   "type": "module",
-  "description": "Headless, typed, promise-based dialog stack for Nuxt.",
+  "description": "Every surface above your page, for Vue and Nuxt. Headless, typed, promise-based.",
   "keywords": [
     "nuxt",
     "nuxt-module",
     "vue",
     "dialog",
     "modal",
+    "overlay",
+    "popover",
     "headless"
   ],
   "license": "MIT",
@@ -139,7 +141,7 @@
         "reader": "vitest",
         "timeoutMs": 180000,
         "on": "ci",
-        "why": "The playground is what people copy from. Its types, its static build, every page in Chromium, and edits of an open dialog in development. In CI only: it builds a whole app."
+        "why": "The playground is what people copy from. Its types, its static build, every page in Chromium, and edits of an open surface in development. In CI only: it builds a whole app."
       },
       {
         "name": "commits",

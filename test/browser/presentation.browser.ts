@@ -2,7 +2,7 @@ import { defineComponent, h, ref } from 'vue'
 import type { Component } from 'vue'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { page } from 'vite-plus/test/browser/context'
-import { defineDialog, DialogHost, useDialogContext, useDialogs } from '../../src/runtime'
+import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/runtime'
 import { app, Ask, isEmpty, root, shows, startWith, transition, until, warnings } from './setup'
 
 const names: (string | null)[] = []
@@ -12,7 +12,7 @@ const framed = (kind: string): Component => defineComponent({
   props: { title: { type: String, default: '' } },
   emits: ['dismiss'],
   setup(props, { emit, slots }) {
-    names.push(useDialogContext().presentation.value)
+    names.push(useSurfaceContext().presentation.value)
     return () => h('article', { class: kind, title: props.title }, [slots.default?.(), h('input'), h('button', { class: 'close', onClick: () => emit('dismiss') })])
   }
 })
@@ -21,10 +21,10 @@ const presentations = { adaptive: framed('adaptive'), modal: framed('modal'), pa
 const breakpoints = { md: 600, lg: 1000 }
 const begin = (more: Parameters<typeof startWith>[1] = {}) => startWith({ presentations, breakpoints }, more)
 
-const ask = defineDialog(Ask)
+const ask = defineSurface(Ask)
 const around = (text: string) => {
   const section = [...root.querySelectorAll('section')].find((element) => element.firstElementChild?.textContent === text)
-  return section?.parentElement?.className.split(' ').filter((name) => !name.startsWith('dialog-')).join(' ') || section?.parentElement?.localName
+  return section?.parentElement?.className.split(' ').filter((name) => !name.startsWith('surface-')).join(' ') || section?.parentElement?.localName
 }
 const input = () => {
   const element = root.querySelector('input')
@@ -48,19 +48,19 @@ describe('one name', () => {
     expect(names).toEqual(['adaptive'])
   })
 
-  it.each([['the app registers none', {}, undefined], ['it is false', { presentations }, false as const]])('stands for nothing around the dialog when %s', async (_case, options, presentation) => {
+  it.each([['the app registers none', {}, undefined], ['it is false', { presentations }, false as const]])('stands for nothing around the surface when %s', async (_case, options, presentation) => {
     startWith(options)
     void ask.open({}, { presentation })
     await shows('ask')
     expect(root.firstElementChild?.localName).toBe('section')
   })
 
-  it('comes from defineDialog, and open() wins', async () => {
+  it('comes from defineSurface, and open() wins', async () => {
     begin()
-    const panel = defineDialog(Ask, { presentation: 'panel', presentationProps: { title: 'defined' } })
+    const panel = defineSurface(Ask, { presentation: 'panel', presentationProps: { title: 'defined' } })
     void panel.open({ text: 'one' })
     void panel.open({ text: 'two' }, { presentation: 'modal' })
-    void app.runWithContext(useDialogs).open(Ask, { text: 'three' }, { presentation: 'panel', presentationProps: { title: 'open' } })
+    void app.runWithContext(useSurfaces).open(Ask, { text: 'three' }, { presentation: 'panel', presentationProps: { title: 'open' } })
     await shows('one', 'two', 'three')
     expect(['one', 'two', 'three'].map(around)).toEqual(['panel', 'modal', 'panel'])
     expect([...root.querySelectorAll('article')].map(({ title }) => title)).toEqual(['defined', 'defined', 'open'])
@@ -75,14 +75,14 @@ describe('one name', () => {
     expect(ask.isOpen).toBe(false)
   })
 
-  it('without a component leaves the dialog open that it would replace', () => {
+  it('without a component leaves the surface open that it would replace', () => {
     begin()
     void ask.open()
     expect(() => ask.open({}, { mode: 'replace', presentation: 'drawer' as 'panel' })).toThrow('drawer')
     expect(ask.isOpen).toBe(true)
   })
 
-  it('is its own for a dialog inside another one', async () => {
+  it('is its own for a surface inside another one', async () => {
     begin()
     void ask.open({ text: 'outer' }, { presentation: 'modal' })
     await shows('outer')
@@ -111,7 +111,7 @@ describe('one name', () => {
 })
 
 describe('names by breakpoint', () => {
-  const both = defineDialog(Ask, { presentation: { base: 'panel', lg: 'modal' } })
+  const both = defineSurface(Ask, { presentation: { base: 'panel', lg: 'modal' } })
 
   it.each([[500, 'panel'], [999, 'panel'], [1000, 'modal'], [1200, 'modal']])('at %i px it is `%s`', async (width, expected) => {
     await page.viewport(width, 700)
@@ -130,14 +130,14 @@ describe('names by breakpoint', () => {
     expect(root.firstElementChild?.matches(expected)).toBe(true)
   })
 
-  it('`false` at a breakpoint is nothing around the dialog, and not the base', async () => {
+  it('`false` at a breakpoint is nothing around the surface, and not the base', async () => {
     begin()
     void ask.open({}, { presentation: { base: 'panel', lg: false } })
     await shows('ask')
     expect(root.firstElementChild?.localName).toBe('section')
   })
 
-  it('stays while the dialog is open, with what was typed, and the next one is new', async () => {
+  it('stays while the surface is open, with what was typed, and the next one is new', async () => {
     await page.viewport(500, 700)
     begin()
     void both.open()
@@ -157,45 +157,45 @@ describe('names by breakpoint', () => {
   })
 })
 
-describe('in a `<DialogHost>`', () => {
+describe('in a `<SurfaceHost>`', () => {
   it('is the same', async () => {
-    begin({ page: () => h(DialogHost, { dialog: ask }) })
+    begin({ page: () => h(SurfaceHost, { surface: ask }) })
     void ask.open()
     await shows('ask')
     expect(root.querySelector('main > .adaptive section')).not.toBeNull()
   })
 
-  it('a kept dialog has one name, and hides that', async () => {
-    const kept = defineDialog(Ask, { presentation: 'panel' })
-    begin({ page: () => h(DialogHost, { dialog: kept, keepMounted: true }) })
+  it('a kept surface has one name, and hides that', async () => {
+    const kept = defineSurface(Ask, { presentation: 'panel' })
+    begin({ page: () => h(SurfaceHost, { surface: kept, keepMounted: true }) })
     const panel = root.querySelector<HTMLElement>('.panel')
     expect(panel?.style.display).toBe('none')
     expect(names).toEqual(['panel'])
     void kept.open()
     await until(() => expect(panel?.style.display).toBe(''))
     const leaves = transition('leave', '.panel')
-    await until(() => expect(root.querySelector('[class*=dialog-]')).toBeNull())
+    await until(() => expect(root.querySelector('[class*=surface-]')).toBeNull())
     kept.close()
     await leaves
     await until(() => expect(panel?.style.display).toBe('none'))
     expect(root.querySelector('.panel')).toBe(panel)
   })
 
-  it('a kept dialog can open with another one, and goes back to its own', async () => {
-    const kept = defineDialog(Ask, { presentation: 'panel' })
-    begin({ page: () => h(DialogHost, { dialog: kept, keepMounted: true }) })
+  it('a kept surface can open with another one, and goes back to its own', async () => {
+    const kept = defineSurface(Ask, { presentation: 'panel' })
+    begin({ page: () => h(SurfaceHost, { surface: kept, keepMounted: true }) })
     void kept.open({}, { presentation: 'modal' })
     await until(() => expect(around('ask')).toBe('modal'))
-    await until(() => expect(root.querySelector('[class*=dialog-]')).toBeNull())
+    await until(() => expect(root.querySelector('[class*=surface-]')).toBeNull())
     kept.close()
     await until(() => expect(around('ask')).toBe('panel'))
     expect(root.querySelector<HTMLElement>('.panel')?.style.display).toBe('none')
   })
 
   it('with names by breakpoint it is not kept, and says so', async () => {
-    const kept = defineDialog(Ask, { presentation: { base: 'panel', lg: 'modal' } })
+    const kept = defineSurface(Ask, { presentation: { base: 'panel', lg: 'modal' } })
     const isShown = ref(true)
-    begin({ page: () => isShown.value ? h(DialogHost, { dialog: kept, keepMounted: true }) : null })
+    begin({ page: () => isShown.value ? h(SurfaceHost, { surface: kept, keepMounted: true }) : null })
     expect(root.querySelector('section')).toBeNull()
     expect(warnings.join()).toContain('keep-mounted')
     const first = kept.open({ text: 'one' })

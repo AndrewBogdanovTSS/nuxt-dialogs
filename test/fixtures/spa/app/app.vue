@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { LazyNotice } from '#components'
 
-const notice = defineDialog(LazyNotice)
+const notice = defineSurface(LazyNotice)
 const status = ref('none')
 const show = async () => {
   const result = await notice.open()

@@ -1,5 +1,5 @@
 export default defineNuxtConfig({
-  modules: ['nuxt-dialogs'],
+  modules: ['vue-hoverboard'],
   ssr: false,
   compatibilityDate: '2026-12-01',
   devtools: { enabled: false },

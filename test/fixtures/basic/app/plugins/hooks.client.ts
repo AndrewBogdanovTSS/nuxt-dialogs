@@ -2,11 +2,11 @@
 export default defineNuxtPlugin(({ hook }) => {
   const hooks: string[] = []
   const messageOf = ({ content }: { content: { props: object } }) => 'message' in content.props ? content.props.message : ''
-  hook('dialogs:open', (dialog) => {
-    hooks.push(`open ${messageOf(dialog)} ${dialog.level}`)
+  hook('surface:open', (surface) => {
+    hooks.push(`open ${messageOf(surface)} ${surface.level}`)
   })
-  hook('dialogs:close', (dialog, result) => {
-    hooks.push(`close ${messageOf(dialog)} ${result.status === 'resolved' ? result.value : result.reason}`)
+  hook('surface:close', (surface, result) => {
+    hooks.push(`close ${messageOf(surface)} ${result.status === 'resolved' ? result.value : result.reason}`)
   })
   Object.assign(window, { hooks })
 })

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { LazyConfirm, LazyNotice } from '#components'
 
-const confirm = defineDialog(LazyConfirm)
-const notice = defineDialog(LazyNotice, { presentation: 'modal' })
+const confirm = defineSurface(LazyConfirm)
+const notice = defineSurface(LazyNotice, { presentation: 'modal' })
 const answer = ref('none')
 
 const ask = async () => {

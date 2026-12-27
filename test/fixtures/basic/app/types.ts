@@ -1,7 +1,7 @@
 /** Nothing here runs: `vue-tsc` checks what a page gets from the auto-imports and from `#components`. */
 import { LazyConfirm } from '#components'
 
-const confirm = defineDialog(LazyConfirm)
+const confirm = defineSurface(LazyConfirm)
 
 export const answer = async (): Promise<boolean> => {
   const result = await confirm.open({ message: 'Delete?' })
@@ -17,7 +17,7 @@ export const answer = async (): Promise<boolean> => {
 // @ts-expect-error `message` is missing
 void confirm.open()
 // @ts-expect-error the type is wrong
-void useDialogs().open(LazyConfirm, { message: 1 })
+void useSurfaces().open(LazyConfirm, { message: 1 })
 // The names come from the config of the app
 void confirm.open({ message: 'Delete?' }, { presentation: 'panel' })
 void confirm.open({ message: 'Delete?' }, { presentation: { base: false, lg: 'modal' } })
@@ -31,16 +31,16 @@ void confirm.open({ message: 'Delete?' }, { presentation: 'panel', whileLoading:
 // @ts-expect-error no presentation has such a size
 void confirm.open({ message: 'Delete?' }, { whileLoading: 'xl' })
 // @ts-expect-error the value is a boolean
-useDialogContext<boolean>().resolve('yes')
+useSurfaceContext<boolean>().resolve('yes')
 
 export const listen = () => {
   const { hook } = useNuxtApp()
-  hook('dialogs:open', ({ level, content }) => {
-    const isConfirm: boolean = content.dialog === confirm
+  hook('surface:open', ({ level, content }) => {
+    const isConfirm: boolean = content.surface === confirm
     const text: string = level.toFixed()
     void [isConfirm, text]
   })
-  hook('dialogs:close', (_dialog, result) => {
+  hook('surface:close', (_surface, result) => {
     // @ts-expect-error it may be dismissed
     void result.value
     if (result.status === 'dismissed') void result.reason
