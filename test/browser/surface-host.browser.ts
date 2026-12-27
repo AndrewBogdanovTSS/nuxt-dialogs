@@ -1,6 +1,6 @@
 import { computed, defineComponent, h, inject, KeepAlive, provide, ref, shallowRef } from 'vue'
 import { describe, expect, it } from 'vite-plus/test'
-import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/runtime'
+import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/index'
 import { app, Ask, click, isEmpty, root, shows, start, texts, until } from './setup'
 
 const ask = defineSurface(Ask)

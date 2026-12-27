@@ -1,6 +1,6 @@
 import { createApp, defineComponent, h, inject } from 'vue'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
-import { createHoverboard, defineSurface, mountSurfaces } from '../../src/runtime'
+import { createHoverboard, defineSurface, mountSurfaces } from '../../src/index'
 
 const root = document.createElement('div')
 const until = (check: () => void) => vi.waitFor(check, { interval: 10, timeout: 3000 })

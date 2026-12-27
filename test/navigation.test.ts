@@ -1,7 +1,7 @@
 import { createApp, defineComponent } from 'vue'
 import { describe, expect, it } from 'vite-plus/test'
-import { beginNavigation, createHoverboard, dismissAll, endNavigation, useSurfaces } from '../src/runtime'
-import type { SurfaceOptions } from '../src/runtime'
+import { beginNavigation, createHoverboard, dismissAll, endNavigation, useSurfaces } from '../src/index'
+import type { SurfaceOptions } from '../src/index'
 
 const Note = defineComponent({ props: { text: String } })
 

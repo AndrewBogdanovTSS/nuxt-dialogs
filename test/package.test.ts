@@ -1,11 +1,25 @@
-/** Reads `dist/`, which the step `package` builds before the tests run. */
+/** What an app gets when it installs the package. Reads `dist/`, which the step `package` builds first. */
 import { readFileSync } from 'node:fs'
-import { expect, it } from 'vite-plus/test'
+import { describe, expect, it } from 'vite-plus/test'
+import manifest from '../package.json' with { type: 'json' }
 
-const importsOf = (file: string) =>
+const importsOf = (file: string) => [...new Set(
   [...readFileSync(new URL(`../dist/${file}`, import.meta.url), 'utf8').matchAll(/(?:\bfrom|\bimport)\s*\(?\s*["']([^"']+)["']/g)]
     .map(([, name]) => name)
+)]
 
-it.each(['runtime.mjs', 'runtime.d.mts'])('`%s` imports only `vue`', (file) => {
-  expect([...new Set(importsOf(file))]).toEqual(['vue'])
+describe('the package', () => {
+  it('has one entry for Vue and one for Nuxt', () => {
+    expect(Object.keys(manifest.exports)).toEqual(['.', './nuxt', './package.json'])
+  })
+
+  it.each(['index.mjs', 'index.d.mts'])('imports only `vue` in `%s`, the entry for Vue', (file) => {
+    expect(importsOf(file)).toEqual(['vue'])
+  })
+
+  it('brings nothing along, and only asks for `@nuxt/kit` when an app has it', () => {
+    expect(manifest).not.toHaveProperty('dependencies')
+    expect(Object.keys(manifest.peerDependencies)).toEqual(['@nuxt/kit', 'vue'])
+    expect(manifest.peerDependenciesMeta).toEqual({ '@nuxt/kit': { optional: true } })
+  })
 })

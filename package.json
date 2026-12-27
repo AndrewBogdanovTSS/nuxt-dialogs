@@ -28,16 +28,16 @@
   },
   "packageManager": "pnpm@12.31.0",
   "sideEffects": false,
-  "main": "./dist/module.mjs",
-  "types": "./dist/module.d.mts",
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "exports": {
     ".": {
-      "types": "./dist/module.d.mts",
-      "import": "./dist/module.mjs"
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs"
     },
-    "./runtime": {
-      "types": "./dist/runtime.d.mts",
-      "import": "./dist/runtime.mjs"
+    "./nuxt": {
+      "types": "./dist/nuxt.d.mts",
+      "import": "./dist/nuxt.mjs"
     },
     "./package.json": "./package.json"
   },
@@ -164,14 +164,18 @@
     "access": "public",
     "provenance": true
   },
-  "dependencies": {
-    "@nuxt/kit": "^4.0.0"
-  },
   "peerDependencies": {
+    "@nuxt/kit": "^4.0.0",
     "vue": "^3.5.0"
+  },
+  "peerDependenciesMeta": {
+    "@nuxt/kit": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@arethetypeswrong/core": "^0.18.5",
+    "@nuxt/kit": "^4.7.1",
     "@nuxt/schema": "^4.7.1",
     "@nuxt/test-utils": "^4.5.0",
     "@types/node": "^26.6.12",

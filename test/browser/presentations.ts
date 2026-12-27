@@ -4,7 +4,7 @@
  */
 import { DialogContent, DialogRoot, DialogTitle, PopoverAnchor, PopoverContent, PopoverRoot } from 'reka-ui'
 import { defineComponent, h, nextTick, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
-import { useSurfaceContext } from '../../src/runtime'
+import { useSurfaceContext } from '../../src/index'
 
 const focus = (element: Element | null) => {
   if (element instanceof HTMLElement) element.focus()

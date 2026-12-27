@@ -1,7 +1,7 @@
 import { defineComponent, h, ref, shallowRef } from 'vue'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
-import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/runtime'
-import type { SurfaceContext, SurfaceOptions } from '../../src/runtime'
+import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/index'
+import type { SurfaceContext, SurfaceOptions } from '../../src/index'
 import { app, Ask, isEmpty, Modal, rests, root, shows, start, texts, transition, until } from './setup'
 
 const contexts: SurfaceContext[] = []

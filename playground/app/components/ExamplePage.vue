@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SurfaceResult } from 'vue-hoverboard/runtime'
+import type { SurfaceResult } from 'vue-hoverboard'
 
 /** One example: what it shows, the result of `open()` and the code. */
 defineProps<{

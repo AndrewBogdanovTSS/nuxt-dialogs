@@ -2,8 +2,8 @@ import { defineAsyncComponent, defineComponent, h, ref, watch } from 'vue'
 import type { Component } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { page } from 'vite-plus/test/browser/context'
-import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/runtime'
-import type { SurfaceContext, SurfaceOptions } from '../../src/runtime'
+import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/index'
+import type { SurfaceContext, SurfaceOptions } from '../../src/index'
 import { app, isEmpty, root, serve, shows, start, startWith, style, texts, transition, until } from './setup'
 
 const contexts = new Map<string, SurfaceContext>()

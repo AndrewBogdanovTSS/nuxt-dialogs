@@ -2,8 +2,8 @@ import { createSSRApp, defineAsyncComponent, defineComponent, h } from 'vue'
 import type { VNodeChild } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { createHoverboard, defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../src/runtime'
-import type { HoverboardOptions } from '../src/runtime'
+import { createHoverboard, defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../src/index'
+import type { HoverboardOptions } from '../src/index'
 
 declare module '../src/core/types' {
   interface SurfacePresentations { modal: true, panel: true }

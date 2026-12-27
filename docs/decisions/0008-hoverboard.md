@@ -41,10 +41,11 @@ tooltips. It works in any Vue 3 app. Nuxt is an option.
 
 | Entry                 | For                                                              |
 |-----------------------|------------------------------------------------------------------|
-| `vue-hoverboard`      | Any Vue app. What `nuxt-dialogs/runtime` is today                |
+| `vue-hoverboard`      | Any Vue app. It was `nuxt-dialogs/runtime`                       |
 | `vue-hoverboard/nuxt` | The Nuxt module: `modules: ['vue-hoverboard/nuxt']`              |
 
-`@nuxt/kit` becomes an optional peer dependency, as in `reka-ui`. A Vue app does not install it.
+`@nuxt/kit` is an optional peer dependency, as in `reka-ui`. A Vue app does not install it, and the package
+brings no dependency along.
 
 ### Names
 
@@ -85,16 +86,17 @@ components themselves, and declares the names for its types.
 
 - The code, the tests, the playground and the records 0002 to 0007 have the new names since issue 81. Older
   commits, issues and pull requests keep the old ones, and the table above translates them.
-- Until issue 82 the entries are `vue-hoverboard` for the Nuxt module and `vue-hoverboard/runtime` for the rest.
-  Until issue 83 the automatic host and the router have functions of their own, such as `mountSurfaces()`.
+- Until issue 83 the automatic host and the router have functions of their own, such as `mountSurfaces()`.
 - The private packages of the tests and of the playground still begin with `nuxt-dialogs-`. The scripts of two
   evidence steps name them, so the step `steps` turns red when they change. That is a pull request of its own.
 - With one package, a Nuxt app without `@nuxt/kit` of its own depends on how its package manager arranges the
-  modules. Issue 41 has to install the packed package into a Nuxt app and into a Vue app before the release.
+  modules. In a trial on 2026-12-27 such an app built with npm and with pnpm, both with their default settings.
+  Issue 41 has to install the packed package into a Nuxt app and into a Vue app before the release.
 - The name does not say what the package does. The README, the description on npm and the logo need the line
   "Every surface above your page, for Vue and Nuxt".
 - The repository has the new name since 2026-12-27, and GitHub leads the old address to it. That ends when
   somebody makes a repository with the old name. `package.json` has the new address, because npm checks it when
   it publishes with provenance.
 - `vue-hoverboard` was free on npm on 2026-12-27. Nobody has looked for trademarks yet.
-- `test/package.test.ts` holds the runtime to `vue` alone. An app without Nuxt has no test yet: issue 84.
+- `test/package.test.ts` holds the package to its two entries, the first one to `vue` alone, and `@nuxt/kit` to
+  an optional peer. An app without Nuxt has no test yet: issue 84.

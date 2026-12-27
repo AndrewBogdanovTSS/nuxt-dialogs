@@ -1,7 +1,7 @@
 import { defineAsyncComponent, defineComponent, h, onUnmounted, ref, Teleport } from 'vue'
 import type { Component } from 'vue'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { defineSurface, useSurfaces } from '../../src/runtime'
+import { defineSurface, useSurfaces } from '../../src/index'
 import { app, Ask, click, errors, isEmpty, Modal, rests, root, shows, start, texts, transition, until } from './setup'
 
 describe.each([['with a presentation', Modal], ['without a presentation', undefined]])('%s', (_name, presentation) => {

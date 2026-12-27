@@ -1,7 +1,7 @@
 import { defineComponent, h } from 'vue'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
-import { defineSurface, useSurfaceContext, useSurfaces } from '../../src/runtime'
-import type { SurfaceContext } from '../../src/runtime'
+import { defineSurface, useSurfaceContext, useSurfaces } from '../../src/index'
+import type { SurfaceContext } from '../../src/index'
 import { app, Ask, isEmpty, rests, root, shows, start, texts, transition, until } from './setup'
 
 /** The context of each presentation, in the order of opening. */

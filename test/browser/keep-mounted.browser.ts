@@ -1,7 +1,7 @@
 import { defineComponent, h, onMounted, onUnmounted, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/runtime'
-import type { SurfaceContext } from '../../src/runtime'
+import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/index'
+import type { SurfaceContext } from '../../src/index'
 import { app, errors, Modal, rests, root, start, transition, until } from './setup'
 
 const mounted = vi.fn()

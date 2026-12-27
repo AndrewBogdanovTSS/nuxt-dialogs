@@ -1,3 +1,4 @@
+/** The entry `vue-hoverboard/nuxt`: the Nuxt module. Only this file needs Nuxt. */
 import { fileURLToPath } from 'node:url'
 import type { NuxtModule } from '@nuxt/schema'
 import {
@@ -21,7 +22,8 @@ export interface ModuleOptions {
   sizes?: Record<string, Record<string, { minWidth?: number | string, minHeight?: number | string }>>
 }
 
-const RUNTIME = 'vue-hoverboard/runtime'
+/** The other entry, for what the module generates. */
+const ENTRY = 'vue-hoverboard'
 
 /**
  * One stack for each Nuxt app, so for each request on the server. The host comes after the hydration, so
@@ -29,7 +31,7 @@ const RUNTIME = 'vue-hoverboard/runtime'
  */
 const plugin = ({ presentations, breakpoints, sizes }: Required<ModuleOptions>) => `import { watch } from 'vue'
 import { defineNuxtPlugin, useError, useRoute } from '#app'
-import { createHoverboard, dismissAll, endNavigation, mountSurfaces, setLeaving } from '${RUNTIME}'
+import { createHoverboard, dismissAll, endNavigation, mountSurfaces, setLeaving } from '${ENTRY}'
 import { ${[...new Set(Object.values(presentations))].join(', ')} } from '#components'
 
 export default defineNuxtPlugin({
@@ -68,7 +70,7 @@ export default defineNuxtPlugin({
 
 /** The first thing that happens in a navigation: the middleware of the app can open a surface. */
 const MIDDLEWARE = `import { defineNuxtRouteMiddleware } from '#app'
-import { beginNavigation } from '${RUNTIME}'
+import { beginNavigation } from '${ENTRY}'
 
 export default defineNuxtRouteMiddleware((to, from) => {
   if (import.meta.client) beginNavigation(to, from)
@@ -82,9 +84,9 @@ const sizeNames = (sizes: Required<ModuleOptions>['sizes']) => Object.entries(si
   .join(', ')
 
 /** So that a name without a component is a type error, and the hooks have their types. */
-const types = ({ presentations, breakpoints, sizes }: Required<ModuleOptions>) => `import type { SurfaceContent, SurfaceEntry, SurfaceResult } from '${RUNTIME}'
+const types = ({ presentations, breakpoints, sizes }: Required<ModuleOptions>) => `import type { SurfaceContent, SurfaceEntry, SurfaceResult } from '${ENTRY}'
 
-declare module '${RUNTIME}' {
+declare module '${ENTRY}' {
   interface SurfacePresentations { ${keys(presentations)} }
   interface SurfaceBreakpoints { ${keys(breakpoints)} }
   interface SurfaceSizes { ${sizeNames(sizes)} }
@@ -120,9 +122,9 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
     const file = (name: string) => fileURLToPath(new URL(name, import.meta.url))
     // When only a layer depends on this package, TypeScript does not find it from the app by its name. Every
     // type would be `any` then, without an error. So it gets the files, here and in `paths`.
-    const typeFrom = file('runtime.mjs')
-    addImports(['defineSurface', 'useSurfaces', 'useSurfaceContext'].map((name) => ({ name, from: RUNTIME, typeFrom })))
-    addComponent({ name: 'SurfaceHost', export: 'SurfaceHost', filePath: RUNTIME })
+    const typeFrom = file('index.mjs')
+    addImports(['defineSurface', 'useSurfaces', 'useSurfaceContext'].map((name) => ({ name, from: ENTRY, typeFrom })))
+    addComponent({ name: 'SurfaceHost', export: 'SurfaceHost', filePath: ENTRY })
     addPluginTemplate({
       filename: 'vue-hoverboard.mjs',
       getContents: ({ app }) => {
@@ -139,7 +141,7 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
     nuxt.hook('prepare:types', ({ tsConfig }) => {
       tsConfig.compilerOptions ??= {}
       tsConfig.compilerOptions.paths ??= {}
-      tsConfig.compilerOptions.paths[RUNTIME] = [file('runtime.d.mts')]
+      tsConfig.compilerOptions.paths[ENTRY] = [file('index.d.mts')]
     })
   }
 })
