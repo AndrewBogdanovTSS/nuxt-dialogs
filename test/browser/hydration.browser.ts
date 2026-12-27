@@ -1,0 +1,181 @@
+import { defineAsyncComponent, defineComponent, h, ref } from 'vue'
+import type { Component } from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { defineDialog, DialogHost, mountDialogs } from '../../src/runtime'
+import type { DialogsOptions } from '../../src/runtime'
+import { app, Ask, click, Modal, root, serve, shows, texts, transition, until, warnings } from './setup'
+
+const setups = vi.fn()
+const Menu = defineComponent({
+  props: { items: { type: Array as () => string[], required: true } },
+  setup(props) {
+    setups()
+    return () => h('nav', [h('input'), ...props.items.map((href) => h('a', { href }, href))])
+  }
+})
+const menu = defineDialog(Menu)
+const items = ['/shoes', '/shirts']
+
+const ask = defineDialog(Ask)
+const nav = () => root.querySelector('nav')
+const section = () => root.querySelector('section')
+const frame = () => new Promise(requestAnimationFrame)
+
+/** A page with a dialog that the server has at once, and the browser only after `load()`. */
+const serveLazy = async (component: Component, host: object, options: DialogsOptions) => {
+  let load = () => {}
+  const pending = new Promise<Component>((resolve) => { load = () => resolve(component) })
+  // Two of them: an async component loads once
+  const [onServer, dialog] = [Promise.resolve(component), pending].map((code) => defineDialog(defineAsyncComponent(() => code)))
+  let isServer = true
+  const start = await serve(() => h(DialogHost, { dialog: isServer ? onServer! : dialog!, ...host }), options)
+  isServer = false
+  start()
+  await frame()
+  return { dialog: dialog!, load }
+}
+
+beforeEach(() => {
+  setups.mockClear()
+  // Where Vue reports what does not match
+  for (const level of ['warn', 'error'] as const) vi.spyOn(console, level)
+})
+
+afterEach(() => {
+  for (const level of ['warn', 'error'] as const) expect(console[level]).not.toHaveBeenCalled()
+  vi.restoreAllMocks()
+})
+
+describe.each<[string, Component | undefined]>([['without a presentation', undefined], ['in a presentation', Modal]])('%s', (_name, adaptive) => {
+  const names = adaptive ? { presentations: { adaptive } } : {}
+  const box = () => root.querySelector<HTMLElement>(adaptive ? 'article' : 'section, nav')
+
+  it('a kept dialog keeps its nodes and its component until after the first opening', async () => {
+    const start = await serve(() => h(DialogHost, { dialog: menu, props: { items }, keepMounted: true }), names)
+    const element = nav()
+    expect(box()?.style.display).toBe('none')
+    expect([...root.querySelectorAll('a')].map((link) => link.textContent)).toEqual(items)
+    setups.mockClear()
+    start()
+    void menu.open({ items: ['/sale'] })
+    await until(() => expect(box()?.style.display).toBe(''))
+    await until(() => expect(nav()?.textContent).toBe('/sale'))
+    expect(nav()).toBe(element)
+    expect(setups).toHaveBeenCalledOnce()
+  })
+
+  it.each([['', {}], [' and is kept', { keepMounted: true }]])('a dialog that is open%s stays as it is, and leaves with its transition', async (_kept, more) => {
+    const isOpen = ref(true)
+    const opened = vi.fn()
+    const start = await serve(
+      () => h(DialogHost, { dialog: ask, open: isOpen.value, 'onUpdate:open': (value: boolean) => { isOpen.value = value }, ...more }),
+      { ...names, onOpen: opened }
+    )
+    const element = section()
+    expect(texts()).toEqual(['ask'])
+    expect(opened).not.toHaveBeenCalled()
+    start()
+    const enters = vi.fn()
+    void transition('enter', adaptive ? 'article' : 'section').then(enters)
+    for (let n = 0; n < 3; n++) {
+      expect(box()?.className).toBe('')
+      await frame()
+    }
+    expect(section()).toBe(element)
+    expect(opened).toHaveBeenCalledOnce()
+    expect(ask.isOpen).toBe(true)
+    const leaves = transition('leave', adaptive ? 'article' : 'section')
+    click('.x')
+    await leaves
+    expect(isOpen.value).toBe(false)
+    await until(() => expect(root.querySelector('[class*=dialog-]')).toBeNull())
+    expect(enters).not.toHaveBeenCalled()
+    const back = transition('enter', adaptive ? 'article' : 'section')
+    isOpen.value = true
+    await back
+  })
+
+  it('a lazy dialog that is open stays while its code loads', async () => {
+    const { load } = await serveLazy(Ask, { open: true }, names)
+    const element = section()
+    expect(texts()).toEqual(['ask'])
+    load()
+    await frame()
+    await frame()
+    expect(section()).toBe(element)
+    expect(box()?.className).toBe('')
+    click('.x')
+    await shows()
+  })
+
+  it('a lazy kept dialog that opens while its code loads comes in when it is there', async () => {
+    const { dialog, load } = await serveLazy(Menu, { props: { items }, keepMounted: true }, names)
+    const element = nav()
+    void dialog.open({ items: ['/sale'] })
+    await frame()
+    const enters = transition('enter', adaptive ? 'article' : 'nav')
+    load()
+    await enters
+    expect(box()?.style.display).toBe('')
+    expect(nav()).toBe(element)
+    expect([...root.querySelectorAll('a')].map((link) => link.textContent)).toEqual(['/sale'])
+  })
+
+  it('a lazy kept dialog that opens and closes while its code loads shows the props of its host again', async () => {
+    const { dialog, load } = await serveLazy(Menu, { props: { items }, keepMounted: true }, names)
+    void dialog.open({ items: ['/sale'] })
+    await frame()
+    dialog.close()
+    await frame()
+    setups.mockClear()
+    load()
+    await until(() => expect(setups).toHaveBeenCalledOnce())
+    await until(() => expect(box()?.style.display).toBe('none'))
+    await until(() => expect([...root.querySelectorAll('a')].map((link) => link.textContent)).toEqual(items))
+  })
+
+  it('a dialog that stands at an element of an open one renders inside it', async () => {
+    const start = await serve(() => h(DialogHost, { dialog: ask, open: true }), names)
+    start()
+    mountDialogs(app)
+    void defineDialog(Menu, { anchor: () => root.querySelector('.x') }).open({ items })
+    await until(() => expect(box()?.contains(nav())).toBe(true))
+  })
+})
+
+it.each([true, false])('a presentation whose code loads late finds the dialog of the server, open there: %s', async (open) => {
+  let load = () => {}
+  const late = defineAsyncComponent(() => new Promise<Component>((resolve) => { load = () => resolve(Modal) }))
+  const start = await serve(
+    () => h(DialogHost, { dialog: ask, keepMounted: true, open }), { presentations: { adaptive: Modal } }, { presentations: { adaptive: late } }
+  )
+  const element = section()
+  const article = root.querySelector('article')
+  start()
+  if (!open) void ask.open({ text: 'now' })
+  await frame()
+  load()
+  await until(() => expect(article?.style.display).toBe(''))
+  await shows(open ? 'ask' : 'now')
+  expect(section()).toBe(element)
+  // Before Vue has taken it over, the button does nothing
+  await until(() => {
+    click('.x')
+    expect(ask.isOpen).toBe(false)
+  })
+  await until(() => expect(article?.style.display).toBe('none'))
+})
+
+it('a dialog whose presentation depends on the width opens in the browser', async () => {
+  const byWidth = defineDialog(Ask, { presentation: { base: 'panel', lg: 'modal' } })
+  const start = await serve(
+    () => h(DialogHost, { dialog: byWidth, open: true }), { presentations: { panel: Modal, modal: Modal }, breakpoints: { lg: 1024 } }
+  )
+  expect(texts()).toEqual([])
+  expect(warnings).toHaveLength(1)
+  const enters = transition('enter', 'article')
+  start()
+  await enters
+  expect(texts()).toEqual(['ask'])
+  expect(warnings).toHaveLength(1)
+})

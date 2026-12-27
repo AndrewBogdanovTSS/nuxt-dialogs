@@ -17,9 +17,8 @@ type Opening = Pick<DialogContent, 'component' | 'props' | 'dialog'>
 
 /** The dialogs of one app. */
 export interface AppDialogs extends Dialogs {
-  /** On the server nothing opens. */
   readonly ssr: boolean
-  /** `host` is the place that opens the dialog itself. */
+  /** `host` is the place that opens the dialog itself. On the server only a host can open one. */
   readonly openEntry: <Value>(opening: Opening, options?: DialogOptions, host?: Place) => DialogEntry<DialogContent, Value>
   readonly places: Places
   /** What stands around a dialog with these options, at the width of this moment. */
@@ -43,19 +42,20 @@ const createAppDialogs = ({ ssr = false, onOpen, onClose, ...names }: DialogsOpt
     return chosen && { ...chosen, props: presentationProps }
   }
 
-  const stack = createDialogStack<DialogContent>({
-    ssr,
+  // The dialogs of the server open once more in the browser, and only that counts
+  const stack = createDialogStack<DialogContent>(ssr ? {} : {
     onOpen,
     onClose: (entry, result) => {
       places.tell(entry, result)
       onClose?.(entry, result)
     }
   })
+  const nowhere = createDialogStack<DialogContent>({ ssr: true })
   const isOpen = (entry: object) => stack.entries.some((other) => other === entry)
 
-  const openEntry = <Value>(opening: Opening, options: DialogOptions = {}, host = places.named(opening.dialog)) => {
+  const openEntry = <Value>(opening: Opening, options: DialogOptions = {}, host?: Place) => {
     const { dialog, props: ownProps } = opening
-    if (ssr) return stack.open<Value>({ ...opening, ownProps })
+    if (ssr && !host) return nowhere.open<Value>({ ...opening, ownProps })
 
     // First of all: a wrong name is an error, and nothing has changed then
     const presentation = presentationOf(options)
@@ -75,7 +75,7 @@ const createAppDialogs = ({ ssr = false, onOpen, onClose, ...names }: DialogsOpt
     const isLost = parent !== undefined && !isOpen(parent)
 
     const entry = stack.open<Value>(
-      { ...opening, props: { ...host?.props, ...ownProps }, ownProps, presentation, closeOnNavigation },
+      { ...opening, props: { ...(host ?? places.named(dialog))?.props, ...ownProps }, ownProps, presentation, closeOnNavigation },
       { mode: hasReplaced ? 'stack' : mode, parent: isLost ? undefined : parent }
     )
     setOpener(entry, opener, isOpen)

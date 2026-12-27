@@ -1,6 +1,7 @@
 /** An app for the tests in Chromium. Each test gets a new one. */
-import { createApp, defineComponent, h, shallowRef } from 'vue'
+import { createApp, createSSRApp, defineComponent, h, shallowRef } from 'vue'
 import type { App, Component, VNodeChild } from 'vue'
+import { renderToString } from 'vue/server-renderer'
 import { afterEach, beforeEach, expect, vi } from 'vite-plus/test'
 import { AutomaticHost } from '../../src/core/dialog-host'
 import { createDialogs } from '../../src/runtime'
@@ -33,6 +34,15 @@ export let app: App
 export let root: HTMLElement
 let style: HTMLStyleElement
 
+const listen = (to: App) => {
+  to.config.errorHandler = (error) => errors.push(error)
+  to.config.warnHandler = (warning) => {
+    if (warning.startsWith('[nuxt-dialogs]')) return void warnings.push(warning)
+    // Vue says this after each error in `setup`
+    if (!warning.includes('missing template or render function')) throw new Error(warning)
+  }
+}
+
 interface StartOptions { mount?: boolean, page?: () => VNodeChild }
 
 /** An app with the automatic host, and with a page when the test gives one. */
@@ -40,14 +50,23 @@ export const startWith = (options: DialogsOptions, { mount = true, page }: Start
   const isMounted = shallowRef(mount)
   const host = () => isMounted.value ? h(AutomaticHost) : null
   app = createApp({ render: () => page ? [h('main', [page()]), host()] : host() }).use(createDialogs(options))
-  app.config.errorHandler = (error) => errors.push(error)
-  app.config.warnHandler = (warning) => {
-    if (warning.startsWith('[nuxt-dialogs]')) return void warnings.push(warning)
-    // Vue says this after each error in `setup`
-    if (!warning.includes('missing template or render function')) throw new Error(warning)
-  }
+  listen(app)
   app.mount(root)
   return isMounted
+}
+
+/** A page that a server has rendered. Gives what the user sees before the app is there, and starts the app. */
+export const serve = async (page: () => VNodeChild, options: DialogsOptions = {}, inBrowser = options) => {
+  const create = (own: DialogsOptions) => {
+    const created = createSSRApp({ render: () => h('main', [page()]) }).use(createDialogs(own))
+    listen(created)
+    return created
+  }
+  root.innerHTML = await renderToString(create({ ssr: true, ...options }))
+  return () => {
+    app = create({ ssr: false, ...inBrowser })
+    app.mount(root)
+  }
 }
 
 /** The same with one presentation for all dialogs, or with none. */

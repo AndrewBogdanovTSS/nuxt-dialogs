@@ -1,7 +1,7 @@
 /** Renders the dialogs of a stack and adds no element of its own. */
 import {
-  computed, defineComponent, h, onBeforeUnmount, onErrorCaptured, provide, shallowRef, Suspense, Teleport, toRef, Transition, vShow,
-  watch, withDirectives
+  computed, defineComponent, getCurrentInstance, h, onBeforeUnmount, onErrorCaptured, provide, shallowRef, Suspense, Teleport, toRef,
+  Transition, vShow, watch, withDirectives
 } from 'vue'
 import type { Component, PropType, VNode, VNodeChild } from 'vue'
 import { anchorOf } from './anchor'
@@ -14,8 +14,8 @@ import type { DialogContent } from './types'
 
 type Entry = DialogEntry<DialogContent>
 
-/** Vue leaves a comment where a component has failed to render. */
-const isBlank = (vnode?: VNode) => vnode?.el?.nodeType === Node.COMMENT_NODE
+/** Vue leaves a comment where a component has failed to render. The server has no `Node` to name its type. */
+const isBlank = (vnode?: VNode) => vnode?.el?.nodeType === 8
 
 const componentProp = [Object, Function] as PropType<Component>
 
@@ -58,13 +58,32 @@ const DialogView = defineComponent({
     let inner: VNode | undefined
     let outer: VNode | undefined
 
+    const onShow = (element: Element) => {
+      root.value = element
+      emit('entered')
+    }
+
+    // The server may have rendered the dialog. Only then does a component have an element before its `setup`.
+    // Until Vue has taken over that HTML, the dialog has to stay as the server knew it: its code can still
+    // be loading while somebody opens it.
+    const isHydrating = Boolean(getCurrentInstance()?.vnode.el)
+    const fromServer = { ...props }
+    const isBoxReady = shallowRef(!isHydrating)
+    const isContentReady = shallowRef(!isHydrating)
+    const box = computed(() => isBoxReady.value ? props : fromServer)
+    const onBoxMounted = ({ el }: VNode) => {
+      isBoxReady.value = true
+      // The user sees it already, so it has no enter transition
+      if (isHydrating && fromServer.open && el instanceof Element) onShow(el)
+    }
+
     const onDismiss = () => props.entry?.dismiss('user')
     provide(CONTEXT, {
-      open: toRef(() => props.open),
-      isTop: toRef(() => props.entry?.isTop ?? false),
-      isActive: toRef(() => props.entry?.isActive ?? false),
+      open: toRef(() => box.value.open),
+      isTop: toRef(() => box.value.entry?.isTop ?? false),
+      isActive: toRef(() => box.value.entry?.isActive ?? false),
       presentation: toRef(() => props.presentation?.name ?? null),
-      level: toRef(() => props.entry?.level ?? 0),
+      level: toRef(() => box.value.entry?.level ?? 0),
       opener: toRef(() => props.entry ? openerOf(props.entry) : null),
       anchor: toRef(() => props.entry ? anchorOf(props.entry) : null),
       resolve: (value) => props.entry?.resolve(value),
@@ -98,28 +117,27 @@ const DialogView = defineComponent({
     })
 
     return (): VNodeChild => {
-      const { open, presentation } = props
+      const { open, presentation } = box.value
       const others = () => h(StackHost, { entries: within.value })
       const content = () => inner = h(props.component, {
-        ...props.contentProps,
+        ...(isContentReady.value ? props : fromServer).contentProps,
         onDismiss,
         onResolve: (value: unknown) => props.entry?.resolve(value),
-        onVnodeMounted: () => {
+        onVnodeMounted: (vnode: VNode) => {
           hasMounted = true
+          isContentReady.value = true
+          if (!presentation) onBoxMounted(vnode)
         }
       }, slots)
       // A component that failed would fail again while the presentation leaves
       const inside = () => [hasFailed ? null : h(Suspense, null, content), others()]
-      const dialog = () => presentation ? h(presentation.component, { ...presentation.props, onDismiss }, inside) : content()
+      const dialog = () => presentation ? h(presentation.component, { ...presentation.props, onDismiss, onVnodeMounted: onBoxMounted }, inside) : content()
       const transition = {
         name: 'dialog',
-        appear: true,
+        appear: !isHydrating,
         // `v-show` starts the transition, not the mounting
         persisted: true,
-        onBeforeEnter: (element: Element) => {
-          root.value = element
-          emit('entered')
-        },
+        onBeforeEnter: onShow,
         onAfterLeave: () => emit('gone')
       }
       return [
