@@ -58,11 +58,17 @@ Which host
 - The state can come from the query, the hash, a route parameter or a cookie. The package does not
   read the URL itself.
 - When the model turns false, as after the back button, the dialog is dismissed with the reason
-  `close`. The result goes to the event `result`.
+  `close`. An `open()` of the dialog turns the model true.
+- The event `result` has the result of every dialog of the host, also without a model, and also when the
+  host goes away.
 - When the dialog closes by itself, the host sets the model to false, but only if it is still true
   after the navigation. It never does that when the host unmounts. Otherwise a handler that cleans
   the query would start a second navigation on the next page.
+- When the app does not accept the false, the dialog stays closed until the model changes again.
+- When `<KeepAlive>` brings a page back whose model is still true, the dialog opens again.
 - The dialog keeps its last props until its leave transition ends. The query is already empty then.
+- With an anchor, a dialog that is open from the start opens after the page has mounted: the anchor can
+  come later in the page than its host.
 - `closeOnNavigation` dismisses only dialogs that opened before the navigation began, so a dialog that
   the new page opens stays.
 
@@ -91,5 +97,5 @@ Both
 - A modal that is open in the first HTML is visible at once, but blocks the page only after hydration.
 - A URL with a path of its own, such as `/products/1` over `/products`, works from the parent page with
   `closeOnNavigation: false`. The parent page has to stay mounted.
-- `test/browser` covers which host renders a dialog, and `keep-mounted` in the browser. There is no code
-  yet for `v-model:open`, and nothing renders on a server yet, so nothing checks those.
+- `test/browser` covers all of this in the browser, without a router. Nothing renders on a server yet, so
+  nothing checks that, nor a real navigation.

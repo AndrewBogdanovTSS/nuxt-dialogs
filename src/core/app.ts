@@ -1,18 +1,20 @@
 /** The dialogs of each app, and how a call finds its app. */
 import { computed, hasInjectionContext, inject } from 'vue'
-import type { App, InjectionKey } from 'vue'
+import type { App, Component, InjectionKey } from 'vue'
 import { readAnchor, setAnchor } from './anchor'
 import { focused, setOpener } from './opener'
 import { createPlaces } from './places'
 import type { Places } from './places'
 import { dialogAround } from './roots'
 import { createDialogStack } from './stack'
-import type { DialogResult, DialogStackOptions } from './stack'
-import type { DialogContent, DialogOptions, Dialogs } from './types'
+import type { DialogEntry, DialogStackOptions } from './stack'
+import type { DialogContent, DialogOptions, DialogProps, Dialogs, DialogValue, OpenArguments } from './types'
 
 /** The dialogs of one app. */
 export interface AppDialogs extends Dialogs {
-  readonly openContent: <Value>(content: DialogContent, options?: DialogOptions) => Promise<DialogResult<Value>>
+  /** On the server nothing opens. */
+  readonly ssr: boolean
+  readonly openEntry: <Value>(content: DialogContent, options?: DialogOptions) => DialogEntry<DialogContent, Value>
   readonly places: Places
 }
 
@@ -23,14 +25,20 @@ const inPage: AppDialogs[] = []
 
 const isBrowser = () => typeof window !== 'undefined'
 
-const createAppDialogs = (options: DialogStackOptions<DialogContent>): AppDialogs => {
-  const stack = createDialogStack(options)
+const createAppDialogs = ({ ssr = false, onOpen, onClose }: DialogStackOptions<DialogContent>): AppDialogs => {
+  const places = createPlaces()
+  const stack = createDialogStack<DialogContent>({
+    ssr,
+    onOpen,
+    onClose: (entry, result) => {
+      places.tell(entry, result)
+      onClose?.(entry, result)
+    }
+  })
   const isOpen = (entry: object) => stack.entries.some((other) => other === entry)
 
-  const places = createPlaces()
-
-  const openContent = <Value>(content: DialogContent, { mode, anchor }: DialogOptions = {}) => {
-    if (options.ssr) return stack.open<Value>(content).result
+  const openEntry = <Value>(content: DialogContent, { mode, anchor }: DialogOptions = {}) => {
+    if (ssr) return stack.open<Value>(content)
 
     // Before the dialog opens: with the mode `replace` another one closes first and can move the focus
     const opener = focused()
@@ -48,11 +56,14 @@ const createAppDialogs = (options: DialogStackOptions<DialogContent>): AppDialog
     const entry = stack.open<Value>(content, { mode: hasReplaced ? 'stack' : mode, parent: isLost ? undefined : parent })
     setOpener(entry, opener, isOpen)
     if (element && !isLost) setAnchor(entry, element, () => entry.dismiss('unmounted'))
-    return entry.result
+    return entry
   }
+
   return {
-    openContent,
-    open: (component, ...[props, options]) => openContent({ component, props: props ?? {} }, options),
+    ssr,
+    openEntry,
+    open: <C extends Component>(component: C, ...[props, options]: OpenArguments<DialogProps<C>>) =>
+      openEntry<DialogValue<C>>({ component, props: props ?? {} }, options).result,
     closeTop: stack.closeTop,
     closeAll: stack.closeAll,
     stack: computed(() => stack.entries),

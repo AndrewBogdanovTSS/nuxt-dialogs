@@ -2,7 +2,7 @@
 import { markRaw } from 'vue'
 import type { Component } from 'vue'
 import { currentDialogs } from './core/app'
-import { setComponent } from './core/definition'
+import { setDefinition } from './core/definition'
 import type { Dialog, DialogOptions, DialogProps, Dialogs, DialogValue } from './core/types'
 
 export { createDialogs } from './core/app'
@@ -24,7 +24,7 @@ export const defineDialog = <C extends Component>(
   // A `ref` would wrap it otherwise, and a `<DialogHost>` would not know it any more
   const dialog: Dialog<DialogProps<C>, DialogValue<C>> = markRaw({
     open: (...[props, options]) =>
-      currentDialogs().openContent({ component, props: props ?? {}, dialog }, { ...defaults, ...options }),
+      currentDialogs().openEntry<DialogValue<C>>({ component, props: props ?? {}, dialog }, { ...defaults, ...options }).result,
     close: () => {
       for (const entry of own().reverse()) entry.dismiss('close')
     },
@@ -32,7 +32,7 @@ export const defineDialog = <C extends Component>(
       return own().length > 0
     }
   })
-  setComponent(dialog, component)
+  setDefinition(dialog, { component, options: defaults })
   return dialog
 }
 

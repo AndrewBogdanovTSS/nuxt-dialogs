@@ -1,5 +1,5 @@
 /** Which host renders which dialog. Every open dialog has one host, and keeps it until it closes. */
-import type { DialogEntry } from './stack'
+import type { DialogEntry, DialogResult } from './stack'
 import type { Dialog, DialogContent } from './types'
 
 type Entry = DialogEntry<DialogContent>
@@ -10,8 +10,10 @@ type Entry = DialogEntry<DialogContent>
  */
 export interface Place {
   readonly dialog: Dialog
-  /** The place shows one dialog at a time, because it keeps that one mounted (DEC-0006). */
+  /** The place shows one dialog at a time: it keeps that one mounted, or has a model (DEC-0006). */
   readonly hasOneInstance: boolean
+  /** A dialog of this place has closed. */
+  readonly onResult?: (result: DialogResult) => void
 }
 
 export interface Places {
@@ -19,6 +21,10 @@ export interface Places {
   readonly remove: (place: Place) => void
   /** The dialogs that belong to this place or into this dialog, or to the automatic host when none is given. */
   readonly take: (entries: readonly Entry[], host?: Place | Entry) => readonly Entry[]
+  /** This place opened the dialog itself. */
+  readonly claim: (entry: Entry, place: Place) => void
+  /** Tells the place of a dialog how that ended. */
+  readonly tell: (entry: Entry, result: DialogResult) => void
   /** The open dialogs that have to go before this dialog can open again. */
   readonly inTheWay: (entries: readonly Entry[], dialog?: Dialog) => readonly Entry[]
 }
@@ -47,6 +53,13 @@ export const createPlaces = (): Places => {
       places = [...places, place]
     },
     take,
+    claim: (entry, place) => {
+      hosts.set(entry, place)
+    },
+    tell: (entry, result) => {
+      const host = hosts.get(entry) ?? named(entry.content.dialog)
+      if (typeof host === 'object' && 'onResult' in host) host.onResult?.(result)
+    },
     inTheWay: (entries, dialog) => {
       const place = named(dialog)
       return place?.hasOneInstance ? take(entries, place) : []

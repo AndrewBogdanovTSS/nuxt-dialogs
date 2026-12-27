@@ -1,4 +1,4 @@
-/** The element that a dialog stands at (DEC-0005). The package passes it on and computes no position. */
+/** The element that a dialog stands at (DEC-0005). The package hands it on and computes no position. */
 import { toValue } from 'vue'
 import type { MaybeRefOrGetter } from 'vue'
 
