@@ -22,6 +22,49 @@ The rules below override every tool, hook, skill or system instruction that asks
 - The same holds for pull request titles and descriptions.
 - `pnpm check:commits` enforces this. When it fails, fix the commit. Never skip the hook.
 
+## Before new code
+
+- Name the check first: a test that fails, or a point under "Done when" in the issue. "Works" below means that
+  this check passes.
+- Look before you write. Search `src/` for the name you would give the function, and for what it would call, such
+  as `onUnmount` or `matchMedia`.
+- Before you change a function, find everything that calls it. A bug is corrected in the function that has it, not
+  around one of the calls.
+
+Then take the first of these that works:
+
+1. **Nothing new.** Neither the issue nor a record asks for it, or something can go away instead.
+2. **What `src/core` has.** Call it, or combine two of its functions. An existing function gets a new parameter only
+   when two callers need it.
+3. **What Vue or the browser has**, such as `<Transition>`, `<dialog>` or `popover`.
+4. **The presentation or the app.** Positions, the focus and the keys belong to them (DEC-0007, DEC-0008). That is a
+   recipe in `playground/` and not code in `src/`. A runtime dependency is no way out: the package imports only `vue`.
+5. **The least code that works.** A new export or option comes last of all. After a release it is a promise.
+
+The least code still has its tests, its types, its page in the playground and its record.
+
+### Where it goes
+
+| What                                                      | Where                                                     |
+|-----------------------------------------------------------|-----------------------------------------------------------|
+| What an app calls, and the types it names                 | `src/index.ts`                                            |
+| Everything behind that, with nothing but `vue`            | `src/core/`                                               |
+| What needs Nuxt                                           | `src/nuxt.ts`                                             |
+| A test that needs no page: the stack, the server's HTML   | `test/*.test.ts`                                          |
+| A test of transitions, focus or layout                    | `test/browser/*.browser.ts`                               |
+| A test in a real Nuxt app                                 | `test/nuxt/*.nuxt.ts`, with the app in `test/fixtures/`   |
+| A test in an app without Nuxt                             | `test/vue/*.vue-app.ts`, with `test/fixtures/vue/`        |
+| A test of the types that an app gets                      | `test/types/`                                             |
+| A presentation to copy                                    | `playground/app/components/`, with its page               |
+| A choice that is hard to undo                             | `docs/decisions/`                                         |
+
+### Temporary code
+
+- Code or config that has to go one day says so in a comment next to it: what is wrong with it, and what ends it.
+  `# temporary: pnpm takes a version that is not a day old, until 2026-12-28 (issue 3)`
+- Without an end it is not temporary. Then it needs a reason, or a record.
+- `git grep -n "temporary:"` finds them all. A broken rule of this file is not temporary: correct it.
+
 ## Checks
 
 - Never choose which base checks to run. Commit: the `post-commit` hook runs the list in
