@@ -1,6 +1,7 @@
 /** What an app sees: a dialog, its options, and the types that come from its component. */
 import type { Component, ComputedRef, VNodeProps } from 'vue'
 import type { Anchor } from './anchor'
+import type { WhileLoading } from './loading'
 import type { Presentation } from './presentation'
 import type { DialogEntry, DialogMode, DialogResult } from './stack'
 
@@ -40,6 +41,15 @@ export type PresentationName = 'adaptive' | keyof DialogPresentations
 export type DialogPresentation = PresentationName | false
   | ({ base: PresentationName | false } & { [Breakpoint in keyof DialogBreakpoints]?: PresentationName | false })
 
+/** The names of the sizes, as keys. The Nuxt module fills it. */
+export interface DialogSizes {}
+
+/** How big the content is going to be: a number of pixels, or a CSS length. */
+export interface ContentSize {
+  minWidth?: number | string
+  minHeight?: number | string
+}
+
 export interface DialogOptions {
   /** What stands around the dialog. `adaptive` by default. */
   presentation?: DialogPresentation
@@ -57,6 +67,13 @@ export interface DialogOptions {
    * hash does not count. True by default.
    */
   closeOnNavigation?: boolean
+  /**
+   * What the user sees while the code or the data of the content is loading. `hide` by default: nothing, and
+   * then the whole dialog. `show`: its window at once, and `useDialogContext()` says `isLoading` there. With a
+   * size or the name of one, the window comes in at once too, and an empty element of that size stands in
+   * for the content. Without a presentation there is no window to show.
+   */
+  whileLoading?: 'hide' | 'show' | keyof DialogSizes | ContentSize
 }
 
 /** What a host renders. */
@@ -72,6 +89,8 @@ export interface DialogContent {
   readonly presentation?: Presentation & { readonly props?: Record<string, unknown> }
   /** False when it stays open on a new path. */
   readonly closeOnNavigation?: boolean
+  /** A size and not its name. */
+  readonly whileLoading?: WhileLoading
 }
 
 export interface Dialog<Props = any, Value = unknown> {
@@ -82,6 +101,8 @@ export interface Dialog<Props = any, Value = unknown> {
   readonly close: () => void
   /** Reactive. */
   readonly isOpen: boolean
+  /** It is open, and its content is not there yet. Reactive. */
+  readonly isLoading: boolean
 }
 
 export interface Dialogs {

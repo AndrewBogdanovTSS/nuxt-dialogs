@@ -31,7 +31,7 @@ export interface DialogEntry<Content, T = unknown> {
   readonly parent: DialogEntry<Content> | undefined
   /** The next one that `closeTop()` closes. Reactive. */
   readonly isTop: boolean
-  /** No dialog of the order is open above, except those inside this one (DEC-0007). Reactive. */
+  /** No dialog of the order that the user can see is open above, except those inside this one (DEC-0007). Reactive. */
   readonly isActive: boolean
   /** For the z-index. Above every dialog that is open, and the same until this one closes. */
   readonly level: number
@@ -53,6 +53,8 @@ export interface DialogStack<Content> {
 export interface DialogStackOptions<Content> {
   /** On the server nothing opens: every `open()` settles at once with the reason `ssr`. */
   ssr?: boolean
+  /** Whether the user can see an open dialog. Every one by default: the stack itself renders nothing. */
+  isShown?: (entry: DialogEntry<Content>) => boolean
   onOpen?: (entry: DialogEntry<Content>) => void
   onClose?: (entry: DialogEntry<Content>, result: DialogResult) => void
 }
@@ -75,7 +77,7 @@ const isWithin = <Content>(entry: DialogEntry<Content> | undefined, holder: Dial
 
 /** One for each app and never one for a module: on the server, requests share modules. */
 export const createDialogStack = <Content>(
-  { ssr = false, onOpen, onClose }: DialogStackOptions<Content> = {}
+  { ssr = false, isShown = () => true, onOpen, onClose }: DialogStackOptions<Content> = {}
 ): DialogStack<Content> => {
   const entries = shallowRef<readonly DialogEntry<Content>[]>([])
   const ordered = () => entries.value.filter(({ mode }) => mode !== 'detached')
@@ -108,7 +110,7 @@ export const createDialogStack = <Content>(
       get isActive() {
         const order = ordered()
         const place = order.indexOf(entry)
-        return place >= 0 && order.slice(place + 1).every((above) => isWithin(above, entry))
+        return place >= 0 && order.slice(place + 1).every((above) => isWithin(above, entry) || !isShown(above))
       },
       level: (entries.value.at(-1)?.level ?? 0) + 1,
       result,

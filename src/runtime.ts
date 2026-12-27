@@ -3,6 +3,7 @@ import { markRaw } from 'vue'
 import type { Component } from 'vue'
 import { currentDialogs } from './core/app'
 import { setDefinition } from './core/definition'
+import { isLoading } from './core/loading'
 import type { Dialog, DialogOptions, DialogProps, Dialogs, DialogValue } from './core/types'
 
 export { createDialogs } from './core/app'
@@ -15,7 +16,7 @@ export { beginNavigation, dismissAll, endNavigation } from './core/navigation'
 export type { NavigationRoute } from './core/navigation'
 export type { DialogEntry, DialogMode, DialogResult, DialogStackOptions, DismissReason } from './core/stack'
 export type {
-  Dialog, DialogBreakpoints, DialogContent, DialogOptions, DialogPresentation, DialogPresentations, DialogProps, Dialogs, DialogValue,
+  ContentSize, Dialog, DialogBreakpoints, DialogContent, DialogOptions, DialogPresentation, DialogPresentations, DialogProps, Dialogs, DialogSizes, DialogValue,
   PresentationName
 } from './core/types'
 
@@ -36,6 +37,9 @@ export const defineDialog = <C extends Component>(
     },
     get isOpen() {
       return own().length > 0
+    },
+    get isLoading() {
+      return own().some(isLoading)
     }
   })
   setDefinition(dialog, { component, options: defaults })

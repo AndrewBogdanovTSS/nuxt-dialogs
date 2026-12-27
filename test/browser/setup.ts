@@ -10,6 +10,7 @@ import type { DialogsOptions } from '../../src/runtime'
 declare module '../../src/core/types' {
   interface DialogPresentations { modal: true, panel: true }
   interface DialogBreakpoints { md: true, lg: true }
+  interface DialogSizes { md: true, lg: true }
 }
 
 /** Resolves with its answer, and shows its text. */

@@ -4,7 +4,8 @@ status: accepted
 date: 2026-12-27
 supersedes: null
 invariants:
-  - The package renders no element of its own, sets no role and never moves focus; enforced by `pnpm evidence`.
+  - The package renders no element of its own, except an empty one in the place of content that is still loading and has a size; it sets no role and never moves focus; enforced by `pnpm evidence`.
+  - A window comes into the page with its content, unless the dialog asks for `whileLoading`; enforced by `pnpm evidence`.
   - A dialog without a `<DialogHost>` of its own, whose anchor is inside another dialog, renders inside that dialog and leaves it active; enforced by `pnpm evidence`.
   - Every presentation type of this record has a section in the documentation and a page in the playground; enforced by `pnpm evidence`.
 review_by: 2027-12-27
@@ -26,7 +27,8 @@ it, that it is closed but kept in the page, or where the focus was before.
 
 The package renders no element of its own, sets no role and never moves focus. The presentation does,
 and the package tells it what it needs. The only style that the package sets is the `display: none` of
-a closed dialog, such as a kept one (DEC-0006).
+a closed dialog, such as a kept one (DEC-0006). There is one exception, for a dialog that asks for it: an
+empty element that holds the size of content that is still loading.
 
 ### What the package gives
 
@@ -37,10 +39,11 @@ a prop: a prop that the presentation does not declare would end up on its root e
 | Name       | Meaning                                                                                                       |
 |------------|---------------------------------------------------------------------------------------------------------------|
 | `open`     | False for a closed dialog that is kept in the page, and from the start of the leave transition                |
-| `isActive` | False while a dialog of the stack is open above and is not inside this one. Detached dialogs do not count (DEC-0003). `isTop` is only about the order of closing |
+| `isActive` | False while a dialog of the stack is open above and is not inside this one. Detached dialogs do not count (DEC-0003), nor does one that the user cannot see yet. `isTop` is only about the order of closing |
 | `opener`   | The element that had the focus when the dialog opened. When it belongs to a dialog that is no longer open, such as a replaced one or one below that closed first, the opener of that dialog. Null when there is none or it is gone |
 | `anchor`   | The element from DEC-0005                                                                                     |
 | `level`    | The number for the z-index                                                                                    |
+| `isLoading` | The content is not there yet. A presentation sees it only with `whileLoading` |
 | `presentation` | Its name, or null when nothing stands around the dialog (DEC-0004) |
 | `resolve`, `dismiss` | For a component deep inside. The dialog itself and the presentation can emit these events |
 
@@ -54,10 +57,32 @@ it has none. So the classes `dialog-enter-active`, `dialog-leave-active` and the
 and that has to be one element. The dialog stays mounted, with its props and its state, until the leave
 transition has ended. With another root, such as a `<Teleport>`, it goes away as soon as it closes.
 
+### While the content loads
+
+The code of a lazy component takes time, and so does the data of an async `setup`, that one at each opening.
+The option `whileLoading` says what the user sees until then:
+
+```ts
+defineDialog(LazyAddressForm)                                                       // `hide`: nothing, then the whole dialog
+defineDialog(LazyAddressForm, { whileLoading: 'show' })                             // the window, which draws a skeleton itself
+defineDialog(LazyAddressForm, { whileLoading: { minWidth: 480, minHeight: 300 } })  // the window, with the place of the content held
+defineDialog(LazyAddressForm, { whileLoading: 'md' })                               // the same, with a size from the config
+```
+
+- By default the window waits for its content. It comes in at its full size and does not jump.
+- `isLoading` of the dialog is true while it is open and its content is not there, so that a button can
+  show it. The dialog is in the stack all that time, so `closeTop()` closes it.
+- A size is for the content and not for the window, so that the paddings of any presentation fit. It is a
+  minimum: content that is bigger still changes the window. The app gives names to sizes under `sizes` in
+  the config of the module. A name that is not there is a type error, and an error that `open()` throws
+  before anything changes.
+- Without a presentation there is no window, so the dialog always waits.
+- The code of the presentation and that of the content load at the same time.
+
 ### What a modal presentation does
 
-1. On opening it moves the focus inside. Until the content has loaded, the focus is on the window
-   itself.
+1. On opening it moves the focus inside. With `whileLoading` the content can be missing then, and the focus
+   is on the window itself.
 2. It holds the focus while `open` and `isActive` are both true.
 3. On closing it returns the focus to `opener`, but only when the focus is still inside.
 
@@ -88,6 +113,12 @@ focus and keys, and shown in the playground. A new type comes with both.
 - A dialog rendered inside another one can be cut off by its `overflow`. The top layer, which
   `popover` uses, avoids that.
 - Scroll lock belongs to the presentation too.
+- With `mode: 'replace'` the old dialog leaves at once, so the page is bare until the content of the new one
+  is there. Steps of one form should show their window, or load their code before.
+- The focus stays on the page until the window comes in, and the user can still use the page. A button that
+  must not open two dialogs has to look at `isLoading`.
+- `test/browser/loading.browser.ts` holds the size of a window from its first frame on, and `test/nuxt` does
+  the same in a real app with a slow connection.
 - The tests in `test/browser` cover the transition and what the package gives, in Chromium. Two
   presentations that hold the focus, one with a native `<dialog>` and one with `reka-ui`, pass the same
   tests there. Both leave it to the browser or to the library which of several modals holds the focus, so
