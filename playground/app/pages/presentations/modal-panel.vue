@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { LazyShopFilters } from '#components'
 import appPanel from '~/components/AppPanel.vue?raw'
-import baseModal from '~/components/BaseModal.vue?raw'
+import baseDialog from '~/components/BaseDialog.vue?raw'
 import rekaModal from '~/components/RekaModal.vue?raw'
 import rekaPanel from '~/components/RekaPanel.vue?raw'
 import shopFilters from '~/components/ShopFilters.vue?raw'
@@ -22,7 +22,7 @@ const { result, show } = useResult()
       Focus: 'Goes to the first field, stays inside, and returns to the button',
       Keys: 'Tab and Shift+Tab move inside, Escape dismisses, Enter saves'
     }"
-    :sources="{ 'modal-panel.vue': source, 'AppPanel.vue': appPanel, 'BaseModal.vue': baseModal, 'RekaPanel.vue': rekaPanel, 'RekaModal.vue': rekaModal, 'ShopFilters.vue': shopFilters }"
+    :sources="{ 'modal-panel.vue': source, 'AppPanel.vue': appPanel, 'BaseDialog.vue': baseDialog, 'RekaPanel.vue': rekaPanel, 'RekaModal.vue': rekaModal, 'ShopFilters.vue': shopFilters }"
   >
     <p>
       A modal at the side of the screen, for something long such as the filters of a shop on a phone.

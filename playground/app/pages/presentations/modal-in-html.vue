@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { AddressForm } from '#components'
 import appModal from '~/components/AppModal.vue?raw'
-import baseModal from '~/components/BaseModal.vue?raw'
+import baseDialog from '~/components/BaseDialog.vue?raw'
 import source from './modal-in-html.vue?raw'
 
 // Not lazy: the page needs its code at once
@@ -13,7 +13,7 @@ const result = shallowRef()
 <template>
   <ExamplePage
     title="A modal in the first HTML" :result="isOpen ? 'waiting' : result"
-    :sources="{ 'modal-in-html.vue': source, 'AppModal.vue': appModal, 'BaseModal.vue': baseModal }"
+    :sources="{ 'modal-in-html.vue': source, 'AppModal.vue': appModal, 'BaseDialog.vue': baseDialog }"
   >
     <p>
       The server sends this page with the dialog open, so it is visible before any script runs. After the hydration it becomes modal:

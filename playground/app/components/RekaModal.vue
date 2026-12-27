@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** The same as `BaseModal.vue`, built on `reka-ui`: that holds the focus, knows Escape and locks the page. */
+/** The same as `BaseDialog.vue`, built on `reka-ui`: that holds the focus, knows Escape and locks the page. */
 import { DialogContent, DialogDescription, DialogOverlay, DialogRoot, DialogTitle } from 'reka-ui'
 
 defineOptions({ inheritAttrs: false })

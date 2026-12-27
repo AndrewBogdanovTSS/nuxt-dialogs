@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** What each modal here is made of: the element of the browser, which holds the focus and knows Escape. */
+/** What each modal and panel here is made of: the element of the browser, which holds the focus and knows Escape. */
 defineProps<{
   /** The name of the dialog for a screen reader. */
   title?: string

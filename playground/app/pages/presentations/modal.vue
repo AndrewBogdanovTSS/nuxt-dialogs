@@ -2,7 +2,7 @@
 import { LazyAddressForm } from '#components'
 import addressForm from '~/components/AddressForm.vue?raw'
 import appModal from '~/components/AppModal.vue?raw'
-import baseModal from '~/components/BaseModal.vue?raw'
+import baseDialog from '~/components/BaseDialog.vue?raw'
 import rekaCenter from '~/components/RekaCenter.vue?raw'
 import rekaModal from '~/components/RekaModal.vue?raw'
 import source from './modal.vue?raw'
@@ -22,7 +22,7 @@ const { result, show } = useResult()
       Focus: 'Goes to the first field, stays inside, and returns to the button',
       Keys: 'Tab and Shift+Tab move inside, Escape dismisses, Enter saves'
     }"
-    :sources="{ 'modal.vue': source, 'AppModal.vue': appModal, 'BaseModal.vue': baseModal, 'RekaCenter.vue': rekaCenter, 'RekaModal.vue': rekaModal, 'AddressForm.vue': addressForm }"
+    :sources="{ 'modal.vue': source, 'AppModal.vue': appModal, 'BaseDialog.vue': baseDialog, 'RekaCenter.vue': rekaCenter, 'RekaModal.vue': rekaModal, 'AddressForm.vue': addressForm }"
   >
     <p>
       In the middle of the screen, for something that has to be done first. The page behind waits: nobody can click it, and it does not scroll.

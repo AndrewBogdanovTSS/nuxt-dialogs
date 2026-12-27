@@ -12,8 +12,8 @@ for (const path of ['app', 'breakpoints.ts', 'uno.config.ts', 'nuxt.config.ts', 
 }
 
 const FORM = 'AddressForm.vue'
-const MODAL = 'BaseModal.vue'
-const before = new Map([FORM, MODAL].map((name) => [name, readFileSync(`${copy}/app/components/${name}`, 'utf8')]))
+const BASE = 'BaseDialog.vue'
+const before = new Map([FORM, BASE].map((name) => [name, readFileSync(`${copy}/app/components/${name}`, 'utf8')]))
 
 /** Saves the file with other text in it. */
 const edit = (name: string, from: string, to: string) => {
@@ -76,7 +76,7 @@ describe('in development', async () => {
 
   it.each([
     ['dialog', FORM, "const address = reactive({ name: ''", "const address = reactive({ name: 'edited'", 'edited'],
-    ['presentation', MODAL, 'const show = ', 'const edited = true\nvoid edited\nconst show = ', '']
+    ['presentation', BASE, 'const show = ', 'const edited = true\nvoid edited\nconst show = ', '']
   ])('a new script of the %s starts it again, still open, and it can answer', async (_name, file, from, to, name) => {
     const { page, result, typed } = await open()
     edit(file, from, to)

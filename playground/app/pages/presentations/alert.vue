@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { LazyConfirmDelete } from '#components'
 import appAlert from '~/components/AppAlert.vue?raw'
-import baseModal from '~/components/BaseModal.vue?raw'
+import baseDialog from '~/components/BaseDialog.vue?raw'
 import confirmDelete from '~/components/ConfirmDelete.vue?raw'
 import rekaAlert from '~/components/RekaAlert.vue?raw'
 import rekaModal from '~/components/RekaModal.vue?raw'
@@ -22,7 +22,7 @@ const { result, show } = useResult()
       Focus: 'Starts at the safe answer, stays inside, and returns to the button',
       Keys: 'Tab and Shift+Tab move inside, Escape is the safe answer'
     }"
-    :sources="{ 'alert.vue': source, 'AppAlert.vue': appAlert, 'BaseModal.vue': baseModal, 'RekaAlert.vue': rekaAlert, 'RekaModal.vue': rekaModal, 'ConfirmDelete.vue': confirmDelete }"
+    :sources="{ 'alert.vue': source, 'AppAlert.vue': appAlert, 'BaseDialog.vue': baseDialog, 'RekaAlert.vue': rekaAlert, 'RekaModal.vue': rekaModal, 'ConfirmDelete.vue': confirmDelete }"
   >
     <p>
       A question that wants an answer before something is gone. A screen reader reads the question at once, and a click outside does nothing.

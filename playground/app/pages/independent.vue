@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { LazyAddressForm } from '#components'
-import base from '~/components/BaseModal.vue?raw'
+import base from '~/components/BaseDialog.vue?raw'
 import form from '~/components/AddressForm.vue?raw'
 import modal from '~/components/AppModal.vue?raw'
 import panel from '~/components/AppPanel.vue?raw'
@@ -17,7 +17,7 @@ const { result, show } = useResult()
 <template>
   <ExamplePage
     title="Independent components" :result
-    :sources="{ 'independent.vue': source, 'AppPanel.vue': panel, 'AppModal.vue': modal, 'BaseModal.vue': base, 'AddressForm.vue': form }"
+    :sources="{ 'independent.vue': source, 'AppPanel.vue': panel, 'AppModal.vue': modal, 'BaseDialog.vue': base, 'AddressForm.vue': form }"
   >
     <p>
       Two components that know nothing of each other: a panel at the side of a narrow screen, and a modal from {{ breakpoints.lg }} pixels on.
