@@ -72,7 +72,10 @@ Which host
 - With an anchor, a dialog that is open from the start opens after the page has mounted: the anchor can
   come later in the page than its host.
 - `closeOnNavigation` dismisses only dialogs that opened before the navigation began, so a dialog that
-  the new page opens stays.
+  the new page opens stays. So does one that a middleware opens before it sends the user elsewhere: a
+  navigation begins before every middleware of the app, and a redirect does not begin a new one.
+- The dialogs close when the navigation has ended. One that the app refuses, or that another one
+  overtakes, closes nothing.
 
 Both
 
@@ -99,5 +102,11 @@ Both
 - A modal that is open in the first HTML is visible at once, but blocks the page only after hydration.
 - A URL with a path of its own, such as `/products/1` over `/products`, works from the parent page with
   `closeOnNavigation: false`. The parent page has to stay mounted.
-- `test/browser` covers all of this in the browser, without a router. Nothing renders on a server yet, so
-  nothing checks that, nor a real navigation.
+- While the next page loads, the page before it is still there, and so is its host. A model over the query
+  then hears that its dialog has closed, and a setter that keeps the other parameters starts a second
+  navigation. Issue 27 has to stop that.
+- In an app without pages, a redirect by a middleware does begin a new navigation: the router of Nuxt does
+  not say where it came from.
+- `test/browser` covers the hosts in the browser, without a router. `test/navigation.test.ts` and `test/nuxt`
+  cover `closeOnNavigation`, the second one with a real router. Nothing renders on a server yet, so nothing
+  checks that.

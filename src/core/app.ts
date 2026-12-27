@@ -54,7 +54,7 @@ const createAppDialogs = ({ ssr = false, onOpen, onClose, ...names }: DialogsOpt
 
     // First of all: a wrong name is an error, and nothing has changed then
     const presentation = presentationOf(options)
-    const { mode, anchor } = options
+    const { mode, anchor, closeOnNavigation } = options
 
     // Before the dialog opens: with the mode `replace` another one closes first and can move the focus
     const opener = focused()
@@ -69,7 +69,10 @@ const createAppDialogs = ({ ssr = false, onOpen, onClose, ...names }: DialogsOpt
     // An element in a dialog that is closing will soon be gone
     const isLost = parent !== undefined && !isOpen(parent)
 
-    const entry = stack.open<Value>({ ...content, presentation }, { mode: hasReplaced ? 'stack' : mode, parent: isLost ? undefined : parent })
+    const entry = stack.open<Value>(
+      { ...content, presentation, closeOnNavigation },
+      { mode: hasReplaced ? 'stack' : mode, parent: isLost ? undefined : parent }
+    )
     setOpener(entry, opener, isOpen)
     if (element && !isLost) setAnchor(entry, element, () => entry.dismiss('unmounted'))
     return entry

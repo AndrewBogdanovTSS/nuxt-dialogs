@@ -4,13 +4,20 @@ import { LazyNotice } from '#components'
 const notice = defineDialog(LazyNotice)
 const status = ref('none')
 const show = async () => {
-  status.value = (await notice.open()).status
+  const result = await notice.open()
+  status.value = result.status === 'resolved' ? 'resolved' : result.reason
 }
 </script>
 
 <template>
   <button id="show" @click="show">
     Show
+  </button>
+  <button id="query" @click="navigateTo('/?step=1')">
+    A new query
+  </button>
+  <button id="path" @click="navigateTo('/there')">
+    A new path
   </button>
   <output>{{ status }}</output>
 </template>

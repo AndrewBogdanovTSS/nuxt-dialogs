@@ -1,5 +1,7 @@
 import type { NuxtModule } from '@nuxt/schema'
-import { addComponent, addImports, addPluginTemplate, addTypeTemplate, defineNuxtModule } from '@nuxt/kit'
+import {
+  addComponent, addImports, addPluginTemplate, addRouteMiddleware, addTemplate, addTypeTemplate, defineNuxtModule
+} from '@nuxt/kit'
 
 export interface ModuleOptions {
   /**
@@ -18,21 +20,43 @@ const RUNTIME = 'nuxt-dialogs/runtime'
  * One stack for each Nuxt app, so for each request on the server. The host comes after the hydration, so
  * that the page matches the HTML of the server.
  */
-const plugin = (presentations: Record<string, string>, breakpoints: Record<string, number>) => `import { defineNuxtPlugin } from '#app'
-import { createDialogs, mountDialogs } from '${RUNTIME}'
+const plugin = (presentations: Record<string, string>, breakpoints: Record<string, number>) => `import { watch } from 'vue'
+import { defineNuxtPlugin, useError } from '#app'
+import { createDialogs, dismissAll, endNavigation, mountDialogs } from '${RUNTIME}'
 import { ${[...new Set(Object.values(presentations))].join(', ')} } from '#components'
 
 export default defineNuxtPlugin({
   name: 'nuxt-dialogs',
   enforce: 'pre',
-  setup({ vueApp, hook }) {
+  setup(nuxtApp) {
+    const { vueApp, hook } = nuxtApp
     vueApp.use(createDialogs({
       ssr: import.meta.server,
       presentations: { ${Object.entries(presentations).map(([name, component]) => `${JSON.stringify(name)}: ${component}`).join(', ')} },
       breakpoints: ${JSON.stringify(breakpoints)}
     }))
-    if (import.meta.client) hook('app:mounted', () => mountDialogs(vueApp))
+    if (import.meta.server) return
+
+    hook('app:mounted', () => {
+      mountDialogs(vueApp)
+      nuxtApp.$router.afterEach((to, _from, failure) => {
+        if (!failure) vueApp.runWithContext(() => endNavigation(to))
+      })
+    })
+    // Runs before the error page renders, so what that page opens stays
+    watch(useError(), (error) => {
+      if (error) vueApp.runWithContext(() => dismissAll('unmounted'))
+    })
   }
+})
+`
+
+/** The first thing that happens in a navigation: the middleware of the app can open a dialog. */
+const MIDDLEWARE = `import { defineNuxtRouteMiddleware } from '#app'
+import { beginNavigation } from '${RUNTIME}'
+
+export default defineNuxtRouteMiddleware((to, from) => {
+  if (import.meta.client) beginNavigation(to, from)
 })
 `
 
@@ -70,6 +94,8 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
         return plugin(presentations, breakpoints)
       }
     })
+    const { dst } = addTemplate({ filename: 'nuxt-dialogs.middleware.mjs', getContents: () => MIDDLEWARE })
+    addRouteMiddleware({ name: 'nuxt-dialogs', path: dst, global: true }, { prepend: true })
     addTypeTemplate({ filename: 'types/nuxt-dialogs.d.ts', getContents: () => types(presentations, breakpoints) })
   }
 })
