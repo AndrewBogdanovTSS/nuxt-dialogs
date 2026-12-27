@@ -15,8 +15,12 @@ import type { ContentSize, DialogContent } from './types'
 
 type Entry = DialogEntry<DialogContent>
 
-/** Vue leaves a comment where a component has failed to render. The server has no `Node` to name its type. */
-const isBlank = (vnode?: VNode) => vnode?.el?.nodeType === 8
+/**
+ * Vue leaves a comment where a component has failed to render. In development without an error handler the
+ * error stops Vue in the middle of its work: then the old element is out of the page, or there is no new one.
+ * The server has no `Node` to name the type of a comment.
+ */
+const isBlank = (vnode?: VNode) => vnode !== undefined && (!vnode.el?.isConnected || vnode.el.nodeType === 8)
 
 const componentProp = [Object, Function] as PropType<Component>
 
