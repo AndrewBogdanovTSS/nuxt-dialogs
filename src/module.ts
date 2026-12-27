@@ -14,10 +14,11 @@ export interface ModuleOptions {
   /** The smallest width of each breakpoint in pixels, for dialogs whose presentation depends on it. */
   breakpoints?: Record<string, number>
   /**
-   * How big the content of a dialog is going to be, by name, such as `{ md: { minWidth: 480, minHeight: 300 } }`.
-   * With `whileLoading: 'md'` the window of a dialog has that size before its content has loaded.
+   * How big the content of a dialog is going to be, by name and for each presentation:
+   * `{ modal: { md: { minWidth: 480, minHeight: 300 } }, panel: { md: { minWidth: 320 } } }`. With
+   * `whileLoading: 'md'` the window has the size of its presentation before the content has loaded.
    */
-  sizes?: Record<string, { minWidth?: number | string, minHeight?: number | string }>
+  sizes?: Record<string, Record<string, { minWidth?: number | string, minHeight?: number | string }>>
 }
 
 const RUNTIME = 'nuxt-dialogs/runtime'
@@ -71,13 +72,17 @@ export default defineNuxtRouteMiddleware((to, from) => {
 
 const keys = (names: object) => Object.keys(names).map((name) => `${JSON.stringify(name)}: true`).join(', ')
 
+const sizeNames = (sizes: Required<ModuleOptions>['sizes']) => Object.entries(sizes)
+  .map(([presentation, own]) => `${JSON.stringify(presentation)}: ${Object.keys(own).map((name) => JSON.stringify(name)).join(' | ') || 'never'}`)
+  .join(', ')
+
 /** So that a name without a component is a type error, and the hooks have their types. */
 const types = ({ presentations, breakpoints, sizes }: Required<ModuleOptions>) => `import type { DialogContent, DialogEntry, DialogResult } from '${RUNTIME}'
 
 declare module '${RUNTIME}' {
   interface DialogPresentations { ${keys(presentations)} }
   interface DialogBreakpoints { ${keys(breakpoints)} }
-  interface DialogSizes { ${keys(sizes)} }
+  interface DialogSizes { ${sizeNames(sizes)} }
 }
 declare module '#app' {
   interface RuntimeNuxtHooks {
@@ -101,8 +106,10 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
   setup({ presentations = {}, breakpoints = {}, sizes = {} }, nuxt) {
     const names = { presentations, breakpoints, sizes }
     if ('base' in breakpoints) throw new Error('[nuxt-dialogs] `base` is the presentation below every breakpoint, so it cannot be the name of one')
-    for (const name of ['hide', 'show']) {
-      if (name in sizes) throw new Error(`[nuxt-dialogs] \`${name}\` is a value of the option \`whileLoading\`, so it cannot be the name of a size`)
+    for (const [presentation, own] of Object.entries(sizes)) {
+      if (!(presentation in presentations)) throw new Error(`[nuxt-dialogs] There are \`sizes\` for "${presentation}", but no such presentation`)
+      const name = ['hide', 'show'].find((value) => value in own)
+      if (name) throw new Error(`[nuxt-dialogs] \`${name}\` is a value of the option \`whileLoading\`, so it cannot be the name of a size`)
     }
 
     const file = (name: string) => fileURLToPath(new URL(name, import.meta.url))

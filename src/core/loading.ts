@@ -3,18 +3,28 @@ import { shallowReactive } from 'vue'
 import type { ContentSize, DialogOptions } from './types'
 
 export interface SizeOptions {
-  /** A size for each name, for the option `whileLoading` of a dialog. */
-  sizes?: Readonly<Record<string, ContentSize>>
+  /** For each presentation its sizes by name, for the option `whileLoading` of a dialog. */
+  sizes?: Readonly<Record<string, Readonly<Record<string, ContentSize>>>>
 }
 
 export type WhileLoading = 'hide' | 'show' | ContentSize
 
-/** Gives what a dialog shows while it is loading, with the size for a name. */
-export const createSizes = ({ sizes = {} }: SizeOptions) => (option: DialogOptions['whileLoading'] = 'hide'): WhileLoading => {
+/**
+ * Gives what a dialog shows while it is loading. For the name of a size, `possible` are the presentations that
+ * the dialog can open in, and `current` is the one at the width of this moment.
+ */
+export const createSizes = ({ sizes = {} }: SizeOptions) => (
+  option: DialogOptions['whileLoading'] = 'hide', possible: readonly string[], current?: string
+): WhileLoading => {
   if (typeof option === 'object' || option === 'hide' || option === 'show') return option
-  const size = sizes[option as string]
-  if (!size) throw new Error(`There is no size "${String(option)}". Give it a \`minWidth\` or a \`minHeight\` under \`sizes\``)
-  return size
+  const sizeIn = (presentation: string): ContentSize => {
+    const size = sizes[presentation]?.[option]
+    if (!size) throw new Error(`There is no size "${String(option)}" for the presentation "${presentation}". Give it one under \`sizes\``)
+    return size
+  }
+  // Each of them, so that a missing size is an error at every width
+  for (const presentation of possible) sizeIn(presentation)
+  return current === undefined ? 'hide' : sizeIn(current)
 }
 
 export interface Progress {

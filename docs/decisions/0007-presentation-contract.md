@@ -67,15 +67,26 @@ defineDialog(LazyAddressForm)                                                   
 defineDialog(LazyAddressForm, { whileLoading: 'show' })                             // the window, which draws a skeleton itself
 defineDialog(LazyAddressForm, { whileLoading: { minWidth: 480, minHeight: 300 } })  // the window, with the place of the content held
 defineDialog(LazyAddressForm, { whileLoading: 'md' })                               // the same, with a size from the config
+
+// nuxt.config.ts: one name, and a size of its own in each presentation
+dialogs: {
+  sizes: {
+    modal: { sm: { minWidth: 320 }, md: { minWidth: 480, minHeight: 300 } },
+    panel: { sm: { minWidth: 280 }, md: { minWidth: 360, minHeight: '100vh' } }
+  }
+}
 ```
 
 - By default the window waits for its content. It comes in at its full size and does not jump.
 - `isLoading` of the dialog is true while it is open and its content is not there, so that a button can
   show it. The dialog is in the stack all that time, so `closeTop()` closes it.
 - A size is for the content and not for the window, so that the paddings of any presentation fit. It is a
-  minimum: content that is bigger still changes the window. The app gives names to sizes under `sizes` in
-  the config of the module. A name that is not there is a type error, and an error that `open()` throws
-  before anything changes.
+  minimum: content that is bigger still changes the window.
+- The name of a size means the one of the presentation that the dialog opens in. With names by breakpoint
+  (DEC-0004), `md` is the one of the panel on a phone and the one of the modal on a wide screen.
+- A name that no presentation has is a type error. When a presentation that the dialog can open in does not
+  have it, `open()` throws before anything changes, at every width. Sizes for a presentation that nobody has
+  registered stop the build.
 - Without a presentation there is no window, so the dialog always waits.
 - The code of the presentation and that of the content load at the same time.
 

@@ -1,9 +1,10 @@
 import { defineAsyncComponent, defineComponent, h, ref, watch } from 'vue'
 import type { Component } from 'vue'
-import { describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { page } from 'vite-plus/test/browser/context'
 import { defineDialog, DialogHost, useDialogContext, useDialogs } from '../../src/runtime'
 import type { DialogContext, DialogOptions } from '../../src/runtime'
-import { app, isEmpty, root, serve, shows, start, startWith, texts, transition, until } from './setup'
+import { app, isEmpty, root, serve, shows, start, startWith, style, texts, transition, until } from './setup'
 
 const contexts = new Map<string, DialogContext>()
 
@@ -196,7 +197,7 @@ describe('with `whileLoading: \'show\'`', () => {
     const Plain = defineComponent({
       setup: (_, { slots }) => () => h('article', { style: 'width: fit-content; padding: 10px' }, [h('header'), slots.default?.()])
     })
-    startWith({ presentations: { adaptive: Plain }, sizes: { md: { minWidth: 200, minHeight: 100 } } })
+    startWith({ presentations: { adaptive: Plain }, sizes: { adaptive: { md: { minWidth: 200, minHeight: 100 } } } })
     const { component, load } = lazily(Content)
     const stop = sizes()
     const enters = transition('enter', 'article')
@@ -210,18 +211,53 @@ describe('with `whileLoading: \'show\'`', () => {
   })
 
   it('a size without a name is an error that changes nothing', async () => {
-    startWith({ presentations: { adaptive: Box }, sizes: { md: { minWidth: 200 } } })
+    startWith({ presentations: { adaptive: Box }, sizes: { adaptive: { md: { minWidth: 200 } } } })
     void defineDialog(Content).open({ text: 'below' })
     await shows('below')
-    expect(() => defineDialog(Content).open({}, { mode: 'replace', whileLoading: 'lg' })).toThrow('no size "lg"')
+    expect(() => defineDialog(Content).open({}, { mode: 'replace', whileLoading: 'lg' })).toThrow('no size "lg" for the presentation "adaptive"')
     expect(texts()).toEqual(['below'])
     expect(app.runWithContext(useDialogs).stack.value).toHaveLength(1)
   })
 
-  it('without a presentation there is nothing to show before the content', async () => {
+  describe('one name has a size of its own in each presentation', () => {
+    const names = { presentations: { modal: Box, panel: Box }, breakpoints: { lg: 1024 } }
+    const sizes = { modal: { md: { minWidth: 500, minHeight: 300 } }, panel: { md: { minWidth: 100, minHeight: 50 }, lg: { minWidth: 1 } } }
+    const width = () => root.querySelector('article')?.getBoundingClientRect().width
+
+    afterEach(() => page.viewport(1200, 700))
+
+    it.each([[1200, 520], [500, 120]])('at a screen of %i pixels', async (screen, expected) => {
+      await page.viewport(screen, 700)
+      startWith({ ...names, sizes })
+      const { component } = lazily(defineComponent({ render: () => h('section') }))
+      // Without the element that Box itself shows while it is loading, the placeholder decides
+      style.textContent = 'article i { display: none !important }'
+      void defineDialog(component, { presentation: { base: 'panel', lg: 'modal' }, whileLoading: 'md' }).open()
+      await until(() => expect(width()).toBe(expected))
+    })
+
+    it('a presentation that has no such size is an error at every width', async () => {
+      await page.viewport(500, 700)
+      startWith({ ...names, sizes })
+      const dialog = defineDialog(Content, { presentation: { base: 'panel', lg: 'modal' }, whileLoading: 'lg' })
+      expect(() => dialog.open()).toThrow('no size "lg" for the presentation "modal"')
+    })
+
+    it('nothing around the dialog needs no size', async () => {
+      startWith({ ...names, sizes })
+      const { component, load } = lazily(Content)
+      void defineDialog(component, { presentation: { base: 'panel', lg: false }, whileLoading: 'md' }).open()
+      for (let n = 0; n < 3; n++) await frame()
+      expect(root.childElementCount).toBe(0)
+      load()
+      await shows('content')
+    })
+  })
+
+  it.each<[string, DialogOptions['whileLoading']]>([['a size', { minWidth: 200 }], ['a name', 'md']])('without a presentation there is nothing to show before the content, with %s', async (_name, whileLoading) => {
     start()
     const { component, load } = lazily(Content)
-    const lazy = defineDialog(component, { whileLoading: { minWidth: 200 } })
+    const lazy = defineDialog(component, { whileLoading })
     void lazy.open()
     for (let n = 0; n < 3; n++) await frame()
     expect(root.childElementCount).toBe(0)
@@ -245,7 +281,7 @@ describe('a kept dialog', () => {
   it.each(['hide', 'show', 'md'] as const)('that opens while its code loads comes in, and keeps its component after that, with `%s`', async (whileLoading) => {
     const { component, load } = lazily(Content)
     const lazy = defineDialog(component, { whileLoading })
-    startWith({ presentations: { adaptive: Box }, sizes: { md: { minWidth: 200 } } }, { page: () => h(DialogHost, { dialog: lazy, keepMounted: true }) })
+    startWith({ presentations: { adaptive: Box }, sizes: { adaptive: { md: { minWidth: 200 } } } }, { page: () => h(DialogHost, { dialog: lazy, keepMounted: true }) })
     await frame()
     expect(lazy.isLoading).toBe(false)
     void lazy.open({ text: 'one' })

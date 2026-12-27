@@ -10,7 +10,7 @@ import type { DialogsOptions } from '../../src/runtime'
 declare module '../../src/core/types' {
   interface DialogPresentations { modal: true, panel: true }
   interface DialogBreakpoints { md: true, lg: true }
-  interface DialogSizes { md: true, lg: true }
+  interface DialogSizes { adaptive: 'md' | 'lg', modal: 'md', panel: 'md' | 'lg' }
 }
 
 /** Resolves with its answer, and shows its text. */
@@ -33,7 +33,7 @@ export const errors: unknown[] = []
 export const warnings: string[] = []
 export let app: App
 export let root: HTMLElement
-let style: HTMLStyleElement
+export let style: HTMLStyleElement
 
 const listen = (to: App) => {
   to.config.errorHandler = (error) => errors.push(error)

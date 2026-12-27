@@ -7,7 +7,7 @@ import type { SizeOptions, WhileLoading } from './loading'
 import { focused, setOpener } from './opener'
 import { createPlaces } from './places'
 import type { Place, Places } from './places'
-import { createPresentations } from './presentation'
+import { createPresentations, namesIn } from './presentation'
 import type { PresentationOptions } from './presentation'
 import { dialogAround } from './roots'
 import { createDialogStack } from './stack'
@@ -41,11 +41,12 @@ const createAppDialogs = ({ ssr = false, onOpen, onClose, ...names }: DialogsOpt
   const places = createPlaces()
   const choose = createPresentations(names)
   const sizeOf = createSizes(names)
-  const whileLoadingOf: AppDialogs['whileLoadingOf'] = ({ whileLoading }) => sizeOf(whileLoading)
   const presentationOf: AppDialogs['presentationOf'] = ({ presentation, presentationProps }) => {
     const chosen = choose(presentation)
     return chosen && { ...chosen, props: presentationProps }
   }
+  const whileLoadingOf: AppDialogs['whileLoadingOf'] = ({ presentation, whileLoading }) =>
+    sizeOf(whileLoading, namesIn(presentation).filter((name) => names.presentations?.[name]), choose(presentation)?.name)
 
   // The dialogs of the server open once more in the browser, and only that counts
   const stack = createDialogStack<DialogContent>(ssr ? { isShown } : {

@@ -41,8 +41,10 @@ export type PresentationName = 'adaptive' | keyof DialogPresentations
 export type DialogPresentation = PresentationName | false
   | ({ base: PresentationName | false } & { [Breakpoint in keyof DialogBreakpoints]?: PresentationName | false })
 
-/** The names of the sizes, as keys. The Nuxt module fills it. */
+/** For each presentation the names of its sizes, such as `{ modal: 'sm' | 'md' }`. The Nuxt module fills it. */
 export interface DialogSizes {}
+
+export type SizeName = DialogSizes[keyof DialogSizes]
 
 /** How big the content is going to be: a number of pixels, or a CSS length. */
 export interface ContentSize {
@@ -70,10 +72,11 @@ export interface DialogOptions {
   /**
    * What the user sees while the code or the data of the content is loading. `hide` by default: nothing, and
    * then the whole dialog. `show`: its window at once, and `useDialogContext()` says `isLoading` there. With a
-   * size or the name of one, the window comes in at once too, and an empty element of that size stands in
-   * for the content. Without a presentation there is no window to show.
+   * size, the window comes in at once too, and an empty element of that size stands in for the content. The
+   * name of a size means the one of the presentation that the dialog opens in. Without a presentation there
+   * is no window to show.
    */
-  whileLoading?: 'hide' | 'show' | keyof DialogSizes | ContentSize
+  whileLoading?: 'hide' | 'show' | SizeName | ContentSize
 }
 
 /** What a host renders. */

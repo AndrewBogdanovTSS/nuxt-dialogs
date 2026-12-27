@@ -16,7 +16,7 @@ export { beginNavigation, dismissAll, endNavigation } from './core/navigation'
 export type { NavigationRoute } from './core/navigation'
 export type { DialogEntry, DialogMode, DialogResult, DialogStackOptions, DismissReason } from './core/stack'
 export type {
-  ContentSize, Dialog, DialogBreakpoints, DialogContent, DialogOptions, DialogPresentation, DialogPresentations, DialogProps, Dialogs, DialogSizes, DialogValue,
+  ContentSize, Dialog, DialogBreakpoints, DialogContent, DialogOptions, DialogPresentation, DialogPresentations, DialogProps, Dialogs, DialogSizes, DialogValue, SizeName,
   PresentationName
 } from './core/types'
 

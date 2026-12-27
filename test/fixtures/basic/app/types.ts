@@ -27,7 +27,8 @@ void confirm.open({ message: 'Delete?' }, { presentation: 'drawer' })
 void confirm.open({ message: 'Delete?' }, { presentation: { base: 'panel', xl: 'modal' } })
 void confirm.open({ message: 'Delete?' }, { whileLoading: 'sm' })
 void confirm.open({ message: 'Delete?' }, { whileLoading: { minHeight: '10rem' } })
-// @ts-expect-error there is no such size
+void confirm.open({ message: 'Delete?' }, { presentation: 'panel', whileLoading: 'lg' })
+// @ts-expect-error no presentation has such a size
 void confirm.open({ message: 'Delete?' }, { whileLoading: 'xl' })
 // @ts-expect-error the value is a boolean
 useDialogContext<boolean>().resolve('yes')
