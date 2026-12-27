@@ -1,0 +1,3 @@
+# Refuses a commit made as a tool, with an attribution line or with a link to a chat (AGENTS.md).
+# Plain `node`, so it also works in a worktree without node_modules.
+node scripts/check-commits.ts --message "$1"

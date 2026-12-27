@@ -1,0 +1,18 @@
+node_modules/
+dist/
+coverage/
+.nuxt/
+.output/
+*.tgz
+
+# One working copy only, never history: evidence.local.md, private notes
+*.local.*
+
+# Written by `pnpm review:start`
+review.md
+
+# Editors
+.idea/
+.vscode/
+*.swp
+.DS_Store
