@@ -28,7 +28,8 @@ const groups = {
     { to: '/features/url', title: 'URL' },
     { to: '/features/server', title: 'Server' },
     { to: '/features/layers', title: 'Layers' },
-    { to: '/features/hooks', title: 'Hooks' }
+    { to: '/features/hooks', title: 'Hooks' },
+    { to: '/features/focus', title: 'Focus' }
   ]
 }
 const link = 'block rounded-md px-3 py-1.5 hover:bg-slate-100'

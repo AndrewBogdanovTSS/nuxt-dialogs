@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Takes what the `BaseDialog.vue` of the first playground takes. `reka-ui` holds the focus, knows Escape and locks the page. */
 import { DialogContent, DialogDescription, DialogOverlay, DialogRoot, DialogTitle } from 'reka-ui'
+import type { StyleValue } from 'vue'
 
 defineOptions({ inheritAttrs: false })
 const { closedby = 'any' } = defineProps<{
@@ -13,6 +14,9 @@ const { closedby = 'any' } = defineProps<{
 }>()
 const emit = defineEmits<{ dismiss: [] }>()
 const { open, opener } = useSurfaceContext()
+const attrs = useAttrs()
+const style = computed(() => attrs.style as StyleValue)
+const rest = computed(() => ({ ...attrs, style: undefined }))
 const box = useTemplateRef('box')
 /**
  * While its content loads, the window is not in the page yet. `reka-ui` has to wait for that: only then can it hide the
@@ -35,11 +39,12 @@ watch(open, (isOpen) => {
 
 <template>
   <!-- One root element for the transition. Its background is the backdrop, and the overlay locks the page. -->
-  <div ref="box" class="backdrop fixed inset-0 z-10 bg-slate-900/40">
+  <!-- The server hides a closed surface with a style, and the browser shows it again on the root element only -->
+  <div ref="box" class="backdrop fixed inset-0 z-10 bg-slate-900/40" :style>
     <DialogRoot :open="open && isInPage" @update:open="onUpdate">
       <DialogOverlay class="absolute inset-0" />
       <DialogContent
-        force-mount v-bind="$attrs" :aria-describedby="ariaDescribedby"
+        force-mount v-bind="rest" :aria-describedby="ariaDescribedby"
         class="box absolute overflow-y-auto bg-white text-slate-900 shadow-xl"
         @interact-outside="closedby === 'closerequest' && $event.preventDefault()"
       >
