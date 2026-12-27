@@ -19,7 +19,8 @@ export default defineConfig({
     env: {
       builtin: true
     },
-    ignorePatterns: ['dist/**'],
+    // `.claude/` holds the launcher that `evidence-layer init claude` generates.
+    ignorePatterns: ['dist/**', '.claude/**'],
     options: {
       reportUnusedDisableDirectives: 'error',
       typeAware: true,
