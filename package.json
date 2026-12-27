@@ -81,6 +81,13 @@
         "why": "The TypeScript files. It does not read .vue files."
       },
       {
+        "name": "type-tests",
+        "kind": "types",
+        "command": "pnpm test:types",
+        "timeoutMs": 60000,
+        "why": "What an app gets from the types of a .vue component, read from dist/. The step types sees no .vue file."
+      },
+      {
         "name": "lockfile",
         "kind": "lockfile",
         "command": "pnpm install --frozen-lockfile --lockfile-only",
