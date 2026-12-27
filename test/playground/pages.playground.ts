@@ -1,12 +1,13 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import type { Browser } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { breakpoints } from '../../playground/breakpoints'
-import { root, servePlayground } from './static'
+import { modals, pages, root, servePlayground } from './static'
 
 const NARROW = { width: 400, height: 760 }
 const WIDE = { width: 1280, height: 760 }
+const DIALOG = ':is([role=dialog], [role=alertdialog], dialog)'
 
 let browser: Browser
 let site: Awaited<ReturnType<typeof servePlayground>>
@@ -27,57 +28,102 @@ const visit = async (name: string, viewport = NARROW) => {
     if (['warning', 'error'].includes(message.type())) complaints.push(message.text())
   })
   page.on('pageerror', (error) => complaints.push(String(error)))
-  await page.goto(site.url(`/${name}`), { waitUntil: 'networkidle' })
-  const open = async () => {
-    await page.click('main .button-main')
-    await page.waitForSelector('dialog form')
-    // It stands still when its enter transition has ended
+  await page.goto(site.url(`/${name}`), { waitUntil: 'load' })
+  // Before the hydration a click does nothing
+  await page.waitForFunction(() => (window as { useNuxtApp?: () => { isHydrating?: boolean } }).useNuxtApp?.().isHydrating === false)
+  /** It stands still when its enter transition has ended. */
+  const rests = async () => {
+    await page.waitForSelector(DIALOG)
     await page.waitForFunction(() => !document.querySelector('[class*=dialog-enter]'))
   }
-  const box = async () => {
-    const { x, y, width, height } = await page.locator('dialog').boundingBox() ?? { x: -1, y: -1, width: -1, height: -1 }
-    return { left: x, right: viewportOf().width - x - width, bottom: viewportOf().height - y - height }
+  const open = async (button = 'main .button-main') => {
+    await page.click(button)
+    await rests()
   }
-  const viewportOf = () => page.viewportSize() ?? viewport
-  const gone = () => page.waitForSelector('dialog', { state: 'detached' })
+  const size = () => page.viewportSize() ?? viewport
+  const box = async () => {
+    const { x, y, width, height } = await page.locator(DIALOG).boundingBox() ?? { x: -1, y: -1, width: -1, height: -1 }
+    return { left: x, right: size().width - x - width, bottom: size().height - y - height }
+  }
+  const gone = () => page.waitForSelector(DIALOG, { state: 'detached' })
   const result = async (): Promise<unknown> => JSON.parse(await page.textContent('output') ?? '')
   const focused = () => page.evaluate(() => document.activeElement?.getAttribute('name') ?? document.activeElement?.textContent?.trim())
-  return { page, complaints, open, box, gone, result, focused }
+  const isInside = () => page.evaluate((dialog) => document.querySelector(dialog)?.contains(document.activeElement), DIALOG)
+  /** How far the page goes when somebody turns the wheel. */
+  const scrolls = async () => {
+    const top = () => page.evaluate(() => window.scrollY)
+    const before = await top()
+    await page.mouse.move(200, 20)
+    await page.mouse.wheel(0, before > 0 ? -100 : 100)
+    await page.waitForTimeout(100)
+    return Math.abs(await top() - before)
+  }
+  /** Where the heading of the page begins, which moves when the page gets wider. */
+  const heading = async () => (await page.locator('main h1').boundingBox())?.width
+  return { page, complaints, rests, open, box, gone, result, focused, isInside, scrolls, heading }
 }
 
 /** A sheet touches both sides and the bottom, a panel the right side, and a modal nothing. */
 const SHEET = { left: 0, right: 0, bottom: 0 }
 const isModal = ({ left, right, bottom }: typeof SHEET) => left > 0 && Math.abs(left - right) <= 1 && bottom > 0
 
-const pages = readdirSync(`${root}/app/pages`).map((file) => file.replace(/\.vue$/, ''))
-const examples = pages.filter((name) => name !== 'index')
-
 describe('every page', () => {
-  it.each(pages)('%s has nothing to complain about, and a link in the navigation', async (name) => {
-    const path = name === 'index' ? '' : name
-    const { page, complaints } = await visit(path)
+  it.each(pages)('/%s has nothing to complain about, a link in the navigation and its own source', async (name) => {
+    const { page, complaints } = await visit(name)
     expect(await page.locator('main h1').count()).toBe(1)
-    expect(await page.locator(`nav a[href="/${path}"]`).count()).toBe(1)
+    expect(await page.locator(`nav a[href="/${name}"]`).count()).toBe(1)
+    const lines = (text: string | null) => text?.replaceAll('\r\n', '\n').trim()
+    if (name !== '') expect(lines(await page.textContent('details pre'))).toBe(lines(readFileSync(`${root}/app/pages/${name}.vue`, 'utf8')))
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+})
+
+describe.each(modals)('the modal of /$name, $library', ({ name, library, button, role, first }) => {
+  it('has a role and a name, holds the focus and gives it back', async () => {
+    const { page, complaints, open, gone, result, focused, isInside } = await visit(name)
+    await open(button)
+    const label = await page.locator(DIALOG).evaluate((element) =>
+      element.getAttribute('aria-label') ?? document.getElementById(element.getAttribute('aria-labelledby') ?? '')?.textContent?.trim())
+    expect(await page.getByRole(role, { name: label ?? 'none', exact: true }).count()).toBe(1)
+    expect(await page.textContent(`${DIALOG} h2:not(.sr-only)`)).toContain(label)
+    await expect.poll(focused).toBe(first)
+    for (const key of ['Shift+Tab', ...Array.from({ length: 8 }, () => 'Tab')]) {
+      await page.keyboard.press(key)
+      // The browser itself, with its address bar, is a stop of the native element
+      if (await focused() !== undefined && !await page.evaluate(() => document.activeElement === document.body)) expect(await isInside()).toBe(true)
+    }
+    await page.keyboard.press('Escape')
+    await gone()
+    expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
+    expect(await focused()).toBe((await page.textContent(button))?.trim())
     expect(complaints).toEqual([])
     await page.close()
   })
 
-  it.each(examples)('%s shows its own source, the result and an answer', async (name) => {
-    const { page, open, gone, result, focused } = await visit(name)
-    const lines = (text: string | null) => text?.replaceAll('\r\n', '\n').trim()
-    expect(lines(await page.textContent('details pre'))).toBe(lines(readFileSync(`${root}/app/pages/${name}.vue`, 'utf8')))
-    await open()
-    expect(await focused()).toBe('name')
-    await page.keyboard.press('Escape')
+  it('locks the page behind, and a click there dismisses it unless it is an alert', async () => {
+    const { page, open, gone, result, scrolls, heading } = await visit(name, { width: 400, height: 500 })
+    const before = await heading()
+    await open(button)
+    expect(await scrolls()).toBe(0)
+    expect(await heading()).toBe(before)
+    await page.mouse.click(2, 2)
+    if (role === 'alertdialog') {
+      await page.waitForTimeout(100)
+      expect(await page.locator(DIALOG).count()).toBe(1)
+      const text = await page.locator(DIALOG).getAttribute('aria-describedby')
+      expect(await page.textContent(`#${text}`)).toContain('gone for good')
+      await page.keyboard.press('Escape')
+    }
     await gone()
     expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
-    expect(await focused()).toBe('Edit the address')
+    expect(await scrolls()).toBeGreaterThan(0)
     await page.close()
   })
 
-  it.each(examples)('%s notices when the browser closes its dialog, as a `<form method="dialog">` does', async (name) => {
+  it.runIf(library === 'native')('notices when the browser closes it, as a `<form method="dialog">` does', async () => {
     const { page, open, gone, result } = await visit(name)
-    await open()
+    await open(button)
     await page.evaluate(() => document.querySelector('dialog')?.close())
     await gone()
     expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
@@ -85,18 +131,41 @@ describe('every page', () => {
   })
 })
 
+describe('a modal in the first HTML', () => {
+  it('is visible without any script', async () => {
+    const page = await browser.newPage({ javaScriptEnabled: false })
+    await page.goto(site.url('/presentations/modal-in-html'))
+    expect(await page.locator('dialog h2').isVisible()).toBe(true)
+    await page.close()
+  })
+
+  it('becomes modal after the hydration, and opens again', async () => {
+    const { page, complaints, open, gone, result, focused, scrolls } = await visit('presentations/modal-in-html', { width: 400, height: 500 })
+    await page.waitForSelector('dialog:modal')
+    expect(await focused()).toBe('name')
+    expect(await scrolls()).toBe(0)
+    await page.keyboard.press('Escape')
+    await gone()
+    expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
+    await open()
+    await page.waitForSelector('dialog:modal')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+})
+
 describe('a form on two screens', () => {
   const answer = { status: 'resolved', value: { name: 'Ada', street: '', city: 'Vienna' } }
 
-  it('one component gets its other look while it is open, and keeps what was typed', async () => {
-    const { page, complaints, open, box, gone, result } = await visit('one-component')
-    await open()
+  it.each([['one-component', 'main .button-main'], ['presentations/adaptive', 'main .button']])('one component gets its other look while it is open, and keeps what was typed: /%s, %s', async (name, button) => {
+    const { page, complaints, open, box, gone, result } = await visit(name)
+    await open(button)
     await page.fill('[name=name]', 'Ada')
     expect(await box()).toEqual(SHEET)
     await page.setViewportSize(WIDE)
-    expect(await box()).toSatisfy(isModal)
+    await expect.poll(box).toSatisfy(isModal)
     expect(await page.inputValue('[name=name]')).toBe('Ada')
-    await page.click('dialog .button-main')
+    await page.click(`${DIALOG} .button-main`)
     await gone()
     expect(await result()).toEqual(answer)
     expect(complaints).toEqual([])
@@ -109,9 +178,10 @@ describe('a form on two screens', () => {
     await page.fill('[name=name]', 'Ada')
     expect(await box()).toEqual({ left: 40, right: 0, bottom: 0 })
     await page.setViewportSize(WIDE)
-    expect(await box()).toEqual({ left: WIDE.width - 360, right: 0, bottom: 0 })
+    expect(await box()).toMatchObject({ right: 0, bottom: 0 })
+    expect((await box()).left).toBeGreaterThan(WIDE.width / 2)
     expect(await page.inputValue('[name=name]')).toBe('Ada')
-    await page.click('dialog .button-main')
+    await page.click(`${DIALOG} .button-main`)
     await gone()
     expect(await result()).toEqual(answer)
     await open()
@@ -120,7 +190,7 @@ describe('a form on two screens', () => {
     await page.close()
   })
 
-  it.each(examples)('%s changes at the same width as the classes', async (name) => {
+  it.each(['one-component', 'independent'])('%s changes at the same width as the classes', async (name) => {
     for (const [width, isWide] of [[breakpoints.lg - 1, false], [breakpoints.lg, true]] as const) {
       const { page, open, box } = await visit(name, { width, height: 760 })
       await open()

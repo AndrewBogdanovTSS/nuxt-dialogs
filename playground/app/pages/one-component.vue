@@ -6,7 +6,7 @@ import form from '~/components/AddressForm.vue?raw'
 import source from './one-component.vue?raw'
 import { breakpoints } from '~~/breakpoints'
 
-const addressForm = defineDialog(LazyAddressForm, { presentationProps: { 'aria-label': 'Delivery address' } })
+const addressForm = defineDialog(LazyAddressForm, { presentationProps: { title: 'Delivery address' } })
 const { result, show } = useResult()
 </script>
 

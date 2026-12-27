@@ -5,6 +5,8 @@ import type { DialogResult } from 'nuxt-dialogs/runtime'
 defineProps<{
   title: string
   result?: DialogResult | 'waiting'
+  /** What a presentation does for people who do not use a mouse. */
+  facts?: Record<string, string>
   /** The code by file name. */
   sources: Record<string, string>
 }>()
@@ -18,6 +20,15 @@ defineProps<{
     <div class="mt-4 max-w-2xl leading-relaxed space-y-4">
       <slot />
     </div>
+
+    <dl v-if="facts" class="mt-8 grid gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
+      <template v-for="(fact, name) in facts" :key="name">
+        <dt class="font-medium">
+          {{ name }}
+        </dt>
+        <dd>{{ fact }}</dd>
+      </template>
+    </dl>
 
     <h2 class="mt-10 text-xl font-semibold">
       What <code>open()</code> returned

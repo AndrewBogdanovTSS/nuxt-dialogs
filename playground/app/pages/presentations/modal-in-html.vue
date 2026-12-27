@@ -1,0 +1,27 @@
+<script setup lang="ts">
+import { AddressForm } from '#components'
+import appModal from '~/components/AppModal.vue?raw'
+import baseModal from '~/components/BaseModal.vue?raw'
+import source from './modal-in-html.vue?raw'
+
+// Not lazy: the page needs its code at once
+const addressForm = defineDialog(AddressForm, { presentation: 'modal', presentationProps: { title: 'Delivery address' } })
+const isOpen = ref(true)
+const result = shallowRef()
+</script>
+
+<template>
+  <ExamplePage
+    title="A modal in the first HTML" :result="isOpen ? 'waiting' : result"
+    :sources="{ 'modal-in-html.vue': source, 'AppModal.vue': appModal, 'BaseModal.vue': baseModal }"
+  >
+    <p>
+      The server sends this page with the dialog open, so it is visible before any script runs. After the hydration it becomes modal:
+      the focus goes into it, and the page behind waits.
+    </p>
+    <button class="button-main" @click="isOpen = true">
+      Open it again
+    </button>
+    <DialogHost v-model:open="isOpen" :dialog="addressForm" :props="{ city: 'Vienna' }" @result="result = $event" />
+  </ExamplePage>
+</template>
