@@ -38,7 +38,7 @@ type DismissReason = 'user' | 'close' | 'replaced' | 'navigation' | 'unmounted' 
 - `ssr`: `open()` was called on the server;
 - `error`: the component threw before it was shown, or failed to render after that, and `error` has what
   it threw. Any other later error, such as one in a click handler, goes to the app and leaves the dialog
-  open.
+  open. In development, an edit that breaks an open dialog or its presentation counts as such a failure.
 
 ## Consequences
 

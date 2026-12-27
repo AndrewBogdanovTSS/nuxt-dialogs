@@ -139,7 +139,7 @@
         "reader": "vitest",
         "timeoutMs": 180000,
         "on": "ci",
-        "why": "The playground is what people copy from. Its types, its static build and every page in Chromium. In CI only: it builds a whole app."
+        "why": "The playground is what people copy from. Its types, its static build, every page in Chromium, and edits of an open dialog in development. In CI only: it builds a whole app."
       },
       {
         "name": "commits",

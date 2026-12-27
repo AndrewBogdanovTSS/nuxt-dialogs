@@ -124,10 +124,15 @@ focus and keys, and shown in the playground. A new type comes with both.
 - A dialog rendered inside another one can be cut off by its `overflow`. The top layer, which
   `popover` uses, avoids that.
 - Scroll lock belongs to the presentation too.
+- Hot reload works on an open dialog. A new template shows at once and keeps what was typed. A new script
+  of the dialog or of its presentation starts that component again: the dialog stays open and can answer,
+  but what was typed is gone. A new script of the page with its `<DialogHost>` closes it with `unmounted`.
 - With `mode: 'replace'` the old dialog leaves at once, so the page is bare until the content of the new one
   is there. Steps of one form should show their window, or load their code before.
 - The focus stays on the page until the window comes in, and the user can still use the page. A button that
   must not open two dialogs has to look at `isLoading`.
+- `test/browser/hot-reload.browser.ts` and the step `playground` cover hot reload, the second one with a real
+  development server.
 - `test/browser/loading.browser.ts` holds the size of a window from its first frame on, and `test/nuxt` does
   the same in a real app with a slow connection.
 - The tests in `test/browser` cover the transition and what the package gives, in Chromium. Two
