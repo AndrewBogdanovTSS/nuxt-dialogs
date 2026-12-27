@@ -6,6 +6,7 @@ import type { Dialog, DialogOptions, DialogProps, Dialogs, DialogValue } from '.
 export { createDialogs } from './core/app'
 export { useDialogContext } from './core/context'
 export type { DialogContext } from './core/context'
+export { DialogHost } from './core/dialog-host'
 export type { DialogEntry, DialogMode, DialogResult, DialogStackOptions, DismissReason } from './core/stack'
 export type { Dialog, DialogContent, DialogOptions, DialogProps, Dialogs, DialogValue } from './core/types'
 

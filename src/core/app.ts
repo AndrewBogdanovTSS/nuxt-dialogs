@@ -2,6 +2,8 @@
 import { computed, hasInjectionContext, inject } from 'vue'
 import type { App, InjectionKey } from 'vue'
 import { focused, setOpener } from './opener'
+import { createPlaces } from './places'
+import type { Places } from './places'
 import { createDialogStack } from './stack'
 import type { DialogResult, DialogStackOptions } from './stack'
 import type { DialogContent, DialogOptions, Dialogs } from './types'
@@ -9,6 +11,7 @@ import type { DialogContent, DialogOptions, Dialogs } from './types'
 /** The dialogs of one app. */
 export interface AppDialogs extends Dialogs {
   readonly openContent: <Value>(content: DialogContent, options?: DialogOptions) => Promise<DialogResult<Value>>
+  readonly places: Places
 }
 
 const KEY: InjectionKey<AppDialogs> = Symbol('nuxt-dialogs')
@@ -32,7 +35,8 @@ const createAppDialogs = (options: DialogStackOptions<DialogContent>): AppDialog
     open: (component, ...[props, options]) => openContent({ component, props: props ?? {} }, options),
     closeTop: stack.closeTop,
     closeAll: stack.closeAll,
-    stack: computed(() => stack.entries)
+    stack: computed(() => stack.entries),
+    places: createPlaces()
   }
 }
 

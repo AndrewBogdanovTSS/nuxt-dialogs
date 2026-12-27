@@ -31,7 +31,7 @@ const DialogView = defineComponent({
     /** The leave transition has ended. */
     gone: (_entry: Entry) => true
   },
-  setup(props, { emit }) {
+  setup(props, { emit, slots }) {
     let hasMounted = false
     let hasFailed = false
     /** The dialog itself, and what stands around it. The same when nothing does. */
@@ -81,7 +81,7 @@ const DialogView = defineComponent({
         onVnodeMounted: () => {
           hasMounted = true
         }
-      })
+      }, slots)
       // A component that failed would fail again while the presentation leaves
       const inside = () => hasFailed ? [] : h(Suspense, null, content)
       const dialog = () => presentation ? h(presentation, { onDismiss }, inside) : content()
@@ -101,6 +101,7 @@ const DialogView = defineComponent({
   }
 })
 
+/** The slots go to the component of each dialog. */
 export const StackHost = defineComponent({
   props: {
     /** From the bottom to the top. */
@@ -108,7 +109,7 @@ export const StackHost = defineComponent({
     /** What stands around each dialog. */
     presentation: componentProp
   },
-  setup(props) {
+  setup(props, { slots }) {
     /** The open dialogs and those that are still leaving, in the order of their opening. */
     const shown = shallowRef<readonly Entry[]>([])
     const entered = new WeakSet<Entry>()
@@ -143,6 +144,7 @@ export const StackHost = defineComponent({
       presentation: props.presentation,
       onEntered,
       onGone
-    }))
+      // Without slots the dialog is updated only when it changes itself
+    }, Object.keys(slots).length > 0 ? slots : undefined))
   }
 })
