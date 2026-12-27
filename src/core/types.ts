@@ -1,5 +1,6 @@
 /** What an app sees: a dialog, its options, and the types that come from its component. */
 import type { Component, ComputedRef, VNodeProps } from 'vue'
+import type { Anchor } from './anchor'
 import type { DialogEntry, DialogMode, DialogResult } from './stack'
 
 /** What a component takes, its events too. A generic component is a function, the others have `new`. */
@@ -26,6 +27,11 @@ export type OpenArguments<Props> =
 export interface DialogOptions {
   /** How the dialog joins the others. `stack` by default. */
   mode?: DialogMode
+  /**
+   * The element that the dialog stands at: itself, a ref or a getter. It is read when the dialog opens.
+   * Without one, the dialog opens over the page.
+   */
+  anchor?: Anchor
 }
 
 /** What a host renders. */

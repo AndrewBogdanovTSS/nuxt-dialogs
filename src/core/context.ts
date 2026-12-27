@@ -16,6 +16,8 @@ export interface DialogContext<Value = unknown> {
    * leave the page before that. It is not reactive.
    */
   readonly opener: Readonly<Ref<Element | null>>
+  /** The element that the dialog stands at, or null when it stands over the page. The same until it closes. */
+  readonly anchor: Readonly<Ref<Element | null>>
   readonly resolve: (value: Value) => void
   /** With the reason `user`. */
   readonly dismiss: () => void

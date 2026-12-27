@@ -45,7 +45,8 @@ a prop: a prop that the presentation does not declare would end up on its root e
 
 A dialog whose anchor is inside another dialog renders inside that dialog, unless it has a
 `<DialogHost>` of its own. So a menu in a modal is within the reach of the modal's focus trap, and a
-native modal `<dialog>` does not make it inert.
+native modal `<dialog>` does not make it inert. It comes after the content in the slot of the presentation,
+or at the end of the root element when there is no presentation.
 
 The package puts a `<Transition name="dialog">` around the presentation, or around the dialog itself when
 it has none. So the classes `dialog-enter-active`, `dialog-leave-active` and the others go to its root,
@@ -87,4 +88,4 @@ focus and keys, and shown in the playground. A new type comes with both.
   `popover` uses, avoids that.
 - Scroll lock belongs to the presentation too.
 - The tests in `test/browser` cover the transition and what the package gives, in Chromium. There is no
-  `anchor` yet, and no presentation that holds the focus, so nothing checks those.
+  presentation that holds the focus yet, so nothing checks that.

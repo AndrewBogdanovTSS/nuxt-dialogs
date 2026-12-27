@@ -152,6 +152,16 @@ describe('on the server', () => {
     expect(confirm.isOpen).toBe(false)
   })
 
+  it('does not look for the anchor', async () => {
+    const runtime = await freshRuntime()
+    const app = createApp({}).use(runtime.createDialogs())
+    const anchor = vi.fn()
+    const confirm = runtime.defineDialog(Confirm, { anchor })
+    expect(await app.runWithContext(() => confirm.open())).toEqual(ssr)
+    expect(await confirm.open()).toEqual(ssr)
+    expect(anchor).not.toHaveBeenCalled()
+  })
+
   it('keeps no app for the next request', async () => {
     const runtime = await freshRuntime()
     createApp({}).use(runtime.createDialogs())

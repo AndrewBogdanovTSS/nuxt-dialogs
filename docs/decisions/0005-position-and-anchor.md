@@ -42,7 +42,8 @@ quickShop.open({ productId }, { anchor: event.currentTarget })
 ```
 
 - `anchor` is an element, a ref or a getter. It is read when the dialog opens, and that element stays
-  the anchor until the dialog closes. When there is no element, the dialog opens over the page.
+  the anchor until the dialog closes. When there is no element, the dialog opens over the page. An
+  element that is not in the page, or that is in a dialog that is closing, counts as none.
 - An anchor does not change the presentation. The default `adaptive` is a modal (DEC-0007), so a dialog
   at an element names its own.
 - The package passes the anchor to the presentation and never computes a position. The presentation
