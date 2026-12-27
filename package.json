@@ -52,6 +52,8 @@
     "test:browser": "vp test --config vite.browser.config.ts",
     "test:nuxt": "pnpm test:nuxt-types && vp test --config vite.nuxt.config.ts",
     "test:nuxt-types": "pnpm --filter nuxt-dialogs-fixture-basic exec nuxt prepare && pnpm --filter nuxt-dialogs-fixture-basic exec vue-tsc --build --noEmit",
+    "test:playground": "pnpm test:playground-types && vp test --config vite.playground.config.ts",
+    "test:playground-types": "pnpm --filter nuxt-dialogs-playground exec nuxt prepare && pnpm --filter nuxt-dialogs-playground exec vue-tsc --build --noEmit",
     "test:types": "pnpm --filter nuxt-dialogs-type-tests exec vue-tsc --noEmit",
     "check:commits": "node scripts/check-commits.ts",
     "check:steps": "node scripts/check-steps.ts",
@@ -129,6 +131,15 @@
         "reader": "vitest",
         "timeoutMs": 180000,
         "why": "The module in a real Nuxt app, built and in development, with the types that a page gets. Reads dist/."
+      },
+      {
+        "name": "playground",
+        "kind": "tests",
+        "command": "pnpm test:playground",
+        "reader": "vitest",
+        "timeoutMs": 180000,
+        "on": "ci",
+        "why": "The playground is what people copy from. Its types, its static build and every page in Chromium. In CI only: it builds a whole app."
       },
       {
         "name": "commits",

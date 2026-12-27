@@ -22,7 +22,8 @@
     "scripts/**/*.ts",
     "vite.config.ts",
     "vite.browser.config.ts",
-    "vite.nuxt.config.ts"
+    "vite.nuxt.config.ts",
+    "vite.playground.config.ts"
   ],
   "exclude": [
     "test/types",
