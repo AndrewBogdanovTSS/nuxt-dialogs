@@ -38,6 +38,8 @@ Which host
 
 - A `<DialogHost>` renders the dialog that it names, and the automatic host renders every other one. All
   share one stack. The slots of a `<DialogHost>` go to the component of the dialog.
+- The module mounts the automatic host after the hydration, and its dialogs go right into `body`. They see
+  what the app provides, such as the router, and nothing that a component provides.
 - When several hosts name one dialog, the one that came last takes it. An open dialog stays in its host.
 - `props` are the props for the dialog, and those that `open()` gets win. The type of `open()` does not
   know the host, so it still asks for each required prop.

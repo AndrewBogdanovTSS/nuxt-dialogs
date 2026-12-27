@@ -19,8 +19,9 @@ export default defineConfig({
     env: {
       builtin: true
     },
+    // The fixtures are Nuxt apps: the linter does not know their auto-imports.
     // `.claude/` holds the launcher that `evidence-layer init claude` generates.
-    ignorePatterns: ['dist/**', '.claude/**'],
+    ignorePatterns: ['dist/**', '.claude/**', 'test/fixtures/**'],
     options: {
       reportUnusedDisableDirectives: 'error',
       typeAware: true,

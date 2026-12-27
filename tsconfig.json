@@ -21,9 +21,11 @@
     "test/**/*.ts",
     "scripts/**/*.ts",
     "vite.config.ts",
-    "vite.browser.config.ts"
+    "vite.browser.config.ts",
+    "vite.nuxt.config.ts"
   ],
   "exclude": [
-    "test/types"
+    "test/types",
+    "test/fixtures"
   ]
 }

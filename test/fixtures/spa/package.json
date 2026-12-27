@@ -1,0 +1,9 @@
+{
+  "name": "nuxt-dialogs-fixture-spa",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "nuxt": "^4.7.1",
+    "nuxt-dialogs": "workspace:*"
+  }
+}

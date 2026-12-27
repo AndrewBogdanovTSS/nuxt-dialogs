@@ -1,0 +1,18 @@
+import { fileURLToPath } from 'node:url'
+import { setup, url } from '@nuxt/test-utils/e2e'
+import { describe, expect, it } from 'vite-plus/test'
+import { openPage } from './page'
+
+describe('an app without server rendering', async () => {
+  await setup({ rootDir: fileURLToPath(new URL('../fixtures/spa', import.meta.url)), browser: true })
+
+  it('opens a lazy dialog with an async setup, and gives its answer', async () => {
+    const { page, complaints } = await openPage(url('/'))
+    await page.click('#show')
+    await page.click('body > .notice button')
+    await page.waitForSelector('.notice', { state: 'detached' })
+    expect(await page.textContent('output')).toBe('resolved')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+})
