@@ -52,6 +52,11 @@ export interface DialogOptions {
    * Without one, the dialog opens over the page.
    */
   anchor?: Anchor
+  /**
+   * Dismisses the dialog when the path changes, if it opened before that navigation began. A new query or
+   * hash does not count. True by default.
+   */
+  closeOnNavigation?: boolean
 }
 
 /** What a host renders. */
@@ -62,6 +67,8 @@ export interface DialogContent {
   readonly dialog?: Dialog
   /** What stands around it. None when it brings its own window. */
   readonly presentation?: Presentation & { readonly props?: Record<string, unknown> }
+  /** False when it stays open on a new path. */
+  readonly closeOnNavigation?: boolean
 }
 
 export interface Dialog<Props = any, Value = unknown> {

@@ -33,7 +33,8 @@ type DismissReason = 'user' | 'close' | 'replaced' | 'navigation' | 'unmounted' 
 - `close`: the app closed it, with `close()`, `closeTop()`, `closeAll()` or the model of its host;
 - `replaced`: another dialog, or a second `open()` of the same one, took its place;
 - `navigation`: the path changed;
-- `unmounted`: its host, its anchor or the dialog that holds the anchor went away;
+- `unmounted`: its host, its anchor or the dialog that holds the anchor went away, or the error page of Nuxt
+  took the place of the app;
 - `ssr`: `open()` was called on the server;
 - `error`: the component threw before it was shown, or failed to render after that, and `error` has what
   it threw. Any other later error, such as one in a click handler, goes to the app and leaves the dialog

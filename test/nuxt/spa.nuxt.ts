@@ -15,4 +15,18 @@ describe('an app without server rendering', async () => {
     expect(complaints).toEqual([])
     await page.close()
   })
+
+  it('closes a dialog on a new path, with the router of an app that has no pages', async () => {
+    const { page, complaints } = await openPage(url('/'))
+    await page.click('#show')
+    await page.waitForSelector('.notice')
+    await page.click('#query')
+    await page.waitForURL('**/?step=1')
+    expect(await page.textContent('output')).toBe('none')
+    await page.click('#path')
+    await page.waitForSelector('.notice', { state: 'detached' })
+    expect(await page.textContent('output')).toBe('navigation')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
 })
