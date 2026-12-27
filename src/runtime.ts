@@ -2,12 +2,14 @@
 import { markRaw } from 'vue'
 import type { Component } from 'vue'
 import { currentDialogs } from './core/app'
+import { setComponent } from './core/definition'
 import type { Dialog, DialogOptions, DialogProps, Dialogs, DialogValue } from './core/types'
 
 export { createDialogs } from './core/app'
 export { useDialogContext } from './core/context'
 export type { DialogContext } from './core/context'
 export { DialogHost } from './core/dialog-host'
+export type { DialogHostProps } from './core/dialog-host'
 export type { DialogEntry, DialogMode, DialogResult, DialogStackOptions, DismissReason } from './core/stack'
 export type { Dialog, DialogContent, DialogOptions, DialogProps, Dialogs, DialogValue } from './core/types'
 
@@ -30,6 +32,7 @@ export const defineDialog = <C extends Component>(
       return own().length > 0
     }
   })
+  setComponent(dialog, component)
   return dialog
 }
 

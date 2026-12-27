@@ -49,6 +49,17 @@ describe('without a slot', () => {
   })
 })
 
+it('gives the dialog the props of the host, and those of open() win', async () => {
+  const Pair = defineComponent({ props: { a: String, b: String }, setup: (props) => () => h('section', [h('b', `${props.a} ${props.b}`)]) })
+  const pair = defineDialog(Pair)
+  const b = ref('host')
+  start(undefined, { page: () => h(DialogHost, { dialog: pair, props: { a: 'host', b: b.value } }) })
+  void pair.open({ a: 'open' })
+  await shows('open host')
+  b.value = 'later'
+  await shows('open later')
+})
+
 describe('with slots', () => {
   const Card = defineComponent({ setup: (_, { slots }) => () => h('section', [h('b', slots.default?.()), h('i', slots.footer?.())]) })
 

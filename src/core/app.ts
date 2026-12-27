@@ -27,6 +27,8 @@ const createAppDialogs = (options: DialogStackOptions<DialogContent>): AppDialog
   const stack = createDialogStack(options)
   const isOpen = (entry: object) => stack.entries.some((other) => other === entry)
 
+  const places = createPlaces()
+
   const openContent = <Value>(content: DialogContent, { mode, anchor }: DialogOptions = {}) => {
     if (options.ssr) return stack.open<Value>(content).result
 
@@ -34,10 +36,16 @@ const createAppDialogs = (options: DialogStackOptions<DialogContent>): AppDialog
     const opener = focused()
     const element = readAnchor(anchor)
     const parent = dialogAround(element)
+
+    const old = places.inTheWay(stack.entries, content.dialog)
+    // Otherwise the mode `replace` would also close the dialog below the old one
+    const hasReplaced = mode === 'replace' && old.some(({ isTop }) => isTop)
+    for (const entry of old) entry.dismiss('replaced')
+
     // An element in a dialog that is closing will soon be gone
     const isLost = parent !== undefined && !isOpen(parent)
 
-    const entry = stack.open<Value>(content, { mode, parent: isLost ? undefined : parent })
+    const entry = stack.open<Value>(content, { mode: hasReplaced ? 'stack' : mode, parent: isLost ? undefined : parent })
     setOpener(entry, opener, isOpen)
     if (element && !isLost) setAnchor(entry, element, () => entry.dismiss('unmounted'))
     return entry.result
@@ -48,7 +56,7 @@ const createAppDialogs = (options: DialogStackOptions<DialogContent>): AppDialog
     closeTop: stack.closeTop,
     closeAll: stack.closeAll,
     stack: computed(() => stack.entries),
-    places: createPlaces()
+    places
   }
 }
 

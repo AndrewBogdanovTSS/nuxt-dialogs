@@ -39,6 +39,8 @@ Which host
 - A `<DialogHost>` renders the dialog that it names, and the automatic host renders every other one. All
   share one stack. The slots of a `<DialogHost>` go to the component of the dialog.
 - When several hosts name one dialog, the one that came last takes it. An open dialog stays in its host.
+- `props` are the props for the dialog, and those that `open()` gets win. The type of `open()` does not
+  know the host, so it still asks for each required prop.
 - When a host unmounts, or `<KeepAlive>` puts its page aside, its open dialog is dismissed with the
   reason `unmounted`.
 
@@ -46,7 +48,10 @@ Which host
 
 - The closed dialog is hidden, not removed. The package sets `display: none` on the root of its
   presentation, or of the dialog itself when it has none, so that needs one root element.
-- It joins the stack when it opens, like any other.
+- It joins the stack when it opens, like any other. When its leave transition has ended, it shows the
+  props of its host again.
+- When its component fails while it is closed, the error goes to the app. The next `open()` tries a new
+  component.
 
 `v-model:open`
 
@@ -86,5 +91,5 @@ Both
 - A modal that is open in the first HTML is visible at once, but blocks the page only after hydration.
 - A URL with a path of its own, such as `/products/1` over `/products`, works from the parent page with
   `closeOnNavigation: false`. The parent page has to stay mounted.
-- `test/browser/dialog-host.browser.ts` covers which host renders a dialog. There is no code yet for
-  `keep-mounted`, `v-model:open` and the server, so nothing checks those.
+- `test/browser` covers which host renders a dialog, and `keep-mounted` in the browser. There is no code
+  yet for `v-model:open`, and nothing renders on a server yet, so nothing checks those.
