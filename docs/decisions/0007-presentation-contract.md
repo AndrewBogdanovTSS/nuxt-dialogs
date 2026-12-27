@@ -76,4 +76,5 @@ focus and keys, and shown in the playground. A new type comes with both.
 - A dialog rendered inside another one can be cut off by its `overflow`. The top layer, which
   `popover` uses, avoids that.
 - Scroll lock belongs to the presentation too.
-- There is no code yet. Until the tests for this exist, `pnpm evidence` passes without checking it.
+- `test/stack.test.ts` covers `isActive`, `isTop` and `level`. Nothing renders yet, so nothing checks the
+  rest.

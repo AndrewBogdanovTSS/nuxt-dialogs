@@ -54,5 +54,5 @@ The stack belongs to one Nuxt app and never to a module: on the server, requests
 - `level` is one above the highest open dialog, detached ones too, and stays the same until the dialog
   closes. So a tooltip shows above its modal, and a modal that opens later shows above a banner.
 - A detached dialog is the app's choice and never a default, also not for a dialog with an anchor.
-- `test/stack.test.ts` covers the rules 1 to 8. The modes `replace` and `detached` have no code yet, so
-  nothing checks them, rule 9 or the second half of rule 7.
+- `test/stack.test.ts` covers the modes and the nine rules, except the second half of rule 7: no dialog
+  has one instance yet.

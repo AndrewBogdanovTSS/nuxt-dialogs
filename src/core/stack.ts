@@ -8,9 +8,28 @@ export type DialogResult<T = unknown> =
   | { status: 'resolved', value: T }
   | { status: 'dismissed', reason: DismissReason, error?: unknown }
 
+/**
+ * How a dialog joins the others: on top of them, in place of the top one unless that holds its anchor, or
+ * outside the order, like a banner or a tooltip.
+ */
+export type DialogMode = 'stack' | 'replace' | 'detached'
+
+export interface EntryOptions<Content> {
+  /** `stack` by default. */
+  mode?: DialogMode
+  /** The dialog that holds the anchor of this one (DEC-0005). The stack itself knows no elements. */
+  parent?: DialogEntry<Content>
+}
+
 export interface DialogEntry<Content, T = unknown> {
   /** What a host renders. The stack never looks inside. */
   readonly content: Content
+  readonly mode: DialogMode
+  readonly parent: DialogEntry<Content> | undefined
+  /** The next one that `closeTop()` closes. Reactive. */
+  readonly isTop: boolean
+  /** No dialog of the order is open above, except those inside this one (DEC-0007). Reactive. */
+  readonly isActive: boolean
   /** For the z-index. Above every dialog that is open, and the same until this one closes. */
   readonly level: number
   readonly result: Promise<DialogResult<T>>
@@ -20,11 +39,11 @@ export interface DialogEntry<Content, T = unknown> {
 }
 
 export interface DialogStack<Content> {
-  /** From the bottom to the top. Reactive. */
+  /** From the bottom to the top, detached ones too. Reactive. */
   readonly entries: readonly DialogEntry<Content>[]
-  open<T = unknown>(content: Content): DialogEntry<Content, T>
+  open<T = unknown>(content: Content, options?: EntryOptions<Content>): DialogEntry<Content, T>
   closeTop(): void
-  /** Dialogs that open in response stay open. */
+  /** Detached dialogs close last. Dialogs that open in response stay open. */
   closeAll(): void
 }
 
@@ -35,13 +54,22 @@ export interface DialogStackOptions<Content> {
   onClose?: (entry: DialogEntry<Content>, result: DialogResult) => void
 }
 
+/** Whether the dialog is `holder` or has its anchor inside it, also through other dialogs. */
+const isWithin = <Content>(entry: DialogEntry<Content> | undefined, holder: DialogEntry<Content>): boolean =>
+  entry !== undefined && (entry === holder || isWithin(entry.parent, holder))
+
 /** One for each app and never one for a module: on the server, requests share modules. */
 export const createDialogStack = <Content>(
   { ssr = false, onOpen, onClose }: DialogStackOptions<Content> = {}
 ): DialogStack<Content> => {
   const entries = shallowRef<readonly DialogEntry<Content>[]>([])
+  const ordered = () => entries.value.filter(({ mode }) => mode !== 'detached')
+  const detached = () => entries.value.filter(({ mode }) => mode === 'detached')
 
-  const open = <T>(content: Content): DialogEntry<Content, T> => {
+  const open = <T>(content: Content, { mode = 'stack', parent }: EntryOptions<Content> = {}): DialogEntry<Content, T> => {
+    const top = ordered().at(-1)
+    if (mode === 'replace' && top && !isWithin(parent, top)) top.dismiss('replaced')
+
     let answer: (result: DialogResult<T>) => void = () => {}
     const result = new Promise<DialogResult<T>>((resolve) => {
       answer = resolve
@@ -56,6 +84,16 @@ export const createDialogStack = <Content>(
 
     const entry: DialogEntry<Content, T> = {
       content,
+      mode,
+      parent,
+      get isTop() {
+        return ordered().at(-1) === entry
+      },
+      get isActive() {
+        const order = ordered()
+        const place = order.indexOf(entry)
+        return place >= 0 && order.slice(place + 1).every((above) => isWithin(above, entry))
+      },
       level: (entries.value.at(-1)?.level ?? 0) + 1,
       result,
       resolve: (value) => settle({ status: 'resolved', value }),
@@ -76,9 +114,9 @@ export const createDialogStack = <Content>(
       return entries.value
     },
     open,
-    closeTop: () => entries.value.at(-1)?.dismiss('close'),
+    closeTop: () => ordered().at(-1)?.dismiss('close'),
     closeAll: () => {
-      for (const entry of [...entries.value].reverse()) entry.dismiss('close')
+      for (const entry of [...detached(), ...ordered()].reverse()) entry.dismiss('close')
     }
   }
 }

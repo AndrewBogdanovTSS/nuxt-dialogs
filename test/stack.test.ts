@@ -189,3 +189,132 @@ it('calls onOpen when the dialog is in the stack, and onClose when it has left',
   stack.open<number>('a').resolve(1)
   expect(seen).toEqual([['open', 'a', 1], ['close', 'a', 0, { status: 'resolved', value: 1 }]])
 })
+
+describe('mode `replace`', () => {
+  it('dismisses the top dialog with the reason `replaced`, and only that one', async () => {
+    const stack = createDialogStack<string>()
+    stack.open('lower')
+    const top = stack.open('top')
+    stack.open('new', { mode: 'replace' })
+    expect(contentOf(stack)).toEqual(['lower', 'new'])
+    expect(await top.result).toEqual({ status: 'dismissed', reason: 'replaced' })
+  })
+
+  it('closes the old dialog before it opens the new one', () => {
+    const seen: string[] = []
+    const stack = createDialogStack<string>({
+      onOpen: ({ content }) => seen.push(`open ${content}`),
+      onClose: ({ content }) => seen.push(`close ${content}`)
+    })
+    stack.open('old')
+    stack.open('new', { mode: 'replace' })
+    expect(seen).toEqual(['open old', 'close old', 'open new'])
+  })
+
+  it('opens when there is nothing to replace', () => {
+    const stack = createDialogStack<string>()
+    stack.open('new', { mode: 'replace' })
+    expect(contentOf(stack)).toEqual(['new'])
+  })
+
+  it('dismisses nothing when the top dialog holds the anchor, nor a dialog below it', () => {
+    const stack = createDialogStack<string>()
+    stack.open('lower')
+    const modal = stack.open('modal')
+    stack.open('menu', { mode: 'replace', parent: modal })
+    expect(contentOf(stack)).toEqual(['lower', 'modal', 'menu'])
+  })
+
+  it('dismisses nothing when the anchor is in a detached dialog inside the top one', () => {
+    const stack = createDialogStack<string>()
+    const modal = stack.open('modal')
+    const hint = stack.open('hint', { mode: 'detached', parent: modal })
+    stack.open('menu', { mode: 'replace', parent: hint })
+    expect(contentOf(stack)).toEqual(['modal', 'hint', 'menu'])
+  })
+
+  it('lets the second menu of a modal take the place of the first', () => {
+    const stack = createDialogStack<string>()
+    const modal = stack.open('modal')
+    stack.open('first', { mode: 'replace', parent: modal })
+    stack.open('second', { mode: 'replace', parent: modal })
+    expect(contentOf(stack)).toEqual(['modal', 'second'])
+  })
+})
+
+describe('rule 9: a detached dialog stays outside the order', () => {
+  it('closeTop() closes the dialog below it, and nothing when there is none', () => {
+    const stack = createDialogStack<string>()
+    stack.open('modal')
+    stack.open('banner', { mode: 'detached' })
+    stack.closeTop()
+    expect(contentOf(stack)).toEqual(['banner'])
+    stack.closeTop()
+    expect(contentOf(stack)).toEqual(['banner'])
+  })
+
+  it('`replace` takes the dialog below it', () => {
+    const stack = createDialogStack<string>()
+    stack.open('modal')
+    stack.open('banner', { mode: 'detached' })
+    stack.open('new', { mode: 'replace' })
+    expect(contentOf(stack)).toEqual(['banner', 'new'])
+  })
+
+  it('the dialog below it stays at the top and active', () => {
+    const stack = createDialogStack<string>()
+    const modal = stack.open('modal')
+    const banner = stack.open('banner', { mode: 'detached' })
+    expect([modal.isTop, modal.isActive]).toEqual([true, true])
+    expect([banner.isTop, banner.isActive]).toEqual([false, false])
+  })
+
+  it('closeAll() closes it after the stack', () => {
+    const closed: string[] = []
+    const stack = createDialogStack<string>({ onClose: ({ content }) => closed.push(content) })
+    stack.open('modal')
+    stack.open('banner', { mode: 'detached' })
+    stack.open('menu')
+    stack.open('hint', { mode: 'detached' })
+    stack.closeAll()
+    expect(closed).toEqual(['menu', 'modal', 'hint', 'banner'])
+  })
+
+  it('it shares the levels, so the later dialog is above', () => {
+    const stack = createDialogStack<string>()
+    const levels = [stack.open('modal'), stack.open('banner', { mode: 'detached' }), stack.open('menu')]
+    expect(levels.map(({ level }) => level)).toEqual([1, 2, 3])
+  })
+})
+
+describe('isTop and isActive', () => {
+  it('follow the stack', () => {
+    const stack = createDialogStack<string>()
+    const lower = stack.open('lower')
+    const state = computed(() => [lower.isTop, lower.isActive])
+    expect(state.value).toEqual([true, true])
+    const upper = stack.open('upper')
+    expect(state.value).toEqual([false, false])
+    upper.dismiss('user')
+    expect(state.value).toEqual([true, true])
+    lower.dismiss('user')
+    expect(state.value).toEqual([false, false])
+  })
+
+  it('a modal stays active under a menu inside it, also under a menu of that menu', () => {
+    const stack = createDialogStack<string>()
+    const modal = stack.open('modal')
+    const menu = stack.open('menu', { parent: modal })
+    const submenu = stack.open('submenu', { parent: menu })
+    expect([modal, menu, submenu].map(({ isTop }) => isTop)).toEqual([false, false, true])
+    expect([modal, menu, submenu].map(({ isActive }) => isActive)).toEqual([true, true, true])
+  })
+
+  it('a modal is not active when a dialog above the menu is not inside it', () => {
+    const stack = createDialogStack<string>()
+    const modal = stack.open('modal')
+    stack.open('menu', { parent: modal })
+    const other = stack.open('other')
+    expect([modal.isActive, other.isActive]).toEqual([false, true])
+  })
+})
