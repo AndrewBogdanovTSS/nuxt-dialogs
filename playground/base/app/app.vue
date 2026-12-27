@@ -16,6 +16,14 @@ const groups = {
     { to: '/presentations/tooltip', title: 'Tooltip' },
     { to: '/presentations/none', title: 'None' },
     { to: '/presentations/modal-in-html', title: 'In the first HTML' }
+  ],
+  Features: [
+    { to: '/features/result', title: 'Result' },
+    { to: '/features/stack', title: 'Stack' },
+    { to: '/features/host', title: 'Host' },
+    { to: '/features/context', title: 'Context' },
+    { to: '/features/loading', title: 'Loading' },
+    { to: '/features/error', title: 'Error' }
   ]
 }
 const link = 'block rounded-md px-3 py-1.5 hover:bg-slate-100'
