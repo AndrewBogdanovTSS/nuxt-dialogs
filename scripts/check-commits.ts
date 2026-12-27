@@ -5,32 +5,15 @@
  *   node scripts/check-commits.ts                    the commits this branch adds to origin/main
  *   node scripts/check-commits.ts --message <file>   the commit being made, for the commit-msg hook
  *
- * It imports only Node, so the hook works before the dependencies are installed.
+ * It needs nothing from node_modules, so the hook works before the dependencies are installed.
  */
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import process from 'node:process'
+import { identityProblems, messageProblems, withoutComments } from './commit-rules.ts'
+import type { Identity } from './commit-rules.ts'
 
 const BASE = 'origin/main'
-
-const TOOL = '(?:claude|anthropic|openai|chatgpt|codex|copilot|cursor|devin|gemini|aider)'
-
-// "Claude" is also a first name, so it counts alone, with a model name or from a vendor's address.
-const TOOL_NAMES = [
-  /^claude(?:\s+(?:ai|bot|code|fable|haiku|opus|sonnet)\b.*|\s*[([].*)?$/i,
-  /\b(?:anthropic|openai|chatgpt|codex|copilot|devin)\b/i,
-  /^(?:cursor|gemini|aider)\b/i
-]
-const TOOL_EMAIL = /@(?:[\w-]+\.)*(?:anthropic\.com|claude\.ai|openai\.com|cursor\.(?:com|sh)|devin\.ai)$/i
-
-const MESSAGE_RULES: { rule: RegExp, problem: string }[] = [
-  { rule: /^\s*co-authored-by\s*:/im, problem: 'has a Co-Authored-By line' },
-  { rule: /^\s*claude-session\s*:/im, problem: 'has a Claude-Session line' },
-  { rule: new RegExp(`^\\W*generated (?:with|by)\\b.*\\b${TOOL}\\b`, 'im'), problem: 'has a "Generated with" line' },
-  { rule: /\bclaude\.ai\//i, problem: 'links to a chat (claude.ai)' }
-]
-
-interface Identity { role: 'author' | 'committer', name: string, email: string }
 
 const git = (...args: string[]): string =>
   execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -45,21 +28,23 @@ const resolves = (ref: string): boolean => {
   }
 }
 
-const identityProblems = ({ role, name, email }: Identity): string[] =>
-  TOOL_NAMES.some((pattern) => pattern.test(name.trim())) || TOOL_EMAIL.test(email.trim())
-    ? [`names a tool as ${role}: ${name}`]
-    : []
+interface Commit { sha: string, author: Identity, committer: Identity, message: string }
 
-const messageProblems = (message: string): string[] =>
-  MESSAGE_RULES.filter(({ rule }) => rule.test(message)).map(({ problem }) => problem)
+const FIELDS = ['%h', '%an', '%ae', '%cn', '%ce', '%B']
 
-/** What git itself drops from the edited message: the diff of `commit --verbose`, and comments. */
-const withoutComments = (message: string): string =>
-  message
-    .replace(/^# -+ >8 -+[\s\S]*$/m, '')
-    .split('\n')
-    .filter((line) => !line.startsWith('#'))
-    .join('\n')
+const commitsIn = (...revisions: string[]): Commit[] => {
+  const values = git('log', `--format=${FIELDS.map((field) => `${field}%x00`).join('')}`, ...revisions).split('\0')
+  return Array.from({ length: Math.floor(values.length / FIELDS.length) }, (_, index) => {
+    const [sha = '', author = '', authorEmail = '', committer = '', committerEmail = '', message = '']
+      = values.slice(index * FIELDS.length)
+    return {
+      sha: sha.trim(),
+      author: { role: 'author', name: author, email: authorEmail },
+      committer: { role: 'committer', name: committer, email: committerEmail },
+      message
+    }
+  })
+}
 
 const currentIdentity = (role: Identity['role']): Identity => {
   const ident = git('var', role === 'author' ? 'GIT_AUTHOR_IDENT' : 'GIT_COMMITTER_IDENT')
@@ -84,28 +69,19 @@ const checkBranch = (): number => {
     return 1
   }
 
-  // HEAD is always checked: on main itself the range is empty, and a squash merge writes a new
-  // message there. Before the first push there is no base, and every commit counts.
-  const range = resolves(BASE) ? ['HEAD', `^${BASE}`] : ['HEAD']
-  const commits = new Set([
-    git('rev-parse', 'HEAD').trim(),
-    ...git('rev-list', ...range).split('\n').filter(Boolean)
-  ])
+  // Before the first push there is no base, and every commit counts. On main itself the range is
+  // empty: then HEAD is checked, because a squash merge writes a new message there.
+  const range = resolves(BASE) ? commitsIn('HEAD', `^${BASE}`) : commitsIn('HEAD')
+  const commits = range.length > 0 ? range : commitsIn('-1', 'HEAD')
 
   let failed = 0
-  for (const commit of commits) {
-    const [sha = '', author = '', authorEmail = '', committer = '', committerEmail = '', message = '']
-      = git('show', '--no-patch', '--format=%h%x00%an%x00%ae%x00%cn%x00%ce%x00%B', commit).split('\0')
-    const problems = [
-      ...identityProblems({ role: 'author', name: author, email: authorEmail }),
-      ...identityProblems({ role: 'committer', name: committer, email: committerEmail }),
-      ...messageProblems(message)
-    ]
+  for (const { sha, author, committer, message } of commits) {
+    const problems = [...identityProblems(author), ...identityProblems(committer), ...messageProblems(message)]
     if (problems.length > 0) failed++
     for (const problem of problems) console.error(`${sha} "${message.split('\n')[0]}" ${problem}`)
   }
 
-  console.log(`${commits.size} commit(s) checked, ${failed} failed`)
+  console.log(`${commits.length} commit(s) checked, ${failed} failed`)
   if (failed > 0) console.error('See "Commits and pull requests" in AGENTS.md.')
   return failed > 0 ? 1 : 0
 }
