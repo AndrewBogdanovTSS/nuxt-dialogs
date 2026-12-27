@@ -56,6 +56,7 @@ watch(open, (isOpen) => {
 
 <style>
 .backdrop.surface-enter-active, .backdrop.surface-leave-active, .box { transition: opacity 200ms, translate 200ms; }
+.backdrop.surface-enter-active { transition: opacity 300ms ease-out; }
 .backdrop.surface-enter-from, .backdrop.surface-leave-to { opacity: 0; translate: none; }
 .backdrop:is(.surface-enter-from, .surface-leave-to) .box { translate: var(--surface-from, 0 1rem); }
 </style>

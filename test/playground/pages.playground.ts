@@ -123,6 +123,38 @@ describe.each(modals)('the modal of /$name', ({ name, role, first }) => {
     await page.close()
   })
 
+  it('the page behind gets dark and light again step by step', async () => {
+    const { page, open, gone } = await visit(name)
+    await page.evaluate((isNative) => {
+      const seen: number[] = []
+      Object.assign(window, { seen })
+      const look = () => {
+        requestAnimationFrame(look)
+        const element = document.querySelector<HTMLElement>(isNative ? 'dialog' : '.backdrop')
+        if (!element?.checkVisibility()) return
+        const { opacity, boxShadow } = getComputedStyle(element)
+        const backdrop = getComputedStyle(element, '::backdrop').backgroundColor
+        const isLeaving = element.classList.contains('surface-leave-active')
+        // From 0 to 1, whatever draws it
+        if (!isNative) seen.push(Number(opacity))
+        else if (element.matches(':modal')) seen.push(Number(/, ([\d.]+)\)$/.exec(backdrop)?.[1] ?? 1) / 0.4)
+        else if (isLeaving) seen.push(boxShadow.includes('rgba(15, 23, 42, 0.4)') ? Number(opacity) : 0)
+      }
+      look()
+    }, isNative)
+    const seen = () => page.evaluate(() => (window as unknown as { seen: number[] }).seen.splice(0))
+    const between = (values: number[]) => values.filter((value) => value > 0.05 && value < 0.95)
+    await open()
+    await page.waitForTimeout(500)
+    const coming = await seen()
+    expect(between(coming).length).toBeGreaterThan(2)
+    expect(coming.at(-1)).toBeCloseTo(1)
+    await page.keyboard.press('Escape')
+    await gone()
+    expect(between(await seen()).length).toBeGreaterThan(2)
+    await page.close()
+  })
+
   it.runIf(isNative)('notices when the browser closes it, as a `<form method="dialog">` does', async () => {
     const { page, open, gone, result } = await visit(name)
     await open()
