@@ -1,15 +1,16 @@
 /** The two hosts of an app: one for each place in the page, and the automatic one for all other dialogs. */
-import { computed, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated } from 'vue'
+import { computed, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, watch } from 'vue'
 import type { Component, PropType, Slots, VNode } from 'vue'
 import { currentDialogs } from './app'
-import { componentOf } from './definition'
+import { definitionOf } from './definition'
 import { KeptDialog, StackHost } from './host'
 import type { Place } from './places'
+import type { DialogResult } from './stack'
 import type { Dialog } from './types'
 
-export interface DialogHostProps<Props> {
+export interface DialogHostProps<Props, Value = unknown> {
   /** What `defineDialog` returned. */
-  dialog: Dialog<Props>
+  dialog: Dialog<Props, Value>
   /** Props for the dialog. Those that `open()` gets win. */
   props?: Partial<Props>
   /**
@@ -17,6 +18,11 @@ export interface DialogHostProps<Props> {
    * server. There is one instance: opening it again replaces it.
    */
   keepMounted?: boolean
+  /** The model: the state of the page opens and closes the dialog. Use it as `v-model:open`. */
+  open?: boolean
+  'onUpdate:open'?: (open: boolean) => void
+  /** How a dialog of this host ended. */
+  onResult?: (result: DialogResult<Value>) => void
 }
 
 const Host = defineComponent({
@@ -24,34 +30,81 @@ const Host = defineComponent({
   props: {
     dialog: { type: Object as PropType<Dialog>, required: true },
     props: Object,
-    keepMounted: Boolean
+    keepMounted: Boolean,
+    /** Not false but undefined without a model. */
+    open: { type: Boolean, default: undefined }
   },
-  setup(props, { slots }) {
-    const { places, stack } = currentDialogs()
+  emits: {
+    'update:open': (_open: boolean) => true,
+    result: (_result: DialogResult) => true
+  },
+  setup(props, { emit, slots }) {
+    const { openEntry, places, ssr, stack } = currentDialogs()
+    let isAside = false
     const place: Place = {
       get dialog() {
         return props.dialog
       },
       get hasOneInstance() {
-        return props.keepMounted
-      }
+        return props.keepMounted || props.open !== undefined
+      },
+      onResult: (result) => emit('result', result)
     }
     const entries = computed(() => places.take(stack.value, place))
 
     places.add(place)
     // Of those that waited for this host, only the last one can stay
-    if (props.keepMounted) for (const entry of entries.value.slice(0, -1)) entry.dismiss('replaced')
+    if (place.hasOneInstance) for (const entry of entries.value.slice(0, -1)) entry.dismiss('replaced')
+
+    const closeAll = (reason: 'close' | 'unmounted') => {
+      for (const entry of [...entries.value].reverse()) entry.dismiss(reason)
+    }
+
+    /** Opens the dialog when the model says so and it is not open yet. */
+    const follow = () => {
+      if (!props.open || ssr || entries.value.length > 0) return
+      const { component, options } = definitionOf(props.dialog)
+      // The props come from the host, so that they can change while the dialog is open
+      const entry = openEntry({ component, props: {}, dialog: props.dialog }, options)
+      places.claim(entry, place)
+    }
+
+    /** Tells the model whether the dialog is open, when that is news. */
+    const report = () => {
+      const isOpen = entries.value.length > 0
+      if (props.open !== undefined && props.open !== isOpen && !isAside) emit('update:open', isOpen)
+    }
+
+    // In the first render already, as in the HTML of the server. An anchor can come into the page later
+    // than its host, so then the dialog waits for the page.
+    if (props.open && !definitionOf(props.dialog).options.anchor) follow()
+    onMounted(() => {
+      follow()
+      report()
+    })
+    watch(() => props.open, (isOpen) => {
+      if (isOpen) follow()
+      else if (isOpen === false) closeAll('close')
+    })
+    // After the page has rendered: by then it can have changed the model itself, or have taken the host
+    // away. A setter that cleans the query would start a second navigation otherwise.
+    watch(() => entries.value.length, report, { flush: 'post' })
 
     onBeforeUnmount(() => places.remove(place))
     // `<KeepAlive>` takes the page away without an unmount
-    onActivated(() => places.add(place))
+    onActivated(() => {
+      isAside = false
+      places.add(place)
+      follow()
+    })
     onDeactivated(() => {
+      isAside = true
       places.remove(place)
-      for (const entry of [...entries.value].reverse()) entry.dismiss('unmounted')
+      closeAll('unmounted')
     })
 
     return () => props.keepMounted
-      ? h(KeptDialog, { entries: entries.value, component: componentOf(props.dialog), defaults: props.props }, slots)
+      ? h(KeptDialog, { entries: entries.value, component: definitionOf(props.dialog).component, defaults: props.props }, slots)
       : h(StackHost, { entries: entries.value, defaults: props.props }, slots)
   }
 })
@@ -60,9 +113,11 @@ const Host = defineComponent({
  * Renders one dialog at this place in the tree, so the dialog sees what the components around it
  * provide. The slots go to the component of the dialog and can share the state of the page.
  */
-// A function in the types only, as Vue does for a generic component: so `props` has to fit the dialog
-export const DialogHost = Host as unknown as
-  <Props>(props: DialogHostProps<Props>, context?: { slots: Slots }) => VNode & { __ctx?: { slots: Slots } }
+// A function in the types only, as Vue does for a generic component: so `props` has to fit the
+// dialog, and the event `result` has the type of its value
+export const DialogHost = Host as unknown as <Props, Value>(
+  props: DialogHostProps<Props, Value>, context?: { slots: Slots }
+) => VNode & { __ctx?: { props: DialogHostProps<Props, Value>, slots: Slots } }
 
 /** Renders every dialog that has no `<DialogHost>`. */
 export const AutomaticHost = defineComponent({

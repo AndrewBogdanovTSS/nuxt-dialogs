@@ -141,6 +141,8 @@ export const StackHost = defineComponent({
     /** The open dialogs and those that are still leaving, in the order of their opening. */
     const shown = shallowRef<readonly Entry[]>([])
     const entered = new WeakSet<Entry>()
+    /** What each dialog had while it was open. The page can take the props away together with the dialog. */
+    const lastProps = new WeakMap<Entry, object>()
     /** Not the level: a new dialog can get the one of a dialog that is still leaving. */
     const keys = new WeakMap<Entry, number>()
     let lastKey = 0
@@ -158,10 +160,18 @@ export const StackHost = defineComponent({
       for (const entry of [...props.entries].reverse()) entry.dismiss('unmounted')
     })
 
+    const contentProps = (entry: Entry) => {
+      const before = lastProps.get(entry)
+      if (before && (!props.defaults || !props.entries.includes(entry))) return before
+      const now = { ...props.defaults, ...entry.content.props }
+      lastProps.set(entry, now)
+      return now
+    }
+
     return () => shown.value.map((entry) => h(DialogView, {
       key: keys.get(entry),
       component: entry.content.component,
-      contentProps: props.defaults ? { ...props.defaults, ...entry.content.props } : entry.content.props,
+      contentProps: contentProps(entry),
       entry,
       open: props.entries.includes(entry),
       presentation: props.presentation,
@@ -191,6 +201,8 @@ export const KeptDialog = defineComponent({
     /** The open dialog, or the one that is still leaving. */
     const current = shallowRef<Entry>()
     const attempt = shallowRef(0)
+    /** What the dialog had while it was open. The page can take the props away together with the dialog. */
+    let lastProps = {}
     let hasEntered = false
     let hasFailed = false
 
@@ -209,12 +221,14 @@ export const KeptDialog = defineComponent({
 
     return () => {
       const entry = current.value
+      const isOpen = entry !== undefined && props.entries.includes(entry)
+      if (!entry || isOpen) lastProps = { ...props.defaults, ...entry?.content.props }
       return h(DialogView, {
         key: attempt.value,
         component: entry?.content.component ?? props.component,
-        contentProps: { ...props.defaults, ...entry?.content.props },
+        contentProps: lastProps,
         entry,
-        open: entry !== undefined && props.entries.includes(entry),
+        open: isOpen,
         presentation: props.presentation,
         onEntered: () => {
           hasEntered = true
