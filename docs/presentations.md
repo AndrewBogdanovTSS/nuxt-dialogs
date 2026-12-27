@@ -668,7 +668,8 @@ const sizes = { S: '86 to 92', M: '93 to 99', L: '100 to 106', XL: '107 to 113' 
 
 The package needs none, and it works with the one you have. The second playground replaces two components with ones on
 `reka-ui` that take the same props: [`BaseDialog.vue`](../playground/reka-ui/app/components/BaseDialog.vue) and
-[`AppPopover.vue`](../playground/reka-ui/app/components/AppPopover.vue). Everything else stays as it is. Start it with `pnpm playground:reka-ui`.
+[`AppPopover.vue`](../playground/reka-ui/app/components/AppPopover.vue). Everything else stays as it is. Start it with
+`pnpm playground:reka-ui`.
 
 What to look at when you build one on a library of your own:
 
@@ -677,3 +678,5 @@ What to look at when you build one on a library of your own:
 - Give the focus back to `opener` from `useSurfaceContext()`. The library knows only the element that had the focus
   before, and that is gone when one surface has replaced another.
 - Keep one root element. A `<Teleport>` as the root has no leave transition.
+- With `inheritAttrs: false`, put the attribute `style` on the root. The server hides a closed `keep-mounted` surface with
+  it, and on another element it would stay there: the surface would never show.
