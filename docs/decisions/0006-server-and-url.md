@@ -98,9 +98,9 @@ Both
 
 - The automatic host stays in the browser. Rendering it on the server would need every dialog
   registered by name and its props sent to the browser.
-- The state has to be the same on the server and in the browser. A prerendered or cached page was made
-  without the query and the cookies of this visitor, so there the app has to open the dialog after the
-  page has mounted.
+- The state has to be the same on the server and in the browser. A prerendered page was made without the
+  query and the cookies of this visitor. Nuxt gives it the query after the hydration, so a model over
+  `useRoute()` opens the dialog then. State from a cookie the app has to set after the page has mounted.
 - A presentation cannot teleport to `body` on the server: Nuxt renders only the target `#teleports`.
 - A kept dialog adds its content to the HTML of every page it stands on, and its code loads at once.
   What the user typed stays after it closes.
@@ -112,9 +112,12 @@ Both
   the dialog. When a closed kept one fails, the error goes to the app, and Nuxt answers with its error page.
 - A URL with a path of its own, such as `/products/1` over `/products`, works from the parent page with
   `closeOnNavigation: false`. The parent page has to stay mounted.
-- While the next page loads, the page before it is still there, and so is its host. A model over the query
-  then hears that its dialog has closed, and a setter that keeps the other parameters starts a second
-  navigation. Issue 27 has to stop that.
+- While the next page loads, the page before it is still there, and so is its host. The host leaves its
+  model alone until the next page has come. Most of the time the host is gone by then. Otherwise a setter
+  that keeps the other parameters of the query would write them to the new address.
+- A dialog that follows the URL and stands outside of the page that changes, such as in a layout, needs
+  `closeOnNavigation: false`. Without that, a link from `/a?product=1` to `/b?product=2` closes it, and its
+  setter then cleans the new query. With it, the dialog shows the second product.
 - In an app without pages, a redirect by a middleware does begin a new navigation: the router of Nuxt does
   not say where it came from.
 - `test/server.test.ts` covers the HTML, `test/browser/hydration.browser.ts` how the browser takes it over, and

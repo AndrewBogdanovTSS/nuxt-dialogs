@@ -28,8 +28,8 @@ const RUNTIME = 'nuxt-dialogs/runtime'
  * that the page matches the HTML of the server.
  */
 const plugin = ({ presentations, breakpoints, sizes }: Required<ModuleOptions>) => `import { watch } from 'vue'
-import { defineNuxtPlugin, useError } from '#app'
-import { createDialogs, dismissAll, endNavigation, mountDialogs } from '${RUNTIME}'
+import { defineNuxtPlugin, useError, useRoute } from '#app'
+import { createDialogs, dismissAll, endNavigation, mountDialogs, setLeaving } from '${RUNTIME}'
 import { ${[...new Set(Object.values(presentations))].join(', ')} } from '#components'
 
 export default defineNuxtPlugin({
@@ -52,6 +52,11 @@ export default defineNuxtPlugin({
       nuxtApp.$router.afterEach((to, _from, failure) => {
         if (!failure) vueApp.runWithContext(() => endNavigation(to))
       })
+    })
+    // Nuxt changes this route only when the next page is there, and the router does it before
+    const route = useRoute()
+    watch(() => route.fullPath !== nuxtApp.$router.currentRoute.value.fullPath, (isLeaving) => {
+      vueApp.runWithContext(() => setLeaving(isLeaving))
     })
     // Runs before the error page renders, so what that page opens stays
     watch(useError(), (error) => {

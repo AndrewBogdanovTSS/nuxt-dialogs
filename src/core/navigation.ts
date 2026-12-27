@@ -49,5 +49,13 @@ export const endNavigation = (to: NavigationRoute): void => {
   dismiss(departure.entries.filter(({ content }) => content.closeOnNavigation !== false), 'navigation')
 }
 
+/**
+ * Says whether the page before is still there although the address is new. A `<DialogHost>` on it does not
+ * touch its model then: that would often write the old query to the new address.
+ */
+export const setLeaving = (isLeaving: boolean): void => {
+  currentDialogs().isLeaving.value = isLeaving
+}
+
 /** Leaves nothing open: the error page of Nuxt has taken the place of the app. */
 export const dismissAll = (reason: DismissReason): void => dismiss(currentDialogs().stack.value, reason)

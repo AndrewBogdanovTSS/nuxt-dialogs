@@ -1,7 +1,7 @@
 import { computed, defineComponent, h, KeepAlive, ref } from 'vue'
 import type { VNodeChild } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { defineDialog, DialogHost, useDialogContext, useDialogs } from '../../src/runtime'
+import { defineDialog, DialogHost, setLeaving, useDialogContext, useDialogs } from '../../src/runtime'
 import type { DialogContext, DialogResult } from '../../src/runtime'
 import { app, click, rests, root, start, texts, transition, until } from './setup'
 
@@ -188,6 +188,20 @@ describe('the props of the host', () => {
       await until(() => expect(texts()).not.toContain('1'))
     }
   })
+})
+
+it('hears of a closed dialog only when the next page is there', async () => {
+  const leave = (isLeaving: boolean) => app.runWithContext(() => setLeaving(isLeaving))
+  isOpen.value = true
+  begin()
+  leave(true)
+  click('.x')
+  await shows()
+  await settles()
+  expect(results).toHaveBeenCalledOnce()
+  expect(writes).not.toHaveBeenCalled()
+  leave(false)
+  await until(() => expect(writes.mock.calls).toEqual([[false]]))
 })
 
 describe('when the host goes', () => {

@@ -1,6 +1,6 @@
 /** The dialogs of each app, and how a call finds its app. */
-import { computed, hasInjectionContext, inject } from 'vue'
-import type { App, Component, InjectionKey } from 'vue'
+import { computed, hasInjectionContext, inject, shallowRef } from 'vue'
+import type { App, Component, InjectionKey, ShallowRef } from 'vue'
 import { readAnchor, setAnchor } from './anchor'
 import { createSizes, isShown } from './loading'
 import type { SizeOptions, WhileLoading } from './loading'
@@ -26,6 +26,8 @@ export interface AppDialogs extends Dialogs {
   /** What stands around a dialog with these options, at the width of this moment. */
   readonly presentationOf: (options: DialogOptions) => DialogContent['presentation']
   readonly whileLoadingOf: (options: DialogOptions) => WhileLoading
+  /** The address is new already, and the page is still the one before, because the next one is loading. */
+  readonly isLeaving: ShallowRef<boolean>
 }
 
 export interface DialogsOptions extends Omit<DialogStackOptions<DialogContent>, 'isShown'>, PresentationOptions, SizeOptions {}
@@ -103,7 +105,8 @@ const createAppDialogs = ({ ssr = false, onOpen, onClose, ...names }: DialogsOpt
     stack: computed(() => stack.entries),
     places,
     presentationOf,
-    whileLoadingOf
+    whileLoadingOf,
+    isLeaving: shallowRef(false)
   }
 }
 
