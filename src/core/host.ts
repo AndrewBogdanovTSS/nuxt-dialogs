@@ -3,10 +3,10 @@ import {
   defineComponent, h, onBeforeUnmount, onErrorCaptured, provide, shallowRef, Suspense, toRef, Transition, vShow, watch, withDirectives
 } from 'vue'
 import type { Component, PropType, VNode } from 'vue'
-import type { DialogContent } from '../runtime'
 import { CONTEXT } from './context'
 import { openerOf, setRoot } from './opener'
 import type { DialogEntry } from './stack'
+import type { DialogContent } from './types'
 
 type Entry = DialogEntry<DialogContent>
 
