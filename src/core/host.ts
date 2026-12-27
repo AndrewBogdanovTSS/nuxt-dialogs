@@ -165,7 +165,7 @@ export const StackHost = defineComponent({
     const contentProps = (entry: Entry) => {
       const before = lastProps.get(entry)
       if (before && (!props.defaults || !props.entries.includes(entry))) return before
-      const now = { ...props.defaults, ...entry.content.props }
+      const now = { ...props.defaults, ...entry.content.ownProps }
       lastProps.set(entry, now)
       return now
     }
@@ -225,7 +225,7 @@ export const KeptDialog = defineComponent({
     return () => {
       const entry = current.value
       const isOpen = entry !== undefined && props.entries.includes(entry)
-      if (!entry || isOpen) lastProps = { ...props.defaults, ...entry?.content.props }
+      if (!entry || isOpen) lastProps = { ...props.defaults, ...entry?.content.ownProps }
       return h(DialogView, {
         key: attempt.value,
         component: entry?.content.component ?? props.component,

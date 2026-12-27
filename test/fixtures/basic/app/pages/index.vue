@@ -9,7 +9,7 @@ const independent = defineDialog(LazyAddressForm, { presentation: { base: 'panel
 
 <script setup lang="ts">
 const here = defineDialog(resolveComponent('Confirm') as typeof LazyConfirm)
-const { open, closeAll, stack } = useDialogs()
+const { open, closeTop, closeAll, stack } = useDialogs()
 const answer = ref('none')
 
 const ask = async () => {
@@ -42,6 +42,9 @@ const askHere = async () => {
     </button>
     <button id="two" @click="edit(independent)">
       Independent components
+    </button>
+    <button id="close-top" @click="closeTop">
+      Close the top one
     </button>
     <button id="close" @click="closeAll">
       Close all

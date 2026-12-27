@@ -56,6 +56,8 @@ reaches the app that was installed last in the browser page. On the server it op
 - `level` is one above the highest open dialog, detached ones too, and stays the same until the dialog
   closes. So a tooltip shows above its modal, and a modal that opens later shows above a banner.
 - A detached dialog is the app's choice and never a default, also not for a dialog with an anchor.
+- The Nuxt hooks `dialogs:open` and `dialogs:close` tell the app of every dialog once, detached ones too, and
+  never on the server. An error in a listener goes to the app, and the stack goes on.
 - `test/stack.test.ts` covers the modes and the nine rules. The second half of rule 7 is in
   `test/browser/keep-mounted.browser.ts`. The evidence step `coverage` fails when a line or a branch of
   the stack has no test there.

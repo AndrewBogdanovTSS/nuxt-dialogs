@@ -146,14 +146,30 @@ describe('the props of the host', () => {
     return query
   }
 
-  it('reach the open dialog, and it stays the same', async () => {
-    const query = byQuery()
+  it.each([['', {}], [' and is kept', { keepMounted: true }]])('reach the dialog that is open%s, and it stays the same', async (_name, more) => {
+    const query = byQuery(more)
     await shows('1')
     const element = root.querySelector('section')
     query.value = '2'
     await shows('2')
     expect(root.querySelector('section')).toBe(element)
     expect(results).not.toHaveBeenCalled()
+  })
+
+  it('are in the stack as they were when it opened, under those of open()', async () => {
+    const query = byQuery()
+    const { stack } = app.runWithContext(useDialogs)
+    const opened = () => stack.value.map(({ content }) => content.props)
+    expect(opened()).toEqual([{ id: '1' }])
+    query.value = '2'
+    await shows('2')
+    expect(opened()).toEqual([{ id: '1' }])
+    void product.open({ id: '3' })
+    expect(opened()).toEqual([{ id: '3' }])
+    void product.open()
+    expect(opened()).toEqual([{ id: '2' }])
+    query.value = '4'
+    await shows('4')
   })
 
   it.each([['', {}], [' of a kept one', { keepMounted: true }]])('the last ones stay until the leave transition%s has ended', async (_name, more) => {
@@ -215,10 +231,11 @@ describe('when the host goes', () => {
 })
 
 it('keeps its own dialog when a later host names the same one', async () => {
-  begin(() => [h('div', { id: 'a' }, h(DialogHost, { dialog: product })), h('div', { id: 'b' }, host()), h('div', { id: 'c' }, h(DialogHost, { dialog: product }))])
+  begin(() => [h('div', { id: 'a' }, h(DialogHost, { dialog: product })), h('div', { id: 'b' }, host({ props: { id: 'b' } })), h('div', { id: 'c' }, h(DialogHost, { dialog: product, props: { id: 'c' } }))])
   isOpen.value = true
   await until(() => expect(root.querySelector('#b section')).not.toBeNull())
   expect(root.querySelectorAll('section')).toHaveLength(1)
+  expect(app.runWithContext(useDialogs).stack.value.map(({ content }) => content.props)).toEqual([{ id: 'b' }])
 })
 
 it('finds the anchor of its dialog, which comes into the page together with the host', async () => {

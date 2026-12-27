@@ -55,6 +55,9 @@ const Host = defineComponent({
       get hasOneInstance() {
         return props.keepMounted || props.open !== undefined
       },
+      get props() {
+        return props.props
+      },
       onResult: (result) => emit('result', result)
     }
     const entries = computed(() => places.take(stack.value, place))
@@ -72,7 +75,7 @@ const Host = defineComponent({
       if (!props.open || ssr || entries.value.length > 0) return
       const { component, options } = definition.value
       // The props come from the host, so that they can change while the dialog is open
-      const entry = openEntry({ component, props: {}, dialog: props.dialog }, options)
+      const entry = openEntry({ component, props: {}, dialog: props.dialog }, options, place)
       places.claim(entry, place)
     }
 
