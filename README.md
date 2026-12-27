@@ -1,9 +1,287 @@
 # vue-hoverboard
 
-Every surface above your page, for Vue and Nuxt: modals, panels, banners, menus. Headless, typed, and `open()`
-returns a promise with the answer.
+Every surface above your page, for Vue and Nuxt: modals, panels, banners, popovers, menus and tooltips. Headless and typed.
+You open one from anywhere, and `open()` returns a promise with the answer.
 
-In development: there is nothing to install yet.
+```ts
+const rename = defineSurface(RenameForm)
+
+const answer = await rename.open({ name: 'Home' })
+if (answer.status === 'resolved') save(answer.value) // a string, as `RenameForm` says
+```
+
+- **The package keeps the order.** What is on top, what closes on a new page, what replaces what, and what loads when.
+- **The look is yours.** A presentation is a component of your app: the window around the content, with its element, its
+  focus and its CSS. [Nine of them](docs/presentations.md) are there to copy.
+- **It needs only Vue.** The Nuxt module is an entry of its own.
+
+## Begin
+
+It is not released yet, so this does not work today:
+
+```bash
+npm install vue-hoverboard
+```
+
+Every app needs one component for the window around its surfaces. This is a small one. The
+[documentation](docs/presentations.md) has better ones, with a backdrop, transitions and the focus for every case.
+
+```vue
+<!-- AppDialog.vue -->
+<script setup lang="ts">
+import { useTemplateRef, watch } from 'vue'
+import { useSurfaceContext } from 'vue-hoverboard'
+
+defineEmits<{ dismiss: [] }>()
+const { open } = useSurfaceContext()
+const dialog = useTemplateRef('dialog')
+watch([dialog, open], ([element, isOpen]) => {
+  if (isOpen) element?.showModal()
+  else element?.close()
+}, { flush: 'post' })
+</script>
+
+<template>
+  <!-- The browser asks to close it, for example with Escape. The surface decides. -->
+  <dialog ref="dialog" @cancel.prevent="$emit('dismiss')">
+    <slot />
+  </dialog>
+</template>
+```
+
+### In a Vue app
+
+```ts
+// main.ts
+import { createApp } from 'vue'
+import { createHoverboard } from 'vue-hoverboard'
+import App from './App.vue'
+import AppDialog from './AppDialog.vue'
+
+createApp(App)
+  .use(createHoverboard({ presentations: { adaptive: AppDialog } }))
+  .mount('#app')
+```
+
+- `adaptive` is the presentation of every surface that names no other.
+- With Vue Router, use `createHoverboard({ router, presentations })`. Then a surface closes when the path changes.
+- Use it before `mount()`. After that, nothing would show the surfaces.
+
+### In a Nuxt app
+
+Put `AppDialog.vue` in `app/components`, and name it in the configuration:
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ['vue-hoverboard/nuxt'],
+  hoverboard: { presentations: { adaptive: 'AppDialog' } }
+})
+```
+
+Nuxt then imports `defineSurface`, `useSurfaces`, `useSurfaceContext` and `<SurfaceHost>` by itself, and the names from the
+configuration have types. The router is connected.
+
+### The first surface
+
+It is a component like any other. It emits `resolve` with the answer, or `dismiss`.
+
+```vue
+<!-- RenameForm.vue -->
+<script setup lang="ts">
+import { ref } from 'vue'
+
+const { name } = defineProps<{ name: string }>()
+defineEmits<{ resolve: [name: string], dismiss: [] }>()
+const text = ref(name)
+</script>
+
+<template>
+  <form @submit.prevent="$emit('resolve', text)">
+    <label>Name <input v-model="text"></label>
+    <button>Save</button>
+    <button type="button" @click="$emit('dismiss')">Cancel</button>
+  </form>
+</template>
+```
+
+`defineSurface()` makes something of it that any component can open:
+
+```vue
+<!-- App.vue -->
+<script setup lang="ts">
+import { ref } from 'vue'
+import { defineSurface } from 'vue-hoverboard'
+import RenameForm from './RenameForm.vue'
+
+const name = ref('Home')
+const rename = defineSurface(RenameForm)
+
+const ask = async () => {
+  const answer = await rename.open({ name: name.value })
+  if (answer.status === 'resolved') name.value = answer.value
+}
+</script>
+
+<template>
+  <button @click="ask">Rename {{ name }}</button>
+</template>
+```
+
+The props of `open()` and the type of the answer come from the component.
+
+## The answer
+
+`open()` never throws because of the user. It gives one of two:
+
+- `{ status: 'resolved', value }`: the component emitted `resolve`.
+- `{ status: 'dismissed', reason }`: it closed without an answer.
+
+| Reason | When |
+|---|---|
+| `user` | The surface or its presentation emitted `dismiss`, for example after Escape |
+| `close` | The app closed it |
+| `replaced` | Another surface took its place |
+| `navigation` | The path changed |
+| `unmounted` | The page with its host or its anchor went away |
+| `ssr` | `open()` was called on the server, where nothing opens |
+| `error` | The component failed before anybody saw it, or can no longer render. `error` has what it threw |
+
+**The answer is always an object, so `if (await rename.open())` is always true.** Check `status`.
+
+## Options
+
+They go to `defineSurface()`, and `open()` takes them too. There they win.
+
+| Option | Values | Without it |
+|---|---|---|
+| `presentation` | A name, `false` for no window, or [names by width](#presentations) | `'adaptive'` |
+| `presentationProps` | Props for the presentation, such as a title | None |
+| `mode` | `'stack'`: on top. `'replace'`: in place of the top one. `'detached'`: outside of the order, for a banner or a tooltip | `'stack'` |
+| `anchor` | [The element that it stands at](#at-an-element): an element, a ref or a function | Over the page |
+| `closeOnNavigation` | `false` keeps it open on a new path | `true` |
+| `whileLoading` | [What shows while the content loads](#slow-content) | `'hide'` |
+
+A surface also has `close()`, and `isOpen` and `isLoading`, which are reactive. `useSurfaces()` is for all of them: `open()` for
+a component without `defineSurface()`, `closeTop()`, `closeAll()`, and `stack` with everything that is open.
+
+### Presentations
+
+One component can look different by its CSS alone, for example a sheet on a phone and a modal on a wide screen. That is what
+`adaptive` is for. When two looks behave differently too, register both, and the width decides at the moment of opening:
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ['vue-hoverboard/nuxt'],
+  hoverboard: {
+    presentations: { modal: 'AppModal', panel: 'AppPanel' },
+    breakpoints: { lg: 1024 }
+  }
+})
+```
+
+```ts
+const address = defineSurface(AddressForm, { presentation: { base: 'panel', lg: 'modal' } })
+```
+
+Without Nuxt, the same names go to `createHoverboard()`, with the components themselves. Their types come from you:
+
+```ts
+// surfaces.d.ts
+import 'vue-hoverboard'
+
+declare module 'vue-hoverboard' {
+  interface SurfacePresentations { modal: true, panel: true }
+  interface SurfaceBreakpoints { lg: true }
+}
+```
+
+[docs/presentations.md](docs/presentations.md) has the element, the role, the focus, the keys and the code of each type:
+adaptive, modal, alert, panel, side panel, banner, popover dialog, mega menu and tooltip.
+
+### At an element
+
+With an `anchor`, a surface stands at an element, such as a cart below its button. It closes when that element goes, and one
+whose anchor is inside a modal renders in that modal.
+
+```ts
+const button = useTemplateRef('button')
+const cart = defineSurface(MiniCart, { presentation: 'popover', anchor: button })
+```
+
+The package finds the element, and the presentation finds the place, with CSS or with a library.
+
+### Slow content
+
+`defineAsyncComponent()`, the `Lazy` components of Nuxt and an `async setup` all work. By default the window waits for its
+content and comes in at its full size. Until then `isLoading` is true, so that the button can say it.
+
+```ts
+defineSurface(AddressForm, { whileLoading: 'show' }) // the window at once, and it draws a skeleton itself
+defineSurface(AddressForm, { whileLoading: { minHeight: 300 } }) // the window at once, with room for the content
+```
+
+The page stays usable while a surface loads. A button that opens one should do nothing while `isLoading` is true, or a second
+click opens a second one.
+
+## In the page
+
+A surface needs no place in a template. A `<SurfaceHost>` gives it one, for three things: slots, content in the HTML of the
+server, and a state of the page that opens it.
+
+```vue
+<!-- ProductPage.vue -->
+<script setup lang="ts">
+import { computed } from 'vue'
+import { defineSurface, SurfaceHost } from 'vue-hoverboard'
+import { useRoute, useRouter } from 'vue-router'
+import QuickShop from './QuickShop.vue'
+import ShopLinks from './ShopLinks.vue'
+
+const menu = defineSurface(ShopLinks)
+const shop = defineSurface(QuickShop)
+
+// Opens at `?product=1`, and closing it cleans the address
+const route = useRoute()
+const router = useRouter()
+const isOpen = computed({
+  get: () => Boolean(route.query.product),
+  set: () => void router.push({ query: { ...route.query, product: undefined } })
+})
+</script>
+
+<template>
+  <!-- Closed, but its links are in the HTML that a search engine reads -->
+  <SurfaceHost :surface="menu" keep-mounted />
+  <SurfaceHost v-model:open="isOpen" :surface="shop" :props="{ id: String(route.query.product) }" />
+</template>
+```
+
+Inside a surface, `useSurfaceContext()` gives any component, however deep, `resolve()`, `dismiss()` and what a presentation
+needs to know.
+
+## Hear of every surface
+
+For analytics, for example. In Nuxt these are the hooks `surface:open` and `surface:close`. Without it, they are options:
+
+```ts
+createHoverboard({
+  onOpen: ({ content }) => track('open', content.presentation?.name),
+  onClose: ({ content }, result) => track('close', content.presentation?.name, result.status)
+})
+```
+
+## Limits
+
+- **On the server** only a `<SurfaceHost>` renders, with `keep-mounted` or `v-model:open`. The presentation has to be one name
+  there, because the server does not know the width of the screen.
+- **A prerendered page** was made without the query and the cookies of this visitor. A surface that follows the query opens
+  after the page has mounted. One that follows a cookie needs a state that the app sets after mounting.
+- **`keep-mounted`** adds its content to the HTML of every page that it stands on, and keeps what the user typed.
+- **The focus, the keys and the place** belong to the presentation. The ones to copy have tests in Chromium. Nobody has tested
+  them in Firefox and Safari yet.
+- **Vue 3.5 or newer**, and Nuxt 4 for the module.
 
 ## Development
 
@@ -11,7 +289,7 @@ In development: there is nothing to install yet.
 pnpm install
 ```
 
-The playground is a Nuxt app with UnoCSS that shows what the package can do:
+The playground is a Nuxt app with UnoCSS. It has a page for each presentation and each feature:
 
 ```bash
 pnpm playground
@@ -24,4 +302,4 @@ The package needs no library for its dialogs, and it works with the one you have
 pnpm playground:reka-ui
 ```
 
-The rules for changes are in [`AGENTS.md`](AGENTS.md).
+The rules for changes are in [`AGENTS.md`](AGENTS.md), and the reasons behind the API in [`docs/decisions`](docs/decisions).
