@@ -1,4 +1,4 @@
-import { createApp, defineAsyncComponent, defineComponent, h, onUnmounted, shallowRef, Teleport } from 'vue'
+import { createApp, defineAsyncComponent, defineComponent, h, onUnmounted, ref, shallowRef, Teleport } from 'vue'
 import type { App, Component } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { StackHost } from '../../src/core/host'
@@ -158,6 +158,41 @@ describe.each([['with a presentation', Modal], ['without a presentation', undefi
     await shows('the next one')
   })
 
+  it('a component that has shown and then fails to render is dismissed with the reason `error`', async () => {
+    const isBroken = ref(false)
+    const Late = defineComponent({
+      setup: () => () => {
+        if (isBroken.value) throw new Error('late')
+        return h('section', [h('b', 'fine')])
+      }
+    })
+    start(presentation)
+    const result = defineDialog(Late).open()
+    await shows('fine')
+    isBroken.value = true
+    expect(await result).toMatchObject({ status: 'dismissed', reason: 'error', error: { message: 'late' } })
+    expect(errors[0]).toMatchObject({ message: 'late' })
+    await isEmpty()
+  })
+
+  it('stays open when only a part of it fails to render', async () => {
+    const isBroken = ref(false)
+    const Part = defineComponent({
+      setup: () => () => {
+        if (isBroken.value) throw new Error('part')
+        return h('i', 'part')
+      }
+    })
+    const whole = defineDialog(defineComponent({ setup: () => () => h('section', [h('b', 'whole'), h(Part)]) }))
+    start(presentation)
+    void whole.open()
+    await shows('whole')
+    isBroken.value = true
+    await vi.waitFor(() => expect(errors).toMatchObject([{ message: 'part' }]))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect([whole.isOpen, texts()]).toEqual([true, ['whole']])
+  })
+
   it('three nested dialogs close one by one from the top', async () => {
     const Nested = defineComponent({
       props: { depth: { type: Number, required: true } },
@@ -193,6 +228,22 @@ it('dismisses with the reason `user` when the presentation asks for it', async (
   await shows('ask')
   click('.close')
   expect(await result).toEqual({ status: 'dismissed', reason: 'user' })
+  await isEmpty()
+})
+
+it('a presentation that has shown and then fails to render takes its dialog with it', async () => {
+  const isBroken = ref(false)
+  const Late = defineComponent({
+    setup: (_, { slots }) => () => {
+      if (isBroken.value) throw new Error('late')
+      return h('article', slots.default?.())
+    }
+  })
+  start(Late)
+  const result = defineDialog(Ask).open()
+  await shows('ask')
+  isBroken.value = true
+  expect(await result).toMatchObject({ status: 'dismissed', reason: 'error', error: { message: 'late' } })
   await isEmpty()
 })
 

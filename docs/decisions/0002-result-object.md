@@ -35,8 +35,9 @@ type DismissReason = 'user' | 'close' | 'replaced' | 'navigation' | 'unmounted' 
 - `navigation`: the path changed;
 - `unmounted`: its host, its anchor or the dialog that holds the anchor went away;
 - `ssr`: `open()` was called on the server;
-- `error`: the component threw before it was shown, and `error` has what it threw. A later error, such as
-  one in a click handler, goes to the app like any other and leaves the dialog open.
+- `error`: the component threw before it was shown, or failed to render after that, and `error` has what
+  it threw. Any other later error, such as one in a click handler, goes to the app and leaves the dialog
+  open.
 
 ## Consequences
 

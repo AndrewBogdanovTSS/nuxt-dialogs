@@ -1,10 +1,13 @@
 /** Renders the dialogs of a stack and adds no element of its own. */
 import { defineComponent, h, onBeforeUnmount, onErrorCaptured, shallowRef, Suspense, Transition, vShow, watch, withDirectives } from 'vue'
-import type { Component, PropType } from 'vue'
+import type { Component, PropType, VNode } from 'vue'
 import type { DialogContent } from '../runtime'
 import type { DialogEntry } from './stack'
 
 type Entry = DialogEntry<DialogContent>
+
+/** Vue leaves a comment where a component has failed to render. */
+const isBlank = (vnode?: VNode) => vnode?.el?.nodeType === Node.COMMENT_NODE
 
 const componentProp = [Object, Function] as PropType<Component>
 
@@ -27,15 +30,27 @@ const DialogView = defineComponent({
   setup(props, { emit }) {
     let hasMounted = false
     let hasFailed = false
+    /** The dialog itself, and what stands around it. The same when nothing does. */
+    let inner: VNode | undefined
+    let outer: VNode | undefined
 
-    // Before the dialog has shown, nobody can answer it. Later the error is one like any other in the
-    // app, and the dialog keeps what the user has typed.
-    onErrorCaptured((error, instance, info) => {
-      if (hasMounted) return
+    const fail = (error: unknown) => {
       hasFailed = true
       props.entry.dismiss('error', error)
-      // Without a presentation there is only the broken component, and no transition worth a wait
-      if (!props.presentation) emit('gone', props.entry)
+      // Nothing is left that could leave with a transition
+      if (!props.presentation || isBlank(outer)) emit('gone', props.entry)
+    }
+
+    // Before the dialog has shown, nobody can answer it. Later the error is one like any other in the
+    // app, and the dialog keeps what the user has typed - unless the error has blanked the dialog.
+    onErrorCaptured((error, instance, info) => {
+      if (hasMounted) {
+        queueMicrotask(() => {
+          if (isBlank(inner) || isBlank(outer)) fail(error)
+        })
+        return
+      }
+      fail(error)
       const handler = instance?.$.appContext.config.errorHandler
       if (handler) handler(error, instance, info)
       else console.error(error)
@@ -45,7 +60,7 @@ const DialogView = defineComponent({
     return () => {
       const { entry, open, presentation } = props
       const onDismiss = () => entry.dismiss('user')
-      const content = () => h(entry.content.component, {
+      const content = () => inner = h(entry.content.component, {
         ...entry.content.props,
         onDismiss,
         onResolve: (value: unknown) => entry.resolve(value),
@@ -64,7 +79,7 @@ const DialogView = defineComponent({
         onBeforeEnter: () => emit('entered', entry),
         onAfterLeave: () => emit('gone', entry)
       }
-      return h(Suspense, null, () => h(Transition, transition, () => withDirectives(dialog(), [[vShow, open]])))
+      return h(Suspense, null, () => h(Transition, transition, () => outer = withDirectives(dialog(), [[vShow, open]])))
     }
   }
 })
