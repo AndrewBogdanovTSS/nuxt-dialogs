@@ -7,23 +7,35 @@ screen. The package ships none, because it has no styles and renders no element 
 Each of them has a page in the playground, where you can open it: `pnpm playground`. The classes are those of UnoCSS
 with `presetWind4`, which has the names of Tailwind CSS 4.
 
-| Type                  | For                                        | Role          |
-|-----------------------|--------------------------------------------|---------------|
-| [Adaptive](#adaptive) | Any form. The default                      | `dialog`      |
-| [Modal](#modal)       | Something that has to be done first        | `dialog`      |
-| [Alert](#alert)       | A question before something is gone        | `alertdialog` |
-| [Panel](#panel)       | Something long, such as filters on a phone | `dialog`      |
+| Type                      | For                                        | Role            |
+|---------------------------|--------------------------------------------|-----------------|
+| [Adaptive](#adaptive)     | Any form. The default                      | `dialog`        |
+| [Modal](#modal)           | Something that has to be done first        | `dialog`        |
+| [Alert](#alert)           | A question before something is gone        | `alertdialog`   |
+| [Panel](#panel)           | Something long, such as filters on a phone | `dialog`        |
+| [Side panel](#side-panel) | Something to read beside the page          | `dialog`        |
+| [Banner](#banner)         | A message that can wait                    | `complementary` |
+| [None](#none)             | A surface with a window of its own         | Yours           |
+
+The first four are modal: the page behind waits until they close.
 
 ## Use them
 
-Copy `BaseDialog.vue` and the types that you need, and give each type a name:
+Copy the types that you need, with `BaseDialog.vue` for the modal ones, and give each type a name:
 
 ```ts
 // nuxt.config.ts
 export default defineNuxtConfig({
   modules: ['vue-hoverboard/nuxt'],
   hoverboard: {
-    presentations: { adaptive: 'AppAdaptive', modal: 'AppModal', alert: 'AppAlert', panel: 'AppPanel' }
+    presentations: {
+      adaptive: 'AppAdaptive',
+      modal: 'AppModal',
+      alert: 'AppAlert',
+      panel: 'AppPanel',
+      sidePanel: 'AppSidePanel',
+      banner: 'AppBanner'
+    }
   }
 })
 ```
@@ -38,12 +50,12 @@ const addressForm = defineSurface(AddressForm, {
 ```
 
 Without Nuxt, give the components themselves to `createHoverboard({ presentations: { modal: AppModal } })`. Then add
-the imports that Nuxt does for you: `BaseDialog` in each type, and in `BaseDialog.vue` `useSurfaceContext` from
-`vue-hoverboard` and `nextTick`, `useTemplateRef` and `watch` from `vue`.
+the imports that Nuxt does for you: `BaseDialog` in each modal type, `useSurfaceContext` from `vue-hoverboard`, and
+`nextTick`, `useTemplateRef` and `watch` from `vue`.
 
-## What they share
+## What the modal ones share
 
-All four are made of one component, `BaseDialog.vue`.
+Adaptive, modal, alert and panel are made of one component, `BaseDialog.vue`.
 
 - **Element:** `<dialog>`, opened with `showModal()`. The browser puts it above everything else.
 - **Name:** the prop `title` is what a screen reader calls it. Always give one.
@@ -121,7 +133,7 @@ const onClose = () => {
   </dialog>
 </template>
 
-<style>
+<style scoped>
 .surface-enter-active, .surface-leave-active { transition: opacity 200ms, translate 200ms; }
 .surface-enter-from, .surface-leave-to { opacity: 0; translate: var(--surface-from, 0 1rem); }
 dialog { --dim: rgb(15 23 42 / 40%); }
@@ -132,7 +144,7 @@ dialog::backdrop { background-color: var(--dim); transition: background-color 30
 /* The backdrop goes at once when the element closes. Its color stays as a shadow, which fades with the dialog. */
 dialog.surface-leave-active { box-shadow: 0 0 0 100vmax var(--dim); }
 /* The page behind does not scroll */
-html:has(dialog:modal) { overflow: hidden; padding-right: var(--scrollbar, 0); }
+:global(html:has(dialog:modal)) { overflow: hidden; padding-right: var(--scrollbar, 0); }
 @media (prefers-reduced-motion: reduce) {
   .surface-enter-active, .surface-leave-active, dialog::backdrop { transition-duration: 1ms; }
 }
@@ -227,11 +239,178 @@ A modal at the side of the screen, for something long.
 </template>
 ```
 
+## Side panel
+
+Something to read beside the page, such as help. It is not modal: the page stays bright, scrolls and can be used.
+
+| Element                  | Role     | Focus                                    | Keys                                |
+|--------------------------|----------|------------------------------------------|-------------------------------------|
+| `<dialog>` with `show()` | `dialog` | Goes to the first control, and can leave | `Escape`, while the focus is inside |
+
+- `title` is what a screen reader calls it.
+- On closing, the focus returns to the button only when it is still inside. Somebody who types on the page is not
+  interrupted.
+
+[`AppSidePanel.vue`](../playground/base/app/components/AppSidePanel.vue)
+
+```vue
+<script setup lang="ts">
+/** Stands beside the page, which stays usable: the focus moves in, and can leave. */
+defineProps<{
+  /** The name of the panel for a screen reader. */
+  title: string
+}>()
+defineEmits<{ dismiss: [] }>()
+const { open, opener, level } = useSurfaceContext()
+const panel = useTemplateRef('panel')
+
+watch([panel, open], async ([element, isOpen]) => {
+  if (!element) return
+  if (!isOpen) {
+    if (element.contains(document.activeElement) && opener.value instanceof HTMLElement) opener.value.focus()
+    return
+  }
+  // A kept panel is hidden until the page has rendered, and nothing in it can get the focus
+  await nextTick()
+  if (!open.value) return
+  // It still has the attribute from the last time, and then `show()` does not move the focus
+  element.removeAttribute('open')
+  element.show()
+}, { flush: 'post', immediate: true })
+</script>
+
+<template>
+  <!-- Escape dismisses it only while the focus is inside: on the page the key belongs to the page -->
+  <dialog
+    ref="panel" :aria-label="title" :style="{ zIndex: 10 + level }"
+    class="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none max-w-80 w-full overflow-y-auto border-l border-slate-200 bg-white text-slate-900 shadow-xl"
+    @keydown.esc="$emit('dismiss')"
+  >
+    <slot />
+  </dialog>
+</template>
+
+<style scoped>
+.surface-enter-active, .surface-leave-active { transition: opacity 200ms, translate 200ms; }
+.surface-enter-from, .surface-leave-to { opacity: 0; translate: 100% 0; }
+@media (prefers-reduced-motion: reduce) {
+  .surface-enter-active, .surface-leave-active { transition-duration: 1ms; }
+}
+</style>
+```
+
+## Banner
+
+A message that waits until somebody has time for it, such as an offer.
+
+| Element                | Role            | Focus             | Keys |
+|------------------------|-----------------|-------------------|------|
+| `<aside>` with a label | `complementary` | Stays on the page | None |
+
+Open it with two options, so that it stays until somebody closes it:
+
+```ts
+const offer = defineSurface(SpringOffer, {
+  presentation: 'banner',
+  presentationProps: { title: 'Spring sale' },
+  mode: 'detached',
+  closeOnNavigation: false
+})
+```
+
+- `mode: 'detached'` keeps it outside the order of the others. A modal that opens later stands above it, and
+  `closeTop()` closes that modal and not the banner.
+- `closeOnNavigation: false` keeps it on every page.
+- `closeAll()` closes it too.
+
+[`AppBanner.vue`](../playground/base/app/components/AppBanner.vue)
+
+```vue
+<script setup lang="ts">
+/** A part of the page and no dialog: it never takes the focus. */
+defineProps<{
+  /** The name of the banner for a screen reader. */
+  title: string
+}>()
+const { level } = useSurfaceContext()
+</script>
+
+<template>
+  <aside :aria-label="title" :style="{ zIndex: 10 + level }" class="fixed inset-x-0 bottom-0 bg-teal-900 text-white shadow-xl">
+    <slot />
+  </aside>
+</template>
+
+<style scoped>
+.surface-enter-active, .surface-leave-active { transition: opacity 200ms, translate 200ms; }
+.surface-enter-from, .surface-leave-to { opacity: 0; translate: 0 100%; }
+@media (prefers-reduced-motion: reduce) {
+  .surface-enter-active, .surface-leave-active { transition-duration: 1ms; }
+}
+</style>
+```
+
+## None
+
+A surface that brings its own window. With `presentation: false` nothing stands around it, also not the adaptive one:
+
+```ts
+const guide = defineSurface(SizeGuide, { presentation: false })
+```
+
+The component does all of the work itself: the element, the role, the focus and the keys. This one uses
+`BaseDialog.vue` for that, so it has what the modal ones share.
+
+[`SizeGuide.vue`](../playground/base/app/components/SizeGuide.vue)
+
+```vue
+<script setup lang="ts">
+/** Brings its own window, so no presentation stands around it. */
+defineEmits<{ dismiss: [] }>()
+const sizes = { S: '86 to 92', M: '93 to 99', L: '100 to 106', XL: '107 to 113' }
+</script>
+
+<template>
+  <BaseDialog title="Size guide" class="inset-0 m-auto h-fit max-h-[90dvh] w-100 max-w-[calc(100vw-2rem)] rounded-2xl" @dismiss="$emit('dismiss')">
+    <div class="p-6">
+      <h2 class="text-xl font-semibold">
+        Size guide
+      </h2>
+      <table class="mt-4 w-full text-left">
+        <thead>
+          <tr>
+            <th class="py-1">
+              Size
+            </th>
+            <th class="py-1">
+              Chest in cm
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(chest, size) in sizes" :key="size" class="border-t border-slate-200">
+            <td class="py-1">
+              {{ size }}
+            </td>
+            <td class="py-1">
+              {{ chest }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <button class="button mt-6" type="button" @click="$emit('dismiss')">
+        Close
+      </button>
+    </div>
+  </BaseDialog>
+</template>
+```
+
 ## With a library
 
 The package needs none, and it works with the one you have. The second playground replaces `BaseDialog.vue` with
-[one on `reka-ui`](../playground/reka-ui/app/components/BaseDialog.vue) that takes the same props. The four types stay as
-they are. Start it with `pnpm playground:reka-ui`.
+[one on `reka-ui`](../playground/reka-ui/app/components/BaseDialog.vue) that takes the same props. All types stay as they
+are. Start it with `pnpm playground:reka-ui`.
 
 What to look at when you build one on a library of your own:
 

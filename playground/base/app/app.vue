@@ -9,6 +9,9 @@ const groups = {
     { to: '/presentations/modal', title: 'Modal' },
     { to: '/presentations/alert', title: 'Alert' },
     { to: '/presentations/panel', title: 'Panel' },
+    { to: '/presentations/side-panel', title: 'Side panel' },
+    { to: '/presentations/banner', title: 'Banner' },
+    { to: '/presentations/none', title: 'None' },
     { to: '/presentations/modal-in-html', title: 'In the first HTML' }
   ]
 }

@@ -165,6 +165,66 @@ describe.each(modals)('the modal of /$name', ({ name, role, first }) => {
   })
 })
 
+describe('what does not block the page', () => {
+  it('the side panel takes the focus and lets it go, and the page stays bright and usable', async () => {
+    const { page, complaints, open, gone, result, focused, isInside, scrolls } = await visit('presentations/side-panel', { width: 900, height: 500 })
+    await open()
+    expect(await page.getByRole('dialog', { name: 'Help', exact: true }).count()).toBe(1)
+    expect(await focused()).toBe('Close')
+    expect(await scrolls()).toBeGreaterThan(0)
+    await page.click('[name=postcode]')
+    await page.keyboard.type('1060')
+    expect(await page.inputValue('[name=postcode]')).toBe('1060')
+    // The key belongs to the page now
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(100)
+    expect(await page.locator('dialog:not(.surface-leave-active)').count()).toBe(1)
+    await page.focus('dialog button')
+    expect(await isInside()).toBe(true)
+    const shadows = page.evaluate(() => new Promise<string[]>((resolve) => {
+      const seen: string[] = []
+      const look = () => {
+        const element = document.querySelector('dialog')
+        if (!element) return resolve(seen)
+        if (element.classList.contains('surface-leave-active')) seen.push(getComputedStyle(element).boxShadow)
+        requestAnimationFrame(look)
+      }
+      look()
+    }))
+    await page.keyboard.press('Escape')
+    await gone()
+    expect((await shadows).length).toBeGreaterThan(0)
+    // The one that stands in for the backdrop of a modal
+    expect((await shadows).filter((shadow) => shadow.includes('rgba(15, 23, 42, 0.4)'))).toEqual([])
+    expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
+    expect(await focused()).toBe('What is this for?')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('the banner leaves the focus alone, and stays on another page, under a modal and with `closeTop()`', async () => {
+    const { page, complaints, gone, focused } = await visit('presentations/banner')
+    const banner = page.getByRole('complementary', { name: 'Spring sale', exact: true })
+    await page.click(BUTTON)
+    await banner.waitFor()
+    expect(await focused()).toBe('Show the offer')
+    await page.click('main .button:text-is("Close the top surface")')
+    await page.keyboard.press('Escape')
+    await page.click('nav a[href="/presentations/modal"]')
+    await page.waitForSelector('h1:text-is("Modal")')
+    await page.click(BUTTON)
+    await page.waitForSelector(DIALOG)
+    await page.keyboard.press('Escape')
+    await gone()
+    await page.waitForTimeout(300)
+    expect(await banner.count()).toBe(1)
+    await banner.getByRole('button', { name: 'Close', exact: true }).click()
+    await banner.waitFor({ state: 'detached' })
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+})
+
 describe('a modal in the first HTML', () => {
   it('is visible without any script', async () => {
     const page = await browser.newPage({ javaScriptEnabled: false })
