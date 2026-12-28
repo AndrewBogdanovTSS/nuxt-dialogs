@@ -17,8 +17,8 @@ const openers = new WeakMap<Entry, Opener>()
 let clicked: Element | null = null
 
 /**
- * Safari, and Firefox on a Mac, do not give the focus to a button that is clicked. Other browsers do that with
- * `mousedown`, so this listens to the same event. Gives the function that ends it.
+ * Safari does not give the focus to a button that is clicked. The other browsers do that with `mousedown`, so this
+ * listens to the same event. Gives the function that ends it.
  */
 export const watchClicks = (): (() => void) => {
   const remember = ({ target }: Event) => {

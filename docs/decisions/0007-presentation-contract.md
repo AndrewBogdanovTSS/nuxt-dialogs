@@ -120,10 +120,9 @@ focus and keys, and shown in the playground. A new type comes with both.
 
 - A focus trap switched on when the component mounts is a mistake: a kept surface is mounted while it is
   closed. The trap follows `open` and `isActive`.
-- Safari, and Firefox on a Mac, give no focus to a button that is clicked. So the package listens to `mousedown` in
-  the whole page and remembers the button or the link. It never gives it the focus itself. A surface that no click
-  has opened gets the last clicked button too, when nothing has the focus: that is where the focus would be in the
-  other browsers.
+- Safari gives no focus to a button that is clicked. So the package listens to `mousedown` in the whole page and
+  remembers the button or the link. It never gives it the focus itself. A surface that no click has opened gets the
+  last clicked button too, when nothing has the focus: that is where the focus would be in the other browsers.
 - A surface that is open in the first HTML has no opener. A native `<dialog open>` from the server is not
   modal: the presentation closes it and calls `showModal()` after hydration.
 - A surface rendered inside another one can be cut off by its `overflow`. The top layer, which
