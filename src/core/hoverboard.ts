@@ -1,4 +1,5 @@
 /** The one call that gives a Vue app its surfaces: the stack, the automatic host and the router. */
+import { warn } from 'vue'
 import type { App } from 'vue'
 import { isBrowser, provideSurfaces } from './app'
 import type { AppSurfacesOptions } from './app'
@@ -30,6 +31,9 @@ export const createHoverboard = ({ router, ssr = !isBrowser(), ...options }: Hov
   install(app: App): void {
     const surfaces = provideSurfaces(app, { ssr, ...options })
     if (ssr) return
+    if (process.env.NODE_ENV !== 'production' && app._container) {
+      warn('[vue-hoverboard] createHoverboard() came after app.mount(), so nothing shows the surfaces. Call app.use() before the mount')
+    }
     const start = router && followRouter(app, surfaces, router)
     onMount(app, () => {
       mountSurfaces(app)

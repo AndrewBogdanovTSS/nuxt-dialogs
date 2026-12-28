@@ -697,4 +697,4 @@ What to look at when you build one on a library of your own:
   before, and that is gone when one surface has replaced another.
 - Keep one root element. A `<Teleport>` as the root has no leave transition.
 - With `inheritAttrs: false`, put the attribute `style` on the root. The server hides a closed `keep-mounted` surface with
-  it, and on another element it would stay there: the surface would never show.
+  it, and on another element it would stay there: the surface would never show. In development the browser warns about it.

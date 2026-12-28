@@ -99,6 +99,14 @@ describe('one call', () => {
     await shows('note')
   })
 
+  it('says that it comes too late when the app has mounted already', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    app = listen(createApp({ render: () => h('main') }))
+    app.mount(root)
+    app.use(createHoverboard())
+    expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('[vue-hoverboard] createHoverboard() came after app.mount()'))
+  })
+
   it('takes its surfaces along when the app goes', async () => {
     await start()
     const answer = note.open()

@@ -1,7 +1,7 @@
 /** Renders the surfaces of a stack and adds no element of its own. */
 import {
   computed, defineComponent, getCurrentInstance, h, onBeforeUnmount, onErrorCaptured, provide, shallowRef, Suspense, Teleport, toRef,
-  Transition, vShow, watch, withDirectives
+  Transition, vShow, warn, watch, withDirectives
 } from 'vue'
 import type { Component, PropType, VNode, VNodeChild } from 'vue'
 import { anchorOf } from './anchor'
@@ -23,6 +23,11 @@ type Entry = SurfaceEntry<SurfaceContent>
 const isBlank = (vnode?: VNode) => vnode !== undefined && (!vnode.el?.isConnected || vnode.el.nodeType === 8)
 
 const componentProp = [Object, Function] as PropType<Component>
+
+/** Whether the server has hidden the element that begins here. Vue puts comments around it. */
+const isHiddenByServer = (node?: Node | null): boolean => node?.nodeType === 8
+  ? isHiddenByServer(node.nextSibling)
+  : !(node instanceof HTMLElement) || node.style.display === 'none'
 
 /** What stands around a surface. */
 const presentationProp = Object as PropType<SurfaceContent['presentation']>
@@ -98,6 +103,9 @@ const SurfaceView = defineComponent({
     // be loading while somebody opens it.
     const isHydrating = Boolean(getCurrentInstance()?.vnode.el)
     const atFirst = { ...props }
+    if (process.env.NODE_ENV !== 'production' && isHydrating && !props.open && !isHiddenByServer(getCurrentInstance()?.vnode.el as Node)) {
+      warn('[vue-hoverboard] The server could not hide this closed surface. Its presentation has to put the attribute `style` on its root element')
+    }
     const isBoxReady = shallowRef(!isHydrating)
     const isContentReady = shallowRef(!isHydrating)
     const box = computed(() => isBoxReady.value ? props : atFirst)

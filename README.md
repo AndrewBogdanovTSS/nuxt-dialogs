@@ -67,7 +67,7 @@ createApp(App)
 
 - `adaptive` is the presentation of every surface that names no other.
 - With Vue Router, use `createHoverboard({ router, presentations })`. Then a surface closes when the path changes.
-- Use it before `mount()`. After that, nothing would show the surfaces.
+- Use it before `mount()`. After that, nothing would show the surfaces, and it warns in development.
 
 ### In a Nuxt app
 
