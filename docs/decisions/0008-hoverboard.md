@@ -88,6 +88,12 @@ What only Nuxt can give stays in the module: auto-imports, components by name, s
 the types of the names from the config, the hooks, and closing for the error page. A Vue app gives the
 components themselves, and declares the names for its types, as `test/fixtures/vue/src/app.ts` does.
 
+### Warnings for developers
+
+The package warns when it can tell a mistake that would show nothing at all. Each warning stands behind
+`process.env.NODE_ENV !== 'production'`, as in Vue, so the build of an app leaves it out. That needs a build tool that
+knows this name. The step `size` fails when a warning is in the code for users.
+
 ### What belongs here
 
 - Here: opening, closing, the order, the result, loading, the server and the navigation of any surface.
