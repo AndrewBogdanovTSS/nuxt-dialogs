@@ -13,6 +13,8 @@ const NEON: Record<Color, [tube: string, core: string]> = {
   pink: ['#ff2e9a', '#ffd3ea'], cyan: ['#1fe3ff', '#d6fbff'], green: ['#3dffa2', '#dcffee'], violet: ['#9b6bff', '#e6dcff']
 }
 const FLAT: Record<Color, string> = { pink: '#e0127d', cyan: '#0092b3', green: '#12a566', violet: '#6b3fe0' }
+/** How thick a line is on a light page: only the tube, without the light around it. */
+const TUBE = 0.55
 const round = (value: number) => Math.round(value * 100) / 100
 const rad = (degrees: number) => (degrees * Math.PI) / 180
 
@@ -91,7 +93,7 @@ const motion = (width: number, height: number, neon: boolean) => {
 const paint = (tubes: Tube[], neon: boolean) => {
   const path = ({ d, behind }: Tube, color: string, width: number) =>
     `<path d="${d}" stroke="${color}" stroke-width="${round(width)}"${behind ? ' mask="url(#hb-top)"' : ''}/>`
-  if (!neon) return tubes.map((tube) => path(tube, FLAT[tube.color], tube.width * 1.12)).join('')
+  if (!neon) return tubes.map((tube) => path(tube, FLAT[tube.color], tube.width * TUBE)).join('')
   const glow = (name: string, grow: number, opacity: number) =>
     `<g class="hb-${name}" filter="url(#hb-${name})" opacity="${opacity}">${tubes.map((tube) => path(tube, NEON[tube.color][0], tube.width * grow)).join('')}</g>`
   return glow('far', 2.1, 0.55) + glow('near', 1.5, 0.8)
@@ -109,10 +111,12 @@ const svg = (drawing: Drawing, width: number, height: number, size: number, { ne
   const area = `x="${Math.floor(box.x - room)}" y="${Math.floor(box.y - room)}" width="${Math.ceil(box.width + room * 2)}" height="${Math.ceil(box.height + room * 2)}"`
   const blur = (name: string, deviation: number) =>
     `<filter id="hb-${name}" filterUnits="userSpaceOnUse" ${area}><feGaussianBlur stdDeviation="${round(deviation * glow)}"/></filter>`
+  // The lower edge ends a little before the outline of the top
+  const cut = 12 * (neon ? 1 : TUBE) + 3
   const defs = [
     neon && blur('far', 11) + blur('near', 3.6),
     night && '<radialGradient id="hb-night" cx="50%" cy="38%" r="80%"><stop offset="0" stop-color="#1d1238"/><stop offset="1" stop-color="#07060f"/></radialGradient>',
-    drawing.top !== undefined && `<mask id="hb-top" maskUnits="userSpaceOnUse" ${area}><rect ${area} fill="#fff"/><path d="${drawing.top}" fill="#000" stroke="#000" stroke-width="15"/></mask>`
+    drawing.top !== undefined && `<mask id="hb-top" maskUnits="userSpaceOnUse" ${area}><rect ${area} fill="#fff"/><path d="${drawing.top}" fill="#000" stroke="#000" stroke-width="${round(cut)}"/></mask>`
   ].filter(Boolean).join('')
   const body = `<g transform="translate(${round(x)} ${round(y)}) scale(${round(scale)})">${paint(drawing.tubes, neon)}</g>`
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">${moves ? motion(width, height, neon) : ''}<defs>${defs}</defs>`
