@@ -20,6 +20,10 @@ const edit = async (form: typeof independent) => {
   const result = await form.open()
   answer.value = result.status === 'resolved' ? result.value : result.reason
 }
+const askByName = async () => {
+  const result = await open('sure', { message: 'Sure?' })
+  answer.value = result.status === 'resolved' ? `sure ${result.value}` : result.reason
+}
 const askHere = async () => {
   const result = await here.open({ message: 'Here?' })
   answer.value = result.status === 'resolved' ? `here ${result.value}` : result.reason
@@ -33,6 +37,9 @@ const askHere = async () => {
     </button>
     <button id="ask-here" @click="askHere">
       Ask here
+    </button>
+    <button id="by-name" @click="askByName">
+      Ask by name
     </button>
     <button id="loose" @click="open(LazyConfirm, { message: 'Loose?' })">
       Open without a definition

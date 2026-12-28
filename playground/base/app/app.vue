@@ -51,6 +51,7 @@ const groups = {
     { to: '/features/url', title: 'URL' },
     { to: '/features/server', title: 'Server' },
     { to: '/features/layers', title: 'Layers' },
+    { to: '/features/names', title: 'Names' },
     { to: '/features/hooks', title: 'Hooks' },
     { to: '/features/focus', title: 'Focus' }
   ]

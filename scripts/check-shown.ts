@@ -44,7 +44,7 @@ const uses: Use[] = [
   ...exported,
   ...options('defineSurface()', members('core/types.ts', 'SurfaceOptions')),
   ...options('the module', members('nuxt.ts', 'ModuleOptions')),
-  ...options('createHoverboard()', ['router', 'onOpen', 'onClose']),
+  ...options('createHoverboard()', ['router', 'surfaces', 'onOpen', 'onClose']),
   ...attributes,
   ...words('core/stack.ts', 'SurfaceMode').map((word) => ({ what: `the mode ${word}`, documented: new RegExp(`'${word}'`), shown: new RegExp(`'${word}'`) })),
   ...words('core/stack.ts', 'DismissReason').map((word) => ({ what: `the reason ${word}`, documented: new RegExp(`\\| \`${word}\` +\\|`) })),

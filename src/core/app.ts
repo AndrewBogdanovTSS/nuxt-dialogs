@@ -2,6 +2,7 @@
 import { computed, hasInjectionContext, inject, shallowRef } from 'vue'
 import type { App, Component, InjectionKey, ShallowRef } from 'vue'
 import { readAnchor, setAnchor } from './anchor'
+import { definitionOf } from './definition'
 import { createSizes, isShown } from './loading'
 import type { SizeOptions, WhileLoading } from './loading'
 import { focused, setOpener, watchClicks } from './opener'
@@ -11,8 +12,8 @@ import { createPresentations, namesIn } from './presentation'
 import type { PresentationOptions } from './presentation'
 import { surfaceAround } from './roots'
 import { createSurfaceStack } from './stack'
-import type { SurfaceEntry, SurfaceStackOptions } from './stack'
-import type { SurfaceContent, SurfaceOptions, SurfaceProps, Surfaces, SurfaceValue, OpenArguments } from './types'
+import type { SurfaceEntry, SurfaceResult, SurfaceStackOptions } from './stack'
+import type { Surface, SurfaceContent, SurfaceName, SurfaceOptions, Surfaces } from './types'
 
 /** What opens. `props` are those that `open()` got. */
 type Opening = Pick<SurfaceContent, 'component' | 'props' | 'surface'>
@@ -22,6 +23,8 @@ export interface AppSurfaces extends Surfaces {
   readonly ssr: boolean
   /** `host` is the place that opens the surface itself. On the server only a host can open one. */
   readonly openEntry: <Value>(opening: Opening, options?: SurfaceOptions, host?: Place) => SurfaceEntry<SurfaceContent, Value>
+  /** Opens what `defineSurface` returned. */
+  readonly openSurface: <Value>(surface: Surface<any, Value>, props?: object, options?: SurfaceOptions) => Promise<SurfaceResult<Value>>
   readonly places: Places
   /** What stands around a surface with these options, at the width of this moment. */
   readonly presentationOf: (options: SurfaceOptions) => SurfaceContent['presentation']
@@ -30,7 +33,10 @@ export interface AppSurfaces extends Surfaces {
   readonly isLeaving: ShallowRef<boolean>
 }
 
-export interface AppSurfacesOptions extends Omit<SurfaceStackOptions<SurfaceContent>, 'isShown'>, PresentationOptions, SizeOptions {}
+export interface AppSurfacesOptions extends Omit<SurfaceStackOptions<SurfaceContent>, 'isShown'>, PresentationOptions, SizeOptions {
+  /** What `defineSurface` returned, by the name that `useSurfaces().open()` takes (DEC-0009). */
+  surfaces?: Readonly<Record<string, Surface>>
+}
 
 const KEY: InjectionKey<AppSurfaces> = Symbol('vue-hoverboard')
 
@@ -39,7 +45,7 @@ const inPage: AppSurfaces[] = []
 
 export const isBrowser = () => typeof window !== 'undefined'
 
-const createAppSurfaces = ({ ssr = false, onOpen, onClose, ...names }: AppSurfacesOptions): AppSurfaces => {
+const createAppSurfaces = ({ ssr = false, onOpen, onClose, surfaces = {}, ...names }: AppSurfacesOptions): AppSurfaces => {
   const places = createPlaces()
   const choose = createPresentations(names)
   const sizeOf = createSizes(names)
@@ -62,6 +68,7 @@ const createAppSurfaces = ({ ssr = false, onOpen, onClose, ...names }: AppSurfac
     }
   })
   const nowhere = createSurfaceStack<SurfaceContent>({ ssr: true })
+  const nameOf = (surface?: Surface) => (Object.keys(surfaces) as SurfaceName[]).find((name) => surfaces[name] === surface)
   const isOpen = (entry: object) => stack.entries.some((other) => other === entry)
 
   const openEntry = <Value>(opening: Opening, options: SurfaceOptions = {}, host?: Place) => {
@@ -87,7 +94,7 @@ const createAppSurfaces = ({ ssr = false, onOpen, onClose, ...names }: AppSurfac
     const isLost = parent !== undefined && !isOpen(parent)
 
     const entry = stack.open<Value>(
-      { ...opening, props: { ...(host ?? places.named(surface))?.props, ...ownProps }, ownProps, presentation, closeOnNavigation, whileLoading },
+      { ...opening, name: nameOf(surface), props: { ...(host ?? places.named(surface))?.props, ...ownProps }, ownProps, presentation, closeOnNavigation, whileLoading },
       { mode: hasReplaced ? 'stack' : mode, parent: isLost ? undefined : parent }
     )
     setOpener(entry, opener, isOpen)
@@ -95,11 +102,26 @@ const createAppSurfaces = ({ ssr = false, onOpen, onClose, ...names }: AppSurfac
     return entry
   }
 
+  const openSurface: AppSurfaces['openSurface'] = <Value>(surface: Surface<any, Value>, props = {}, own?: SurfaceOptions) => {
+    const { component, options } = definitionOf(surface)
+    return openEntry<Value>({ component, props, surface }, { ...options, ...own }).result
+  }
+
+  const open = (what: Component | string, props = {}, options?: SurfaceOptions) => {
+    if (typeof what !== 'string') return openEntry({ component: what, props }, options).result
+    const surface = surfaces[what]
+    if (surface) return openSurface(surface, props, options)
+    // There, a call can come without its app, and it opens nothing anyway
+    if (ssr) return openEntry({ component: {}, props }).result
+    throw new Error(`There is no surface "${what}". Register it under \`surfaces\``)
+  }
+
   return {
     ssr,
     openEntry,
-    open: <C extends Component>(component: C, ...[props, options]: OpenArguments<SurfaceProps<C>>) =>
-      openEntry<SurfaceValue<C>>({ component, props: props ?? {} }, options).result,
+    openSurface,
+    // The types of the props and of the answer come from the component or from the name
+    open: open as Surfaces['open'],
     closeTop: stack.closeTop,
     closeAll: stack.closeAll,
     stack: computed(() => stack.entries),

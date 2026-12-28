@@ -1,19 +1,18 @@
 <script setup lang="ts">
-import { LazyColorPicker } from '#components'
 import source from './hooks.vue?raw&highlight'
 
-const colors = defineSurface(LazyColorPicker, { presentation: 'modal', presentationProps: { title: 'Choose a color' } })
+const { open } = useSurfaces()
 const { result, show } = useResult()
 const log = ref<string[]>([])
 
-// Each surface of the app, whoever opens it. An app would send this to its analytics.
+// Each surface of the app, whoever opens it. An app would send this to its analytics. The names are from `app/surfaces.ts`.
 const { hook } = useNuxtApp()
 const stops = [
   hook('surface:open', ({ content }) => {
-    log.value.push(`surface:open, ${String(content.presentation?.props?.title)}`)
+    log.value.push(`surface:open, ${content.name}`)
   }),
   hook('surface:close', ({ content }, ended) => {
-    log.value.push(`surface:close, ${String(content.presentation?.props?.title)}, ${ended.status === 'resolved' ? 'resolved' : ended.reason}`)
+    log.value.push(`surface:close, ${content.name}, ${ended.status === 'resolved' ? 'resolved' : ended.reason}`)
   })
 ]
 onBeforeUnmount(() => {
@@ -27,7 +26,7 @@ onBeforeUnmount(() => {
       Nuxt calls <code>surface:open</code> and <code>surface:close</code> once for each surface, in the browser only. In an app without Nuxt
       they are the options <code>onOpen</code> and <code>onClose</code> of <code>createHoverboard()</code>.
     </p>
-    <button class="button-main" @click="show(colors.open({ colors: ['Red', 'Green'] }))">
+    <button class="button-main" @click="show(open('colors', { colors: ['Red', 'Green'] }))">
       Choose a color
     </button>
     <p>What the hooks have heard since you came to this page:</p>

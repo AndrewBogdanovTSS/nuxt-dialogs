@@ -8,6 +8,13 @@ void confirm.open({ message: 'Delete?' }, { presentation: 'modal' })
 void confirm.open()
 // @ts-expect-error nobody has registered it
 void confirm.open({ message: 'Delete?' }, { presentation: 'drawer' })
+// By name: one from the brand, and one that only the shop has
+void useSurfaces().open('confirm', { message: 'Delete?' })
+void useSurfaces().open('notice')
+// @ts-expect-error `message` is missing
+void useSurfaces().open('confirm')
+// @ts-expect-error no layer has it
+void useSurfaces().open('cart')
 void SurfaceHost({ surface: confirm })
 // @ts-expect-error `surface` is missing
 void SurfaceHost({})

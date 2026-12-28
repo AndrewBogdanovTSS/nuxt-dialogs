@@ -102,6 +102,55 @@ describe('useSurfaces', () => {
   })
 })
 
+describe('a surface with a name', () => {
+  const setup = (options: Parameters<typeof createHoverboard>[0] = {}) => {
+    const surfaces = { confirm: defineSurface(Confirm, { mode: 'detached' }), banner: defineSurface(Banner) }
+    const app = install({ ssr: false, surfaces, ...options })
+    return { app, surfaces, open: app.runWithContext(useSurfaces).open as (name: string, props?: object, options?: object) => Promise<unknown> }
+  }
+
+  it('opens with its props and its own options, and gives the result', async () => {
+    const { app, surfaces, open } = setup()
+    const result = open('confirm', { message: 'Delete?' })
+    const [entry] = stackOf(app).value
+    expect(entry).toMatchObject({ mode: 'detached', content: { component: Confirm, props: { message: 'Delete?' }, name: 'confirm' } })
+    expect(entry?.content.surface).toBe(surfaces.confirm)
+    expect([surfaces.confirm.isOpen, surfaces.banner.isOpen]).toEqual([true, false])
+    entry?.resolve(true)
+    expect(await result).toEqual({ status: 'resolved', value: true })
+  })
+
+  it('takes the options of open() over its own', () => {
+    const { app, open } = setup()
+    void open('confirm', {}, { mode: 'stack' })
+    expect(stackOf(app).value.map(({ mode }) => mode)).toEqual(['stack'])
+  })
+
+  it('tells the listeners its name, however it opened, and a surface without one has none', () => {
+    const seen: unknown[] = []
+    const { surfaces, open } = setup({ onOpen: ({ content }) => seen.push(content.name), onClose: ({ content }) => seen.push(content.name) })
+    void open('banner')
+    surfaces.banner.close()
+    void surfaces.banner.open()
+    void defineSurface(Banner).open()
+    void useSurfaces().open(Banner)
+    expect(seen).toEqual(['banner', 'banner', 'banner', undefined, undefined])
+  })
+
+  it('stays with the app that useSurfaces() was called in', () => {
+    const { app, open } = setup()
+    const other = install()
+    void open('banner')
+    expect([componentsOf(app), componentsOf(other)]).toEqual([[Banner], []])
+  })
+
+  it('that nobody has registered is an error, and nothing opens', () => {
+    const { app, open } = setup()
+    expect(() => open('cart')).toThrow('no surface "cart"')
+    expect(componentsOf(app)).toEqual([])
+  })
+})
+
 describe('two apps', () => {
   it('a component opens surfaces in its own app', () => {
     const [one, two] = [install(), install()]
@@ -153,6 +202,14 @@ describe('on the server', () => {
     expect(await app.runWithContext(() => confirm.open())).toEqual(ssr)
     expect(await confirm.open()).toEqual(ssr)
     expect(confirm.isOpen).toBe(false)
+  })
+
+  it('opens nothing by name, also when the call does not find its app', async () => {
+    const copy = await freshCopy()
+    const app = createApp({}).use(copy.createHoverboard({ surfaces: { confirm: copy.defineSurface(Confirm) } }))
+    const open = (name: string) => (copy.useSurfaces().open as (name: string) => Promise<unknown>)(name)
+    expect(await app.runWithContext(() => open('confirm'))).toEqual(ssr)
+    expect(await open('confirm')).toEqual(ssr)
   })
 
   it('does not look for the anchor', async () => {

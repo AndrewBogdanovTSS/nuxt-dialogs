@@ -41,6 +41,17 @@ export type PresentationName = 'adaptive' | keyof SurfacePresentations
 export type SurfacePresentation = PresentationName | false
   | ({ base: PresentationName | false } & { [Breakpoint in keyof SurfaceBreakpoints]?: PresentationName | false })
 
+/**
+ * The surfaces that `useSurfaces().open()` knows by name: what `defineSurface` returned for each name (DEC-0009). The
+ * Nuxt module fills it from `app/surfaces.ts`, and an app without Nuxt does so itself.
+ */
+export interface NamedSurfaces {}
+
+export type SurfaceName = Extract<keyof NamedSurfaces, string>
+
+/** What a surface takes to open, and its answer. Of anything else, nothing. */
+type OpeningOf<S> = S extends { open: (...args: infer Args) => infer Answer } ? { args: Args, answer: Answer } : { args: never, answer: never }
+
 /** For each presentation the names of its sizes, such as `{ modal: 'sm' | 'md' }`. Filled like them too. */
 export interface SurfaceSizes {}
 
@@ -88,6 +99,8 @@ export interface SurfaceContent {
   readonly ownProps: object
   /** What `defineSurface` returned. None when `useSurfaces().open()` opened the component. */
   readonly surface?: Surface
+  /** The name that the app has given that surface. */
+  readonly name?: SurfaceName
   /** What stands around it. None when it brings its own window. */
   readonly presentation?: Presentation & { readonly props?: Record<string, unknown> }
   /** False when it stays open on a new path. */
@@ -109,7 +122,11 @@ export interface Surface<Props = any, Value = unknown> {
 }
 
 export interface Surfaces {
-  readonly open: <C extends Component>(component: C, ...args: OpenArguments<SurfaceProps<C>>) => Promise<SurfaceResult<SurfaceValue<C>>>
+  /** Opens a component, or a surface by the name that the app has given it. */
+  readonly open: {
+    <C extends Component>(component: C, ...args: OpenArguments<SurfaceProps<C>>): Promise<SurfaceResult<SurfaceValue<C>>>
+    <Name extends SurfaceName>(name: Name, ...args: OpeningOf<NamedSurfaces[Name]>['args']): OpeningOf<NamedSurfaces[Name]>['answer']
+  }
   readonly closeTop: () => void
   readonly closeAll: () => void
   /** From the bottom to the top, detached ones too. */
