@@ -40,7 +40,8 @@ export const others = ['presentations/side-panel', 'presentations/banner', 'pres
 export const BUTTON = 'main .button-main'
 
 const TYPES: Record<string, string> = {
-  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json'
+  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.svg': 'image/svg+xml'
 }
 
 /** Where `.github/workflows/pages.yml` puts this playground. A link that forgets it works on localhost only. */

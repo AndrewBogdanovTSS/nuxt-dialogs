@@ -1,4 +1,13 @@
-# vue-hoverboard
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/logo/logo-dark-still.svg">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/logo/logo-light-still.svg">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/logo/logo-dark.svg">
+    <img src="docs/logo/logo-light.svg" alt="A hoverboard, drawn with neon lines" width="260">
+  </picture>
+</p>
+
+<h1 align="center">vue-hoverboard</h1>
 
 Every surface above your page, for Vue and Nuxt: modals, panels, banners, popovers, menus and tooltips. Headless and typed.
 You open one from anywhere, and `open()` returns a promise with the answer.

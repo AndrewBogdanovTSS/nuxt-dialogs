@@ -1,4 +1,8 @@
 <script setup lang="ts">
+// The site is in a folder of its domain, and only the app knows which one
+const { app } = useRuntimeConfig()
+useHead({ link: [{ rel: 'icon', type: 'image/svg+xml', href: `${app.baseURL}icon.svg` }] })
+
 const groups = {
   'Two strategies': [
     { to: '/one-component', title: 'One component' },
