@@ -36,10 +36,14 @@ export const visit = async (name: string, viewport = NARROW, within = browser) =
   await page.goto(address(name), { waitUntil: 'load' })
   // Before the hydration a click does nothing
   await page.waitForFunction(() => (window as { useNuxtApp?: () => { isHydrating?: boolean } }).useNuxtApp?.().isHydrating === false)
-  /** It stands still when its enter transition has ended. */
+  /**
+   * It stands still when its enter transition has ended. Vue takes the class away after the time in the CSS, and on a busy
+   * machine the browser has begun later than that. The backdrop may go on: it does not move.
+   */
   const rests = async () => {
     await page.waitForSelector(DIALOG)
-    await page.waitForFunction(() => !document.querySelector('[class*=surface-enter]'))
+    await page.waitForFunction(() => !document.querySelector('[class*=surface-enter]') && document.getAnimations()
+      .every(({ effect }) => !(effect instanceof KeyframeEffect) || effect.pseudoElement || effect.getTiming().iterations === Infinity))
   }
   const open = async () => {
     await page.click(BUTTON)
