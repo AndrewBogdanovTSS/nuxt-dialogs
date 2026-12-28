@@ -130,6 +130,19 @@ describe('a navigation', () => {
     expect(note.isOpen).toBe(true)
   })
 
+  it('closes nothing for a new query on an address with a slash at the end, as static hosts give it', async () => {
+    router = routerWith({}, '/there/')
+    await start()
+    void note.open()
+    await shows('note')
+    await router.push({ query: { product: 1 } })
+    // The router takes the slash away
+    expect(router.currentRoute.value.fullPath).toBe('/there?product=1')
+    expect(note.isOpen).toBe(true)
+    await router.push('/')
+    expect(note.isOpen).toBe(false)
+  })
+
   it.each(['before', 'after'])('closes nothing when it only brings the first page, with the call %s the router', async (place) => {
     router = routerWith({}, '/there')
     app = listen(createApp({ render: () => h(RouterView) }))
