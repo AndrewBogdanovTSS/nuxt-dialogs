@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { LazySlowForm } from '#components'
-import appSkeleton from '../../components/AppSkeleton.vue?raw'
-import slowForm from '../../components/SlowForm.vue?raw'
-import source from './loading.vue?raw'
+import appSkeleton from '../../components/AppSkeleton.vue?raw&highlight'
+import slowForm from '../../components/SlowForm.vue?raw&highlight'
+import source from './loading.vue?raw&highlight'
 
 const presentationProps = { title: 'Pick a city' }
 const ways = {

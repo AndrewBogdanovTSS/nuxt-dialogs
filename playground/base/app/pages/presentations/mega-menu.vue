@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ShopLinks } from '#components'
-import appMegaMenu from '../../components/AppMegaMenu.vue?raw'
-import shopLinks from '../../components/ShopLinks.vue?raw'
-import atElement from '../../composables/useAtElement.ts?raw'
-import source from './mega-menu.vue?raw'
+import appMegaMenu from '../../components/AppMegaMenu.vue?raw&highlight'
+import shopLinks from '../../components/ShopLinks.vue?raw&highlight'
+import atElement from '../../composables/useAtElement.ts?raw&highlight'
+import source from './mega-menu.vue?raw&highlight'
 
 const id = useId()
 const button = useTemplateRef('button')

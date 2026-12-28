@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { LazyColorPicker, LazyConfirmDelete } from '#components'
-import colorPicker from '../../components/ColorPicker.vue?raw'
-import source from './result.vue?raw'
+import colorPicker from '../../components/ColorPicker.vue?raw&highlight'
+import source from './result.vue?raw&highlight'
 
 const colors = defineSurface(LazyColorPicker, { presentation: 'modal', presentationProps: { title: 'Choose a color' } })
 const confirm = defineSurface(LazyConfirmDelete, {

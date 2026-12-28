@@ -21,6 +21,20 @@ describe('every page', () => {
   })
 })
 
+it('the source has colors, and others on a dark page', async () => {
+  const { page, complaints } = await visit('presentations/modal')
+  const colors = () => page.evaluate(() =>
+    [...new Set([...document.querySelectorAll('details[open] pre span')].map((part) => getComputedStyle(part).color))])
+  const light = await colors()
+  expect(light.length).toBeGreaterThan(3)
+  await page.click('header button')
+  const dark = await colors()
+  expect(dark.length).toBeGreaterThan(3)
+  expect(dark.filter((color) => light.includes(color))).toEqual([])
+  expect(complaints).toEqual([])
+  await page.close()
+})
+
 it('the browser finds the icon, under the address of the site too', async () => {
   const { page } = await visit('')
   const icon = await page.getAttribute('link[rel=icon]', 'href')

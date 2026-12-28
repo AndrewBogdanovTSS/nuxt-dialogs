@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { LazyConfirmDelete } from '#components'
-import appAlert from '../../components/AppAlert.vue?raw'
-import baseDialog from '~/components/BaseDialog.vue?raw'
-import confirmDelete from '../../components/ConfirmDelete.vue?raw'
-import source from './alert.vue?raw'
+import appAlert from '../../components/AppAlert.vue?raw&highlight'
+import baseDialog from '~/components/BaseDialog.vue?raw&highlight'
+import confirmDelete from '../../components/ConfirmDelete.vue?raw&highlight'
+import source from './alert.vue?raw&highlight'
 
 const presentationProps = { title: 'Delete the address?', describedBy: 'delete-text' }
 const dialog = defineSurface(LazyConfirmDelete, { presentation: 'alert', presentationProps })

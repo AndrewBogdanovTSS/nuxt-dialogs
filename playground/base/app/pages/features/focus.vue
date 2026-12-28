@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { LazyFocusStep, LazyGiftForm, LazySlowForm, NoteForm } from '#components'
-import focusStep from '../../components/FocusStep.vue?raw'
-import giftForm from '../../components/GiftForm.vue?raw'
-import source from './focus.vue?raw'
+import focusStep from '../../components/FocusStep.vue?raw&highlight'
+import giftForm from '../../components/GiftForm.vue?raw&highlight'
+import source from './focus.vue?raw&highlight'
 
 const title = 'Wrap it as a gift'
 const gift = defineSurface(LazyGiftForm, { presentation: 'modal', presentationProps: { title } })

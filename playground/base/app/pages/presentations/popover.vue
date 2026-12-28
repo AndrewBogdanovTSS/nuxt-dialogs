@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { LazyMiniCart, LazyQuickShop } from '#components'
-import appPopover from '~/components/AppPopover.vue?raw'
-import miniCart from '../../components/MiniCart.vue?raw'
-import quickShop from '../../components/QuickShop.vue?raw'
-import atElement from '../../composables/useAtElement.ts?raw'
-import source from './popover.vue?raw'
+import appPopover from '~/components/AppPopover.vue?raw&highlight'
+import miniCart from '../../components/MiniCart.vue?raw&highlight'
+import quickShop from '../../components/QuickShop.vue?raw&highlight'
+import atElement from '../../composables/useAtElement.ts?raw&highlight'
+import source from './popover.vue?raw&highlight'
 import { breakpoints } from '../../../breakpoints'
 
 const products = [{ name: 'Linen shirt', price: 49 }, { name: 'Wool socks', price: 12 }, { name: 'Rain jacket', price: 129 }]

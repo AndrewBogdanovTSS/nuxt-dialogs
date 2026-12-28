@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { LazyColorPicker } from '#components'
-import source from './hooks.vue?raw'
+import source from './hooks.vue?raw&highlight'
 
 const colors = defineSurface(LazyColorPicker, { presentation: 'modal', presentationProps: { title: 'Choose a color' } })
 const { result, show } = useResult()

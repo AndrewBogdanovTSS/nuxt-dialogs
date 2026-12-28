@@ -7,7 +7,7 @@ defineProps<{
   result?: SurfaceResult | 'waiting'
   /** What a presentation does for people who do not use a mouse. */
   facts?: Record<string, string>
-  /** The code by file name. What another playground can replace is imported with `~`, so that it shows its own. */
+  /** The code by file name, from an import with `?raw&highlight`. What another playground can replace is imported with `~`, so that it shows its own. */
   sources: Record<string, string>
 }>()
 
@@ -50,7 +50,7 @@ const textOf = (value: unknown) => JSON.stringify(value, (_key, part: unknown) =
         <PageIcon name="open" class="text-dim transition-transform group-open:rotate-90" />
         {{ file }}
       </summary>
-      <pre class="code-block border-t-0 rounded-t-none">{{ code }}</pre>
+      <pre class="code-block border-t-0 rounded-t-none" v-html="code" />
     </details>
   </main>
 </template>

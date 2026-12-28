@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { LazyAddressForm } from '#components'
-import addressForm from '../../components/AddressForm.vue?raw'
-import appModal from '../../components/AppModal.vue?raw'
-import baseDialog from '~/components/BaseDialog.vue?raw'
-import source from './modal.vue?raw'
+import addressForm from '../../components/AddressForm.vue?raw&highlight'
+import appModal from '../../components/AppModal.vue?raw&highlight'
+import baseDialog from '~/components/BaseDialog.vue?raw&highlight'
+import source from './modal.vue?raw&highlight'
 
 const presentationProps = { title: 'Delivery address' }
 const dialog = defineSurface(LazyAddressForm, { presentation: 'modal', presentationProps })

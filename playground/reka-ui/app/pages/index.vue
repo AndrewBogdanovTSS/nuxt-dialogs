@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import appPopover from '~/components/AppPopover.vue?raw'
-import baseDialog from '~/components/BaseDialog.vue?raw'
+import appPopover from '~/components/AppPopover.vue?raw&highlight'
+import baseDialog from '~/components/BaseDialog.vue?raw&highlight'
 </script>
 
 <template>
@@ -19,6 +19,6 @@ import baseDialog from '~/components/BaseDialog.vue?raw'
         presentations and the breakpoints. A component with the same name wins over the one of the layer, and nothing else has to know.
       </p>
     </div>
-    <pre v-for="code in [baseDialog, appPopover]" :key="code" class="code-block mt-8">{{ code }}</pre>
+    <pre v-for="code in [baseDialog, appPopover]" :key="code" class="code-block mt-8" v-html="code" />
   </main>
 </template>

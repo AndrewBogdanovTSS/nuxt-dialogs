@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { LazyNoteForm, LazyShopName } from '#components'
-import noteForm from '../../components/NoteForm.vue?raw'
-import shopName from '../../components/ShopName.vue?raw'
-import source from './host.vue?raw'
+import noteForm from '../../components/NoteForm.vue?raw&highlight'
+import shopName from '../../components/ShopName.vue?raw&highlight'
+import source from './host.vue?raw&highlight'
 
 const note = defineSurface(LazyNoteForm, { presentation: 'modal', presentationProps: { title: 'Your note' } })
 const here = defineSurface(LazyShopName, { presentation: 'modal', presentationProps: { title: 'Who provides?' } })

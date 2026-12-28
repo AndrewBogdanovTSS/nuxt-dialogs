@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { LazyQuickShop } from '#components'
-import quickShop from '../../components/QuickShop.vue?raw'
-import source from './url.vue?raw'
+import quickShop from '../../components/QuickShop.vue?raw&highlight'
+import source from './url.vue?raw&highlight'
 
 const products = [{ name: 'Linen shirt', price: 49 }, { name: 'Wool socks', price: 12 }, { name: 'Rain jacket', price: 129 }]
 const shop = defineSurface(LazyQuickShop, { presentation: 'modal', presentationProps: { title: 'Quick shop' } })

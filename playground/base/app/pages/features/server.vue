@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ShopLinks, SpringOffer } from '#components'
-import source from './server.vue?raw'
+import source from './server.vue?raw&highlight'
 
 const button = useTemplateRef('button')
 const menu = defineSurface(ShopLinks, { presentation: 'megaMenu', presentationProps: { title: 'Shop' }, anchor: button })
