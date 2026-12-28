@@ -3,7 +3,7 @@ import type { Component } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { defineSurface, SurfaceHost, useSurfaceContext } from '../../src/index'
 import type { HoverboardOptions } from '../../src/index'
-import { Ask, click, Modal, root, serve, shows, texts, transition, until, warnings } from './setup'
+import { app, Ask, click, Modal, root, serve, shows, texts, transition, until, warnings } from './setup'
 
 const setups = vi.fn()
 const Menu = defineComponent({
@@ -173,6 +173,28 @@ it.each([true, false])('a presentation whose code loads late finds the surface o
     expect(ask.isOpen).toBe(false)
   })
   await until(() => expect(article?.style.display).toBe('none'))
+})
+
+describe('the HTML of a presentation whose template takes the attributes itself', () => {
+  const kept = (more = {}) => serve(() => h(SurfaceHost, { surface: ask, keepMounted: true, ...more }), { presentations: { adaptive: Modal } })
+  const article = () => root.querySelector('article')
+
+  it.each([['is on an element within', 'section'], ['is lost', undefined]])('is wrong for a closed surface when the style %s', async (_name, within) => {
+    const start = await kept()
+    // The server gives the style to the attributes, and a compiled template with `inheritAttrs: false` puts them elsewhere
+    article()?.removeAttribute('style')
+    if (within) root.querySelector(within)?.setAttribute('style', 'display:none')
+    start()
+    expect(warnings).toEqual([expect.stringContaining('attribute `style`')])
+  })
+
+  it('is right when the style is on the root, and an open surface has none', async () => {
+    (await kept())()
+    app.unmount()
+    ;(await kept({ open: true }))()
+    expect(article()?.style.display).toBe('')
+    expect(warnings).toEqual([])
+  })
 })
 
 it('a surface whose presentation depends on the width opens in the browser', async () => {

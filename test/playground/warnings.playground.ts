@@ -1,6 +1,6 @@
 import { createPage, setup, url } from '@nuxt/test-utils/e2e'
 import { describe, expect, it } from 'vite-plus/test'
-import { BUTTON, modals, others, root } from './static'
+import { BUTTON, modals, others, pages, root } from './static'
 
 const SURFACE = ':is([role=dialog], [role=alertdialog], dialog, aside)'
 
@@ -8,7 +8,7 @@ const SURFACE = ':is([role=dialog], [role=alertdialog], dialog, aside)'
 describe('in development', async () => {
   await setup({ rootDir: root, browser: true, dev: true })
 
-  it('no example has a warning', async () => {
+  it('no page has a warning, and no example of a presentation', async () => {
     const page = await createPage()
     page.setDefaultTimeout(10_000)
     const complaints: string[] = []
@@ -17,7 +17,12 @@ describe('in development', async () => {
       if (['warning', 'error'].includes(message.type())) complaints.push(`${at}: ${message.text()}`)
     })
     page.on('pageerror', (error) => complaints.push(`${at}: ${String(error)}`))
-    for (const name of [...modals.map((modal) => modal.name), ...others]) {
+    const examples: string[] = [...modals.map((modal) => modal.name), ...others]
+    for (const name of pages.filter((page) => !examples.includes(page))) {
+      at = name
+      await page.goto(url(`/${name}`), { waitUntil: 'hydration' })
+    }
+    for (const name of examples) {
       at = name
       await page.goto(url(`/${name}`), { waitUntil: 'hydration' })
       await page.click(BUTTON)

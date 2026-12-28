@@ -52,7 +52,8 @@ Which host
 
 - The closed surface is hidden, not removed. The package sets `display: none` on the root of its
   presentation, or of the surface itself when it has none, so that needs one root element. On the server that
-  comes as the attribute `style`, so a presentation with `inheritAttrs: false` has to put it on its root.
+  comes as the attribute `style`, so a presentation with `inheritAttrs: false` has to put it on its root. When it
+  does not, the surface can open and stay hidden. In development the browser warns about that.
 - It joins the stack when it opens, like any other. When its leave transition has ended, it shows the
   props of its host again.
 - When its component fails while it is closed, the error goes to the app. The next `open()` tries a new
