@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import type { Page } from 'playwright'
 import { describe, expect, it } from 'vite-plus/test'
 import { breakpoints } from '../../playground/base/breakpoints'
-import { BUTTON, isNative, modals, pages, pagesRoot } from './static'
+import { BASE, BUTTON, isNative, modals, pages, pagesRoot } from './static'
 import { address, DIALOG, href, newPage, visit, WIDE } from './visit'
 
 /** A sheet touches both sides and the bottom, a panel the right side, and a modal nothing. */
@@ -19,6 +19,15 @@ describe('every page', () => {
     expect(complaints).toEqual([])
     await page.close()
   })
+})
+
+it('the browser finds the icon, under the address of the site too', async () => {
+  const { page } = await visit('')
+  const icon = await page.getAttribute('link[rel=icon]', 'href')
+  expect(icon).toBe(`${BASE}icon.svg`)
+  const answer = await page.request.get(new URL(icon ?? '', address('')).href)
+  expect([answer.status(), answer.headers()['content-type']]).toEqual([200, 'image/svg+xml'])
+  await page.close()
 })
 
 describe.each(modals)('the modal of /$name', ({ name, role, first }) => {
