@@ -60,6 +60,7 @@
     "test:playground-reka-ui": "pnpm --filter vue-hoverboard-playground-reka-ui typecheck && vp test --config vite.playground-reka-ui.config.ts",
     "test:vue": "pnpm test:vue-types && vp test --config vite.vue.config.ts",
     "test:vue-types": "pnpm --filter vue-hoverboard-fixture-vue exec vue-tsc --noEmit",
+    "test:examples": "node scripts/extract-examples.ts && pnpm --filter vue-hoverboard-examples exec vue-tsc --noEmit",
     "test:types": "pnpm --filter nuxt-dialogs-type-tests exec vue-tsc --noEmit",
     "check:commits": "node scripts/check-commits.ts",
     "check:steps": "node scripts/check-steps.ts",
@@ -99,6 +100,13 @@
         "command": "pnpm test:types",
         "timeoutMs": 60000,
         "why": "What an app gets from the types of a .vue component, read from dist/. The step types sees no .vue file."
+      },
+      {
+        "name": "examples",
+        "kind": "types",
+        "command": "pnpm test:examples",
+        "timeoutMs": 60000,
+        "why": "An example that no longer compiles is worse than none. The code of README.md and docs/presentations.md, read with the types from dist/."
       },
       {
         "name": "lockfile",
