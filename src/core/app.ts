@@ -4,7 +4,7 @@ import type { App, Component, InjectionKey, ShallowRef } from 'vue'
 import { readAnchor, setAnchor } from './anchor'
 import { createSizes, isShown } from './loading'
 import type { SizeOptions, WhileLoading } from './loading'
-import { focused, setOpener } from './opener'
+import { focused, setOpener, watchClicks } from './opener'
 import { createPlaces } from './places'
 import type { Place, Places } from './places'
 import { createPresentations, namesIn } from './presentation'
@@ -124,6 +124,7 @@ export const provideSurfaces = (app: App, options: AppSurfacesOptions): AppSurfa
   const surfaces = createAppSurfaces(options)
   app.provide(KEY, surfaces)
   if (options.ssr) return surfaces
+  if (isBrowser()) app.onUnmount(watchClicks())
   inPage.push(surfaces)
   app.onUnmount(() => {
     inPage.splice(inPage.indexOf(surfaces), 1)

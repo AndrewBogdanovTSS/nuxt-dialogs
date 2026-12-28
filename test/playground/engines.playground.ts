@@ -12,15 +12,13 @@ describe.each([['Firefox', firefox], ['Safari', webkit]])('in the engine of %s',
   })
   afterAll(() => browser.close())
 
-  /** Opens the example with the keyboard: Safari does not give the focus to a button that is clicked. */
+  /** Opens the example with a click. Safari does not give the focus to the button then. */
   const start = async (name: string, viewport = NARROW) => {
     const visited = await visit(name, viewport, browser)
-    const { page, rests, focused, complaints } = visited
+    const { page, open, focused, complaints } = visited
     const button = (await page.textContent(BUTTON))?.trim()
-    await page.focus(BUTTON)
-    await page.keyboard.press('Enter')
-    await rests()
-    /** Escape closes it, and the button has the focus again. */
+    await open()
+    /** Escape closes it, and the button has the focus. */
     const leave = async () => {
       await page.keyboard.press('Escape')
       await visited.gone()

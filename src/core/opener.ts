@@ -1,4 +1,4 @@
-/** Where the focus was when a surface opened. Only remembers it: a presentation moves the focus. */
+/** Where the focus goes back to when a surface closes. Only remembers it: a presentation moves the focus. */
 import { surfaceAround } from './roots'
 
 /** A surface of the stack. Only its identity counts here. */
@@ -13,13 +13,31 @@ interface Opener {
 
 const openers = new WeakMap<Entry, Opener>()
 
-/** The element with the focus, or null when there is none, as on the server. */
-export const focused = (): Element | null => {
-  if (typeof document === 'undefined') return null
-  return document.activeElement === document.body ? null : document.activeElement
+/** The button or the link that somebody clicked last. Null when the last click was on something else. */
+let clicked: Element | null = null
+
+/**
+ * Safari, and Firefox on a Mac, do not give the focus to a button that is clicked. Other browsers do that with
+ * `mousedown`, so this listens to the same event. Gives the function that ends it.
+ */
+export const watchClicks = (): (() => void) => {
+  const remember = ({ target }: Event) => {
+    clicked = target instanceof Element ? target.closest('button, a[href], input, summary') : null
+  }
+  window.addEventListener('mousedown', remember, true)
+  return () => window.removeEventListener('mousedown', remember, true)
 }
 
-/** `element` had the focus before the surface opened. */
+/** The element with the focus, or the clicked one that it would be on. Null when there is none, as on the server. */
+export const focused = (): Element | null => {
+  if (typeof document === 'undefined') return null
+  const active = document.activeElement
+  // Without the focus it is on `body`, or on something that can have it and is around the button
+  if (clicked && active?.contains(clicked)) return clicked
+  return active === document.body ? null : active
+}
+
+/** `element` is what `focused()` gave before the surface opened. */
 export const setOpener = (entry: Entry, element: Element | null, isOpen: Opener['isOpen']): void => {
   openers.set(entry, { element, around: surfaceAround(element), isOpen })
 }

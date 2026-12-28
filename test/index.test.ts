@@ -34,7 +34,7 @@ describe('defineSurface', () => {
   })
 
   it('needs no app until it opens', async () => {
-    vi.stubGlobal('window', {})
+    vi.stubGlobal('window', new EventTarget())
     const copy = await freshCopy()
     const confirm = copy.defineSurface(Confirm)
     expect(() => confirm.open()).toThrow('createHoverboard')
@@ -175,7 +175,7 @@ describe('on the server', () => {
   it('keeps no app for the next request', async () => {
     const copy = await freshCopy()
     createApp({}).use(copy.createHoverboard())
-    vi.stubGlobal('window', {})
+    vi.stubGlobal('window', new EventTarget())
     expect(() => copy.useSurfaces()).toThrow('createHoverboard')
   })
 })

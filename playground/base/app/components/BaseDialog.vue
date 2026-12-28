@@ -11,16 +11,18 @@ const dialog = useTemplateRef('dialog')
 const openAtFirst = open.value
 
 const show = (element: HTMLDialogElement) => {
+  element.removeAttribute('open')
+  // After that and before `showModal()`: reading it lays out the page. Without that, Safari loses the focus.
   const { clientWidth, style } = document.documentElement
   // The scrollbar goes while a modal is open. The page keeps its place, so that nothing jumps.
   if (!document.querySelector('dialog:modal')) style.setProperty('--scrollbar', `${innerWidth - clientWidth}px`)
-  element.removeAttribute('open')
   element.showModal()
 }
 
 /** Gives the page back at once, and stays visible for the leave transition. */
 const leave = (element: HTMLDialogElement) => {
-  const hadFocus = element.contains(document.activeElement)
+  // On `body` it is somewhere in the browser itself, such as the address bar: the page behind a modal cannot have it
+  const hadFocus = element.contains(document.activeElement) || document.activeElement === document.body
   element.close()
   element.setAttribute('open', '')
   if (hadFocus && opener.value instanceof HTMLElement) opener.value.focus()
