@@ -71,6 +71,8 @@ scrolling make it longer than most apps would get right.
   not hold the user on the page.
 - A server that answers a reload with a redirect, as GitHub Pages does for an address without a slash at the end, makes the
   browser forget the number. When a surface was open at the reload, one step back then stays on the page.
+- After a reload with an open surface, `history.scrollRestoration` stays `manual` in an app whose router has no
+  `scrollBehavior`. The browser then does not scroll by itself on a step back to that page.
 - The package waits up to three seconds for a step of the browser. A step that came after a navigation would undo it.
 - Two apps on one page share the number. Only one of them should use the option.
 - Safari refuses more than 100 entries within ten seconds. The surface still opens then, without one.

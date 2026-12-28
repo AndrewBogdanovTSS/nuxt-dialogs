@@ -28,8 +28,8 @@ export const followBack = (app: App, { stack }: AppSurfaces, router?: Hoverboard
   /** The depth before the last step, and the address of our entries. */
   let place = 0
   let address: string
-  /** Nothing after a reload. The browser ignores that. */
-  let scrolling: ScrollRestoration
+  /** How the browser scrolled before the first entry. After a reload nobody knows. */
+  let scrolling: ScrollRestoration | undefined
   let arrive: (() => void) | undefined
   let running: Promise<void> | undefined
 
@@ -71,7 +71,7 @@ export const followBack = (app: App, { stack }: AppSurfaces, router?: Hoverboard
       }
       arriveAt()
     }
-    if (!place) history.scrollRestoration = scrolling
+    if (!place && scrolling) history.scrollRestoration = scrolling
   }
   const settle = () => running ??= run().finally(() => {
     running = undefined
