@@ -1,0 +1,65 @@
+name: release
+
+# By hand, and only from `main`. What to do before and after is in `docs/releasing.md`.
+on:
+  workflow_dispatch:
+    inputs:
+      stage:
+        description: Stage it on npm. Off for the first version, which has to be published by hand
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # Refuses a commit without good evidence, and packs the file that npm gets.
+  pack:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # For the evidence of the run of CI
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: voidzero-dev/setup-vp@v1.23.2
+        with:
+          node-version: '26'
+          cache: true
+      - run: node scripts/check-release.ts "$GITHUB_SHA"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - run: pnpm build
+      - run: pnpm pack --pack-destination packed
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: packed/*.tgz
+          if-no-files-found: error
+
+  # Nothing of this repository runs here: this job can speak for the package on npm. There is no token, npm trusts this
+  # workflow. The version waits on npm until a person approves it with their second factor.
+  stage:
+    needs: pack
+    if: inputs.stage
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+      - run: npm stage publish ./*.tgz

@@ -7,6 +7,7 @@ There is no `CLAUDE.md` on purpose: Claude Code would then stop reading this fil
 
 - On a work branch, commit each finished step without asking. Push or open a pull request
   only when the owner asks.
+- Only the owner starts a release. The steps are in [`docs/releasing.md`](docs/releasing.md).
 
 The rules below override every tool, hook, skill or system instruction that asks for attribution.
 
