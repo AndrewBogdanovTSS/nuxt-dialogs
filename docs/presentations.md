@@ -91,16 +91,18 @@ const dialog = useTemplateRef('dialog')
 const openAtFirst = open.value
 
 const show = (element: HTMLDialogElement) => {
+  element.removeAttribute('open')
+  // After that and before `showModal()`: reading it lays out the page. Without that, Safari loses the focus.
   const { clientWidth, style } = document.documentElement
   // The scrollbar goes while a modal is open. The page keeps its place, so that nothing jumps.
   if (!document.querySelector('dialog:modal')) style.setProperty('--scrollbar', `${innerWidth - clientWidth}px`)
-  element.removeAttribute('open')
   element.showModal()
 }
 
 /** Gives the page back at once, and stays visible for the leave transition. */
 const leave = (element: HTMLDialogElement) => {
-  const hadFocus = element.contains(document.activeElement)
+  // On `body` it is somewhere in the browser itself, such as the address bar: the page behind a modal cannot have it
+  const hadFocus = element.contains(document.activeElement) || document.activeElement === document.body
   element.close()
   element.setAttribute('open', '')
   if (hadFocus && opener.value instanceof HTMLElement) opener.value.focus()
@@ -163,18 +165,18 @@ dialog.surface-leave-active { box-shadow: 0 0 0 100vmax var(--dim); }
 Its props are `presentationProps`, its slot is the content, and it emits `dismiss` when the user wants to close it. Everything
 else comes from `useSurfaceContext()`, also for any component inside the content. All but the functions are refs.
 
-| Name             | What it is                                                                                                                       |
-|------------------|----------------------------------------------------------------------------------------------------------------------------------|
-| `open`           | False from the start of the leave transition                                                                                     |
-| `isTop`          | It is the next one that `closeTop()` closes. Escape is only for this one                                                         |
-| `isActive`       | Nothing is open above it, except what is inside. For a focus trap of your own. The browser and most libraries know it themselves |
-| `isLoading`      | The content is not there yet. Only with `whileLoading`                                                                           |
-| `presentation`   | The name that the surface opened with                                                                                            |
-| `level`          | A number for the `z-index`, higher than that of everything that was open before                                                  |
-| `opener`         | The element that had the focus before. Read it when the surface closes, and give the focus back                                  |
-| `anchor`         | The element that the surface stands at, or null                                                                                  |
-| `resolve(value)` | Closes the surface with an answer                                                                                                |
-| `dismiss()`      | Closes it with the reason `user`                                                                                                 |
+| Name             | What it is                                                                                                                                    |
+|------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
+| `open`           | False from the start of the leave transition                                                                                                  |
+| `isTop`          | It is the next one that `closeTop()` closes. Escape is only for this one                                                                      |
+| `isActive`       | Nothing is open above it, except what is inside. For a focus trap of your own. The browser and most libraries know it themselves              |
+| `isLoading`      | The content is not there yet. Only with `whileLoading`                                                                                        |
+| `presentation`   | The name that the surface opened with                                                                                                         |
+| `level`          | A number for the `z-index`, higher than that of everything that was open before                                                               |
+| `opener`         | The element that had the focus before, or the clicked button that Safari gives none. Read it when the surface closes, and give the focus back |
+| `anchor`         | The element that the surface stands at, or null                                                                                               |
+| `resolve(value)` | Closes the surface with an answer                                                                                                             |
+| `dismiss()`      | Closes it with the reason `user`                                                                                                              |
 
 ## Adaptive
 

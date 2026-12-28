@@ -40,7 +40,7 @@ a prop: a prop that the presentation does not declare would end up on its root e
 |------------|---------------------------------------------------------------------------------------------------------------|
 | `open`     | False for a closed surface that is kept in the page, and from the start of the leave transition                |
 | `isActive` | False while a surface of the stack is open above and is not inside this one. Detached surfaces do not count (DEC-0003), nor does one that the user cannot see yet. `isTop` is only about the order of closing |
-| `opener`   | The element that had the focus when the surface opened. When it belongs to a surface that is no longer open, such as a replaced one or one below that closed first, the opener of that surface. Null when there is none or it is gone |
+| `opener`   | The element that had the focus when the surface opened, or the button or link that was clicked last when the browser gave that no focus. When it belongs to a surface that is no longer open, such as a replaced one or one below that closed first, the opener of that surface. Null when there is none or it is gone |
 | `anchor`   | The element from DEC-0005                                                                                     |
 | `level`    | The number for the z-index                                                                                    |
 | `isLoading` | The content is not there yet. A presentation sees it only with `whileLoading` |
@@ -95,7 +95,8 @@ hoverboard: {
 1. On opening it moves the focus inside. With `whileLoading` the content can be missing then, and the focus
    is on the window itself.
 2. It holds the focus while `open` and `isActive` are both true.
-3. On closing it returns the focus to `opener`, but only when the focus is still inside.
+3. On closing it returns the focus to `opener`, but only when the focus is still inside. On `body` it counts as
+   inside: the page behind a modal cannot have it.
 
 ### The types
 
@@ -119,6 +120,9 @@ focus and keys, and shown in the playground. A new type comes with both.
 
 - A focus trap switched on when the component mounts is a mistake: a kept surface is mounted while it is
   closed. The trap follows `open` and `isActive`.
+- Safari gives no focus to a button that is clicked. So the package listens to `mousedown` in the whole page and
+  remembers the button or the link. It never gives it the focus itself. A surface that no click has opened gets the
+  last clicked button too, when nothing has the focus: that is where the focus would be in the other browsers.
 - A surface that is open in the first HTML has no opener. A native `<dialog open>` from the server is not
   modal: the presentation closes it and calls `showModal()` after hydration.
 - A surface rendered inside another one can be cut off by its `overflow`. The top layer, which

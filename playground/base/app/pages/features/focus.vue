@@ -32,7 +32,10 @@ onMounted(() => {
     <p>
       The cases where the focus gets lost easily. Try them with <kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd> and <kbd>Escape</kbd>.
     </p>
-    <p>The focus is on: <strong data-focus>{{ focused }}</strong></p>
+    <!-- One line: a longer name must not move the page while somebody clicks. Safari can lose that click. -->
+    <p class="truncate">
+      The focus is on: <strong data-focus>{{ focused }}</strong>
+    </p>
 
     <h2 class="text-xl font-semibold">
       A menu and a hint inside

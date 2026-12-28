@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vite-plus/test'
-import { DIALOG, visit } from './visit'
+import { chromium, webkit } from 'playwright'
+import type { Browser } from 'playwright'
+import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
+import { DIALOG, NARROW, visit } from './visit'
+
+let browser: Browser
 
 const visitFocus = async () => {
-  const visited = await visit('features/focus')
+  const visited = await visit('features/focus', NARROW, browser)
   const { page } = visited
   const click = (text: string) => page.click(`main button:text-is("${text}")`)
   /** The focus is on the button or the field with this name. */
@@ -29,7 +33,13 @@ const visitFocus = async () => {
 /** The buttons of the page around the examples. */
 const OUTSIDE = ['In a modal', 'In a side panel', 'Write a note', 'Clear the note', 'First step', 'Wait for it', 'Show the window first']
 
-describe('the page about the focus', () => {
+// Safari is the one that treats the focus in its own way. `engines.playground.ts` has the main cases in Firefox.
+describe.each([['Chromium', chromium], ['Safari', webkit]])('the page about the focus in the engine of %s', (name, engine) => {
+  beforeAll(async () => {
+    browser = await engine.launch()
+  })
+  afterAll(() => browser.close())
+
   it('a menu and a hint in a modal are reachable, and Escape closes one at a time', async () => {
     const { page, complaints, rests, click, isOn, press, shown, show, result } = await visitFocus()
     await click('In a modal')
@@ -113,6 +123,22 @@ describe('the page about the focus', () => {
     await page.close()
   })
 
+  it('the page behind keeps its height while it names what has the focus', async () => {
+    const { page, complaints, click, rests, press } = await visitFocus()
+    await click('First step')
+    await rests()
+    const heights = new Set<number>()
+    for (let count = 0; count < 4; count++) {
+      await press('Tab', 1)
+      // The page names it a moment later
+      await page.waitForTimeout(50)
+      heights.add(await page.evaluate(() => document.documentElement.scrollHeight))
+    }
+    expect([...heights]).toHaveLength(1)
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
   it('a lower step that closes takes nothing from the one above, and the focus still returns to the first button', async () => {
     const { page, complaints, click, isOn, isInside, press, shown, show } = await visitFocus()
     await click('First step')
@@ -133,7 +159,8 @@ describe('the page about the focus', () => {
     const { page, complaints, rests, click, isOn, focused, isInside, show } = await visitFocus()
     await click('Wait for it')
     await page.waitForTimeout(500)
-    expect(await focused()).toBe('Wait for it')
+    // Safari gives it to no button that is clicked, and the surface knows the button all the same
+    if (name !== 'Safari') expect(await focused()).toBe('Wait for it')
     await isOn('city')
     await rests()
     await page.keyboard.press('Escape')

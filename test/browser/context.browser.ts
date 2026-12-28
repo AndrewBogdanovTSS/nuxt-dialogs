@@ -1,5 +1,6 @@
 import { defineComponent, h } from 'vue'
 import { beforeEach, describe, expect, it } from 'vite-plus/test'
+import { userEvent } from 'vite-plus/test/browser/context'
 import { defineSurface, useSurfaceContext, useSurfaces } from '../../src/index'
 import type { SurfaceContext } from '../../src/index'
 import { app, Ask, isEmpty, rests, root, shows, start, texts, transition, until } from './setup'
@@ -103,6 +104,56 @@ describe('opener', () => {
     expect(contextAt(1).opener.value).toBe(button)
     button.remove()
     expect(contextAt(1).opener.value).toBeNull()
+  })
+
+  it('is the button that was clicked, when the browser does not give that the focus', async () => {
+    start(Framed)
+    const [button, text, input] = [document.createElement('button'), document.createElement('p'), document.createElement('input')]
+    button.innerHTML = '<span>open</span>'
+    text.textContent = 'text'
+    document.body.append(button, text, input)
+    // Safari does this by itself
+    button.addEventListener('mousedown', (event) => event.preventDefault())
+    // The click has long ended when the surface opens
+    button.addEventListener('click', () => void setTimeout(() => void ask.open({ text: 'clicked' }), 20), { once: true })
+    await userEvent.click(button)
+    await shows('clicked')
+    expect(document.activeElement).toBe(document.body)
+    expect(contextAt(0).opener.value).toBe(button)
+    // The next click is on nothing that opens something
+    await userEvent.click(text)
+    void ask.open({ text: 'later' })
+    await shows('clicked', 'later')
+    expect(contextAt(1).opener.value).toBeNull()
+    // The focus says more than an older click
+    await userEvent.click(button)
+    input.focus()
+    void ask.open({ text: 'from the input' })
+    await until(() => expect(contexts).toHaveLength(3))
+    expect(contextAt(2).opener.value).toBe(input)
+    for (const element of [button, text, input]) element.remove()
+  })
+
+  it('is the button that was clicked in a window that has the focus', async () => {
+    start(Framed)
+    void ask.open({ text: 'lower' })
+    await shows('lower')
+    await rests()
+    const frame = root.querySelector('article')
+    const inside = root.querySelector('button')
+    if (!frame || !inside) throw new Error('nothing is open')
+    // In Safari the window gets the focus when somebody clicks a button in it
+    inside.addEventListener('mousedown', (event) => {
+      event.preventDefault()
+      frame.tabIndex = -1
+      frame.focus()
+    })
+    inside.addEventListener('click', (event) => event.stopPropagation(), { capture: true })
+    await userEvent.click(inside)
+    expect(document.activeElement).toBe(frame)
+    void ask.open({ text: 'upper' })
+    await shows('lower', 'upper')
+    expect(contextAt(1).opener.value).toBe(inside)
   })
 
   it('is an element of the surface below when that one stays open', async () => {

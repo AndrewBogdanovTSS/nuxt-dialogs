@@ -319,8 +319,6 @@ the router itself. A Vue app gives it to `createHoverboard({ router })`. Three f
 - **`keep-mounted`** adds its content to the HTML of every page that it stands on, and keeps what the user typed.
 - **The focus, the keys and the place** belong to the presentation. The ones to copy have tests in Chromium, and the main ones
   in the engines of Firefox and Safari too. Nobody has tried them on a real iPhone or Mac.
-- **Safari** does not give the focus to a button that is clicked. So after a click the focus does not return to that button when
-  the surface closes. With the keyboard it does.
 - **Vue 3.5 or newer**, and Nuxt 4 for the module.
 - **A build tool** that knows `process.env.NODE_ENV`, such as Vite, webpack or Nuxt. The warnings of the package are only in
   development.
