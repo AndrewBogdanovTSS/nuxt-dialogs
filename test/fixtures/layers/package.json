@@ -1,9 +1,9 @@
 {
-  "name": "nuxt-dialogs-fixture-layers",
+  "name": "vue-hoverboard-fixture-layers",
   "private": true,
   "type": "module",
   "dependencies": {
     "nuxt": "^4.7.1",
-    "nuxt-dialogs-fixture-shop": "workspace:*"
+    "vue-hoverboard-fixture-shop": "workspace:*"
   }
 }

@@ -341,7 +341,7 @@ importers:
       nuxt:
         specifier: ^4.7.1
         version: 4.7.1(e120927f9a21f8eb052da9ddf70fbdda)
-      nuxt-dialogs-fixture-shop:
+      vue-hoverboard-fixture-shop:
         specifier: workspace:*
         version: link:../shop
 

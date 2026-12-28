@@ -16,7 +16,7 @@ let nuxt: Installed
 beforeAll(async () => {
   const packed = await pack();
   [vue, nuxt, browser] = await Promise.all([
-    install('vue-hoverboard-fixture-vue', packed), install('nuxt-dialogs-fixture-basic', packed), chromium.launch()
+    install('vue-hoverboard-fixture-vue', packed), install('vue-hoverboard-fixture-basic', packed), chromium.launch()
   ])
 })
 afterAll(async () => {

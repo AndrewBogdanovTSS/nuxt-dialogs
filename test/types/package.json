@@ -1,5 +1,5 @@
 {
-  "name": "nuxt-dialogs-type-tests",
+  "name": "vue-hoverboard-type-tests",
   "private": true,
   "type": "module",
   "devDependencies": {

@@ -1,5 +1,5 @@
 {
-  "name": "nuxt-dialogs-fixture-shop",
+  "name": "vue-hoverboard-fixture-shop",
   "private": true,
   "type": "module",
   "main": "nuxt.config.ts",

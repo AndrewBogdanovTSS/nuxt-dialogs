@@ -99,8 +99,6 @@ components themselves, and declares the names for its types, as `test/fixtures/v
 
 - The code, the tests, the playground and the records 0002 to 0007 have the new names since issue 81. Older
   commits, issues and pull requests keep the old ones, and the table above translates them.
-- The private packages of the tests and of the playground still begin with `nuxt-dialogs-`. The scripts of two
-  evidence steps name them, so the step `steps` turns red when they change. That is a pull request of its own.
 - With one package, a Nuxt app without `@nuxt/kit` of its own depends on how its package manager arranges the
   modules. In a trial on 2026-12-27 such an app built with npm and with pnpm, both with their default settings.
   Issue 41 has to install the packed package into a Nuxt app and into a Vue app before the release.
