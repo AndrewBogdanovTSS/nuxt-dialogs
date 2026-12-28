@@ -1,6 +1,7 @@
 /**
  * Fails when the package adds more to an app than the limit, in bytes: `node scripts/check-size.ts 9999`. It measures
- * what a browser downloads for the whole entry, minified and with gzip. Vue is not part of that.
+ * what a browser downloads for the whole entry, minified and with gzip. Vue is not part of that. It fails too when a
+ * warning for developers is in there.
  */
 import process from 'node:process'
 import { gzipSync } from 'node:zlib'
@@ -25,6 +26,11 @@ const result = await build({
 const chunks = [result].flat().flatMap((part) => 'output' in part ? part.output : [])
 const code = chunks.map((chunk) => 'code' in chunk ? chunk.code : '').join('')
 if (code.length === 0) throw new Error('The build gave no code')
+
+if (code.includes('[vue-hoverboard]')) {
+  console.error("A warning is in the code for users. Put it behind `process.env.NODE_ENV !== 'production'`.")
+  process.exitCode = 1
+}
 
 const size = gzipSync(code, { level: 9 }).length
 console.log(`${size} of ${limit} bytes, ${code.length} before gzip`)

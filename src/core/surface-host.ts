@@ -45,11 +45,13 @@ const Host = defineComponent({
     const followsWidth = computed(() => isByWidth(definition.value.options.presentation))
     /** The width chooses when the surface opens, so before that there is nothing to keep. */
     const isKept = computed(() => props.keepMounted && !followsWidth.value)
-    if (props.keepMounted && !isKept.value) {
-      warn('[vue-hoverboard] keep-mounted needs one name as the presentation. With names by breakpoint the surface is in the page only while it is open')
-    }
-    else if (ssr && props.open && followsWidth.value) {
-      warn('[vue-hoverboard] With names by breakpoint a surface is not in the HTML of the server, because that does not know the width. It opens in the browser')
+    if (process.env.NODE_ENV !== 'production') {
+      if (props.keepMounted && !isKept.value) {
+        warn('[vue-hoverboard] keep-mounted needs one name as the presentation. With names by breakpoint the surface is in the page only while it is open')
+      }
+      else if (ssr && props.open && followsWidth.value) {
+        warn('[vue-hoverboard] With names by breakpoint a surface is not in the HTML of the server, because that does not know the width. It opens in the browser')
+      }
     }
     let isAside = false
     const place: Place = {

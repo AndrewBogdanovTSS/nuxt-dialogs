@@ -320,6 +320,8 @@ the router itself. A Vue app gives it to `createHoverboard({ router })`. Three f
 - **The focus, the keys and the place** belong to the presentation. The ones to copy have tests in Chromium. Nobody has tested
   them in Firefox and Safari yet.
 - **Vue 3.5 or newer**, and Nuxt 4 for the module.
+- **A build tool** that knows `process.env.NODE_ENV`, such as Vite, webpack or Nuxt. The warnings of the package are only in
+  development.
 
 ## Development
 
