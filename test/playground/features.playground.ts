@@ -182,6 +182,40 @@ it('the page about navigation loses its modal on a new page only, and the panel 
   await page.close()
 })
 
+it('the page about the Back button closes its panel with it, and nothing stays in the history', async () => {
+  const { page, complaints, open, rests, gone, result } = await visit('features/navigation')
+  const come = async () => {
+    await page.click(`nav a[${href('features/back')}]`)
+    await page.waitForSelector('h1:text-is("Back button")')
+  }
+  const isBefore = async () => {
+    await page.goBack()
+    await page.waitForSelector('h1:text-is("Navigation")')
+  }
+  await come()
+  const here = page.url()
+  await open()
+  await page.goBack()
+  await gone()
+  expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
+  expect(page.url()).toBe(here)
+  await isBefore()
+
+  await come()
+  await open()
+  await page.keyboard.press('Escape')
+  await gone()
+  await isBefore()
+
+  await come()
+  await page.click(button('Filters without it'))
+  await rests()
+  await isBefore()
+  await gone()
+  expect(complaints).toEqual([])
+  await page.close()
+})
+
 it('the page about the URL opens the product of the address, and closing it cleans the address', async () => {
   const { page, complaints, gone, result } = await visit('features/url?product=2&color=red')
   const shows = (name: string) => page.waitForSelector(`${DIALOG} h2:text-is("${name}")`)

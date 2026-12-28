@@ -48,6 +48,7 @@ const groups = {
     { to: '/features/loading', title: 'Loading' },
     { to: '/features/error', title: 'Error' },
     { to: '/features/navigation', title: 'Navigation' },
+    { to: '/features/back', title: 'Back button' },
     { to: '/features/url', title: 'URL' },
     { to: '/features/server', title: 'Server' },
     { to: '/features/layers', title: 'Layers' },

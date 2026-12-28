@@ -2,6 +2,7 @@
 import type { App } from 'vue'
 import { currentSurfaces } from './app'
 import type { AppSurfaces } from './app'
+import type { BackButton } from './back'
 import type { DismissReason } from './stack'
 
 /** What a route of Vue Router has, and one of a Nuxt app without pages too. */
@@ -13,9 +14,11 @@ export interface NavigationRoute {
 
 /** What this needs of a router. That of Vue Router has it, and the one of a Nuxt app without pages. */
 export interface HoverboardRouter {
-  beforeEach(guard: (to: NavigationRoute, from: NavigationRoute) => void): () => void
+  beforeEach(guard: (to: NavigationRoute, from: NavigationRoute) => void | Promise<void>): () => void
   afterEach(hook: (to: NavigationRoute, from: NavigationRoute, failure?: unknown) => void): () => void
   isReady(): Promise<unknown>
+  /** That of Vue Router. It hears nothing of the history while this is false. */
+  listening?: boolean
 }
 
 type Entries = AppSurfaces['stack']['value']
@@ -47,24 +50,30 @@ const begin = (surfaces: AppSurfaces, to: NavigationRoute, from: NavigationRoute
   departures.set(surfaces, { target, path: from.path, entries: surfaces.stack.value })
 }
 
-/** Closes what was open when this navigation began. Not for one that was refused or overtaken. */
-const end = (surfaces: AppSurfaces, to: NavigationRoute): void => {
-  const departure = departures.get(surfaces)
-  if (departure?.target !== targetOf(to)) return
-  if (withoutSlash(to.path) === withoutSlash(departure.path)) return
-  dismiss(departure.entries.filter(({ content }) => content.closeOnNavigation !== false), 'navigation')
+/** Closes what was open when this navigation began. Not for one that was refused. */
+const end = ({ path, entries }: Departure, to: NavigationRoute): void => {
+  if (withoutSlash(to.path) === withoutSlash(path)) return
+  dismiss(entries.filter(({ content }) => content.closeOnNavigation !== false), 'navigation')
 }
 
 /**
  * Lets the navigations of a router close the surfaces of an app, from the call of the result on. The one that
  * brings the first page closes nothing, because there was no page before.
  */
-export const followRouter = (app: App, surfaces: AppSurfaces, router: HoverboardRouter) => {
-  app.onUnmount(router.beforeEach((to, from) => begin(surfaces, to, from)))
+export const followRouter = (app: App, surfaces: AppSurfaces, router: HoverboardRouter, back: BackButton) => {
+  app.onUnmount(router.beforeEach((to, from) => {
+    begin(surfaces, to, from)
+    return back(true)
+  }))
   const follow = () => {
     app.onUnmount(router.afterEach((to, _from, failure) => {
-      if (!failure) end(surfaces, to)
+      const departure = departures.get(surfaces)
+      // Another navigation has overtaken this one
+      if (departure?.target !== targetOf(to)) return
+      if (!failure) end(departure, to)
+      void back(false)
     }))
+    void back(false)
   }
   // When the first page has failed, the next one still ends a navigation
   return () => void router.isReady().then(follow, follow)

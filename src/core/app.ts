@@ -78,7 +78,7 @@ const createAppSurfaces = ({ ssr = false, onOpen, onClose, surfaces = {}, ...nam
     // First of all: a wrong name is an error, and nothing has changed then
     const presentation = presentationOf(options)
     const whileLoading = whileLoadingOf(options)
-    const { mode, anchor, closeOnNavigation } = options
+    const { mode, anchor, closeOnNavigation, closeOnBack } = options
 
     // Before the surface opens: with the mode `replace` another one closes first and can move the focus
     const opener = focused()
@@ -94,7 +94,7 @@ const createAppSurfaces = ({ ssr = false, onOpen, onClose, surfaces = {}, ...nam
     const isLost = parent !== undefined && !isOpen(parent)
 
     const entry = stack.open<Value>(
-      { ...opening, name: nameOf(surface), props: { ...(host ?? places.named(surface))?.props, ...ownProps }, ownProps, presentation, closeOnNavigation, whileLoading },
+      { ...opening, name: nameOf(surface), props: { ...(host ?? places.named(surface))?.props, ...ownProps }, ownProps, presentation, closeOnNavigation, closeOnBack, whileLoading },
       { mode: hasReplaced ? 'stack' : mode, parent: isLost ? undefined : parent }
     )
     setOpener(entry, opener, isOpen)

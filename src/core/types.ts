@@ -81,6 +81,11 @@ export interface SurfaceOptions {
    */
   closeOnNavigation?: boolean
   /**
+   * The Back button of the browser closes the surface, and the address stays the same. For that, the surface has
+   * an entry of its own in the history while it is open. False by default.
+   */
+  closeOnBack?: boolean
+  /**
    * What the user sees while the code or the data of the content is loading. `hide` by default: nothing, and
    * then the whole surface. `show`: its window at once, and `useSurfaceContext()` says `isLoading` there. With a
    * size, the window comes in at once too, and an empty element of that size stands in for the content. The
@@ -105,6 +110,8 @@ export interface SurfaceContent {
   readonly presentation?: Presentation & { readonly props?: Record<string, unknown> }
   /** False when it stays open on a new path. */
   readonly closeOnNavigation?: boolean
+  /** True when it has an entry in the history of the browser. */
+  readonly closeOnBack?: boolean
   /** A size and not its name. */
   readonly whileLoading?: WhileLoading
 }
