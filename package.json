@@ -53,6 +53,7 @@
     "test:unit": "vp test",
     "test:coverage": "vp test test/stack.test.ts --coverage --coverage.reporter=text --coverage.thresholds.100",
     "test:browser": "vp test --config vite.browser.config.ts",
+    "test:other-browsers": "vp test --config vite.other-browsers.config.ts",
     "test:nuxt": "pnpm test:nuxt-types && vp test --config vite.nuxt.config.ts",
     "test:nuxt-types": "pnpm --filter nuxt-dialogs-fixture-basic exec nuxt prepare && pnpm --filter nuxt-dialogs-fixture-basic exec vue-tsc --build --noEmit",
     "test:playground": "pnpm test:playground-types && vp test --config vite.playground.config.ts",
@@ -154,6 +155,15 @@
         "reader": "vitest",
         "timeoutMs": 120000,
         "why": "The host in Chromium. Transitions and focus do not exist in Node."
+      },
+      {
+        "name": "other-browsers",
+        "kind": "tests",
+        "command": "pnpm test:other-browsers",
+        "reader": "vitest",
+        "timeoutMs": 180000,
+        "on": "ci",
+        "why": "The tests of `browser` in the engines of Firefox and Safari, where the focus and the popovers are other code. In CI only: it would take the hook over its 60 s."
       },
       {
         "name": "nuxt",

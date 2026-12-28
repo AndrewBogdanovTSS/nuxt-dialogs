@@ -46,8 +46,9 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: true
-      # For the steps `browser`, `nuxt`, `vue`, `installed` and those of the playgrounds. The steps themselves need no network.
-      - run: pnpm exec playwright install --only-shell chromium
+      # For the steps `browser`, `other-browsers`, `nuxt`, `vue`, `installed` and those of the playgrounds. The steps themselves
+      # need no network. WebKit wants some libraries of the system.
+      - run: pnpm exec playwright install --with-deps --only-shell chromium firefox webkit
       - run: pnpm evidence --all
       # A failed run is evidence too.
       - if: ${{ !cancelled() }}

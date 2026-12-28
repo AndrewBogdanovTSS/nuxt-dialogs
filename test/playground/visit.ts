@@ -23,12 +23,14 @@ export const address = (page: string) => `${process.env.PLAYGROUND_ADDRESS}${pag
 /** The attribute of a link to a page. */
 export const href = (page: string) => `href="${BASE}${page}"`
 
-export const visit = async (name: string, viewport = NARROW) => {
-  const page = await newPage({ viewport })
+/** In Chromium, unless the test brings another browser. */
+export const visit = async (name: string, viewport = NARROW, within = browser) => {
+  const page = await within.newPage({ viewport })
   page.setDefaultTimeout(5000)
   const complaints: string[] = []
   page.on('console', (message) => {
-    if (['warning', 'error'].includes(message.type())) complaints.push(message.text())
+    // WebKit complains about files that Nuxt loads early, for the next page
+    if (['warning', 'error'].includes(message.type()) && !message.text().includes('preloaded using link preload')) complaints.push(message.text())
   })
   page.on('pageerror', (error) => complaints.push(String(error)))
   await page.goto(address(name), { waitUntil: 'load' })
