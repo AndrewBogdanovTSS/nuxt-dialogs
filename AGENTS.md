@@ -54,6 +54,7 @@ The least code still has its tests, its types, its page in the playground and it
 | A test of transitions, focus or layout                    | `test/browser/*.browser.ts`                               |
 | A test in a real Nuxt app                                 | `test/nuxt/*.nuxt.ts`, with the app in `test/fixtures/`   |
 | A test in an app without Nuxt                             | `test/vue/*.vue-app.ts`, with `test/fixtures/vue/`        |
+| A test of the packed file, in apps outside of here        | `test/installed/*.installed.ts`                           |
 | A test of the types that an app gets                      | `test/types/`                                             |
 | What an example of the documentation leaves out           | `test/examples/around/`                                   |
 | A presentation to copy                                    | `playground/base/app/components/`, with its page          |
@@ -81,7 +82,7 @@ The least code still has its tests, its types, its page in the playground and it
 - The list has a budget of 60 s in the hook. It took 33 s on 2026-12-27 (Windows, 8 threads,
   ten steps), most of it in `nuxt` and `browser`. When it goes over the budget, propose to mark the
   slowest step `"on": "ci"`.
-- The steps `browser`, `nuxt`, `vue`, `playground` and `playground-reka-ui` need the Chromium of Playwright. Once for each
+- The steps `browser`, `nuxt`, `vue`, `installed`, `playground` and `playground-reka-ui` need the Chromium of Playwright. Once for each
   machine and each version of Playwright: `pnpm exec playwright install --only-shell chromium`.
 - Do not run lint, types or the whole test suite by hand. The one exception is a single
   test file while you write it: `vp test <file>`.

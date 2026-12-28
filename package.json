@@ -60,6 +60,7 @@
     "test:playground-reka-ui": "pnpm --filter vue-hoverboard-playground-reka-ui typecheck && vp test --config vite.playground-reka-ui.config.ts",
     "test:vue": "pnpm test:vue-types && vp test --config vite.vue.config.ts",
     "test:vue-types": "pnpm --filter vue-hoverboard-fixture-vue exec vue-tsc --noEmit",
+    "test:installed": "vp test --config vite.installed.config.ts",
     "test:examples": "node scripts/extract-examples.ts && pnpm --filter vue-hoverboard-examples exec vue-tsc --noEmit",
     "test:types": "pnpm --filter nuxt-dialogs-type-tests exec vue-tsc --noEmit",
     "check:commits": "node scripts/check-commits.ts",
@@ -170,6 +171,15 @@
         "timeoutMs": 120000,
         "on": "ci",
         "why": "An app with Vue Router and without Nuxt, with its types, its server and Chromium. Reads dist/. In CI only: with it the hook took longer than its 60 s."
+      },
+      {
+        "name": "installed",
+        "kind": "tests",
+        "command": "pnpm test:installed",
+        "reader": "vitest",
+        "timeoutMs": 240000,
+        "on": "ci",
+        "why": "The fixtures have a link to this repository, so they do not notice a file that is missing from the package, nor a dependency that only the repository has. This installs the packed file into two apps outside of it. In CI only: it builds two apps."
       },
       {
         "name": "playground",
