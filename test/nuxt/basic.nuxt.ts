@@ -72,6 +72,22 @@ describe('an app with server rendering', async () => {
     await page.close()
   })
 
+  it('opens a surface by the name that `app/surfaces.ts` gives it, also from inside of it, and the hooks hear the name', async () => {
+    const { page, complaints } = await openPage(url('/'))
+    await page.click('#by-name')
+    expect(await page.textContent('body > .modal > .confirm h2')).toBe('Sure?')
+    await page.click('.confirm .again')
+    await page.waitForSelector('h2:text-is("Really?")')
+    await page.locator('.confirm .no').last().click()
+    await page.waitForSelector('.confirm', { state: 'detached' })
+    expect(await page.textContent('output')).toBe('sure false')
+    expect(await page.evaluate(() => (window as { hooks?: string[] }).hooks)).toEqual([
+      'open sure Sure? 1', 'open sure Really? 2', 'close sure Really? false', 'close sure Sure? false'
+    ])
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
   it('on a slow connection, a surface comes in at its full size', async () => {
     const { page, complaints } = await openPage(url('/'))
     await page.route('**/_nuxt/**', async (route) => {

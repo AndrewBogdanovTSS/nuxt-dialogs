@@ -13,6 +13,12 @@ import Notice from './components/Notice.vue'
 import Pick from './components/Pick.vue'
 import Quantity from './components/Quantity.vue'
 
+const named = { confirm: defineSurface(Confirm), quantity: defineSurface(Quantity), address: defineSurface(Address) }
+type Named = typeof named
+declare module 'vue-hoverboard' {
+  interface NamedSurfaces extends Named {}
+}
+
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false
 
 /** Compiles only when the surface resolves with exactly `Value`. */
@@ -76,6 +82,22 @@ void defineSurface(Confirm).open({ message: 'Delete?', title: 'Sure?' })
 void open(Confirm, { message: 1 })
 // @ts-expect-error the answer comes from open(), so this listener would never be asked for it
 void defineSurface(Confirm).open({ message: 'Delete?', onResolve: () => {} })
+
+// By name: the props and the answer of the surface that has it
+resolvesWith<boolean>()(open('confirm', { message: 'Delete?' }, { mode: 'replace' }))
+resolvesWith<number>()(open('quantity'))
+void open('address', { kind: 'new' })
+// @ts-expect-error `edit` needs the id
+void open('address', { kind: 'edit' })
+// @ts-expect-error `message` is missing
+void open('confirm')
+// @ts-expect-error the type is wrong
+void open('confirm', { message: 1 })
+// @ts-expect-error nobody has registered it
+void open('cart')
+export const isConfirmOpen = () => useSurfaces().stack.value.some(({ content }) => content.name === 'confirm')
+// @ts-expect-error there is no such name
+export const isCartOpen = () => useSurfaces().stack.value.some(({ content }) => content.name === 'cart')
 
 // The value cannot be read until `status` is checked
 export const answer = async (): Promise<boolean> => {

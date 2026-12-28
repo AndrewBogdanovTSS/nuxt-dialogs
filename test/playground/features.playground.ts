@@ -241,6 +241,25 @@ it('the page about layers has the surface and the card of the app, and the other
   await page.close()
 })
 
+it('the page about names opens a surface with its props, and what the messages name', async () => {
+  const { page, complaints, open, rests, box, gone, result } = await visit('features/names', { width: 1280, height: 760 })
+  await open()
+  await page.click(`${DIALOG} button:text-is("Green")`)
+  await gone()
+  expect(await result()).toEqual({ status: 'resolved', value: 'Green' })
+  await page.click('main button:text-is("Our sizes have changed")')
+  await page.waitForSelector(`${DIALOG} table`)
+  await page.keyboard.press('Escape')
+  await gone()
+  await page.click('main button:text-is("We deliver to all of Vienna now")')
+  await rests()
+  expect(await box()).toMatchObject({ right: 0, bottom: 0 })
+  await page.keyboard.press('Escape')
+  await gone()
+  expect(complaints).toEqual([])
+  await page.close()
+})
+
 it('the page about the hooks writes down each surface once', async () => {
   const { page, complaints, open, gone } = await visit('features/hooks')
   const log = async () => (await page.locator('main ol li').allTextContents()).map((text) => text.trim())
@@ -250,8 +269,8 @@ it('the page about the hooks writes down each surface once', async () => {
   await open()
   await page.keyboard.press('Escape')
   await gone()
-  const opened = 'surface:open, Choose a color'
-  const closed = 'surface:close, Choose a color'
+  const opened = 'surface:open, colors'
+  const closed = 'surface:close, colors'
   expect(await log()).toEqual([opened, `${closed}, resolved`, opened, `${closed}, user`])
   expect(complaints).toEqual([])
   await page.close()
