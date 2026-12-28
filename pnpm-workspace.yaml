@@ -25,9 +25,6 @@ catalog:
 # outdated lockfile before the `lockfile` step could see it.
 verifyDepsBeforeRun: false
 
-minimumReleaseAgeExclude:
-  - evidence-layer@0.23.0
-
 # Its install script only checks the binary, which comes as a package of its own.
 allowBuilds:
   esbuild: false
