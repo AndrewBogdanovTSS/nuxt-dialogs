@@ -23,5 +23,8 @@ export default defineNuxtConfig({
   app: { head: { title: 'vue-hoverboard', htmlAttrs: { lang: 'en' } } },
   compatibilityDate: '2026-12-01',
   devtools: { enabled: false },
+  // temporary: with several pages at once, `nuxt generate` fails on Windows with EPERM in its own cache when the site has
+  // a base path. Until a version of Nuxt after 4.7.1 builds the playground without this line.
+  nitro: { prerender: { concurrency: 1 } },
   telemetry: false
 })

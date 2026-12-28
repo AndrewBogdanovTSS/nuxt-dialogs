@@ -3,7 +3,7 @@ import type { Page } from 'playwright'
 import { describe, expect, it } from 'vite-plus/test'
 import { breakpoints } from '../../playground/base/breakpoints'
 import { BUTTON, isNative, modals, pages, pagesRoot } from './static'
-import { address, DIALOG, newPage, visit, WIDE } from './visit'
+import { address, DIALOG, href, newPage, visit, WIDE } from './visit'
 
 /** A sheet touches both sides and the bottom, a panel the right side, and a modal nothing. */
 const SHEET = { left: 0, right: 0, bottom: 0 }
@@ -13,7 +13,7 @@ describe('every page', () => {
   it.each(pages)('/%s has nothing to complain about, a link in the navigation and its own source', async (name) => {
     const { page, complaints } = await visit(name)
     expect(await page.locator('main h1').count()).toBe(1)
-    expect(await page.locator(`nav a[href="/${name}"]`).count()).toBe(1)
+    expect(await page.locator(`nav a[${href(name)}]`).count()).toBe(1)
     const lines = (text: string | null) => text?.replaceAll('\r\n', '\n').trim()
     if (name !== '') expect(lines(await page.textContent('details pre'))).toBe(lines(readFileSync(`${pagesRoot}/${name}.vue`, 'utf8')))
     expect(complaints).toEqual([])
@@ -152,7 +152,7 @@ describe('what does not block the page', () => {
     expect(await focused()).toBe('Show the offer')
     await page.click('main .button:text-is("Close the top surface")')
     await page.keyboard.press('Escape')
-    await page.click('nav a[href="/presentations/modal"]')
+    await page.click(`nav a[${href('presentations/modal')}]`)
     await page.waitForSelector('h1:text-is("Modal")')
     await page.click(BUTTON)
     await page.waitForSelector(DIALOG)
@@ -236,8 +236,8 @@ describe('what stands at an element', () => {
   })
 
   it('the mega menu has its links in the HTML, leaves the focus on the button, and closes on a new page', async () => {
-    const html = await (await fetch(address('/presentations/mega-menu'))).text()
-    expect(/<nav[^>]*aria-label="Shop"[^>]*display:none[\s\S]*?<\/nav>/.exec(html)?.[0]).toContain('href="/presentations/side-panel"')
+    const html = await (await fetch(address('presentations/mega-menu'))).text()
+    expect(/<nav[^>]*aria-label="Shop"[^>]*display:none[\s\S]*?<\/nav>/.exec(html)?.[0]).toContain(href('presentations/side-panel'))
     const { page, complaints, focused } = await visit('presentations/mega-menu')
     const menu = page.getByRole('navigation', { name: 'Shop', exact: true })
     const toggles = async (isOpen: boolean) => {
@@ -310,7 +310,7 @@ describe('what stands at an element', () => {
 describe('a modal in the first HTML', () => {
   it('is visible without any script', async () => {
     const page = await newPage({ javaScriptEnabled: false })
-    await page.goto(address('/presentations/modal-in-html'))
+    await page.goto(address('presentations/modal-in-html'))
     expect(await page.locator(`${DIALOG} h2:not(.sr-only)`).isVisible()).toBe(true)
     await page.close()
   })

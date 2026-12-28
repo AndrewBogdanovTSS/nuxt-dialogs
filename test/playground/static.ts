@@ -43,12 +43,22 @@ const TYPES: Record<string, string> = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json'
 }
 
+/** Where `.github/workflows/pages.yml` puts this playground. A link that forgets it works on localhost only. */
+export const BASE = isNative ? '/vue-hoverboard/' : '/vue-hoverboard/reka-ui/'
+
 export const servePlayground = async () => {
-  await promisify(execFile)(process.execPath, [`${root}/node_modules/nuxt/bin/nuxt.mjs`, 'generate'], { cwd: root })
+  await promisify(execFile)(process.execPath, [`${root}/node_modules/nuxt/bin/nuxt.mjs`, 'generate'], {
+    cwd: root, env: { ...process.env, NUXT_APP_BASE_URL: BASE }
+  })
+  // Answers as GitHub Pages does: a page is a folder, and its address gets a slash at the end
   const server = createServer(async (request, response) => {
-    const { pathname } = new URL(request.url ?? '/', 'http://localhost')
-    const file = extname(pathname) ? pathname : `${pathname.replace(/\/$/, '')}/index.html`
+    const { pathname, search } = new URL(request.url ?? '/', 'http://localhost')
+    if (!extname(pathname) && !pathname.endsWith('/')) {
+      return void response.writeHead(301, { location: `${pathname}/${search}` }).end()
+    }
+    const file = pathname.replace(BASE, '/').replace(/\/$/, '/index.html')
     try {
+      if (!pathname.startsWith(BASE)) throw new Error('This is another site')
       const body = await readFile(`${root}/.output/public${file}`)
       response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(body)
     }
@@ -58,5 +68,5 @@ export const servePlayground = async () => {
   })
   await new Promise<void>((resolve) => server.listen(0, resolve))
   const { port } = server.address() as AddressInfo
-  return { url: (path: string) => `http://localhost:${port}${path}`, close: () => server.close() }
+  return { url: `http://localhost:${port}${BASE}`, close: () => server.close() }
 }
