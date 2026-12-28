@@ -14,7 +14,7 @@ const NEON: Record<Color, [tube: string, core: string]> = {
 }
 const FLAT: Record<Color, string> = { pink: '#e0127d', cyan: '#0092b3', green: '#12a566', violet: '#6b3fe0' }
 /** How thick a line is on a light page: only the tube, without the light around it. */
-const TUBE = 0.6
+const TUBE = 0.58
 const round = (value: number) => Math.round(value * 100) / 100
 const rad = (degrees: number) => (degrees * Math.PI) / 180
 
