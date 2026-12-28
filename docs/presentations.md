@@ -385,7 +385,7 @@ goes, and the presentation finds the place. These three functions do the rest. I
   room. Chrome 137, Firefox 147 and Safari 26 know all of it. For older browsers take a library.
 - **Above everything else:** a popover is in the top layer, so no `overflow` cuts it off, also in a modal.
 - **A click outside** dismisses the surface. A click on the anchor does not, because the button there has a click of its
-  own. Without that, the button would close the surface and open it again.
+  own. Without that, the button would close the surface and open it again. A finger that scrolls the page is no click.
 - **Escape** goes to the top surface only, and never further to a modal around it.
 
 [`useAtElement.ts`](../playground/base/app/composables/useAtElement.ts)
@@ -410,16 +410,24 @@ export const usePopover = (root: Root) => {
   }, { flush: 'post', immediate: true })
 }
 
-/** Dismisses the surface with Escape and with a click outside. A click on the anchor is left to the page. */
+/**
+ * Dismisses the surface with Escape and with a click outside. A click on the anchor is left to the page. The click has
+ * to begin and to end outside, so neither a finger that scrolls the page nor a selection that begins inside counts.
+ */
 export const useClickAway = (root: Root, dismiss: () => void) => {
   const { open, isTop, anchor } = useSurfaceContext()
   onMounted(() => watch(open, (isOpen, _wasOpen, onCleanup) => {
     if (!isOpen) return
     const listening = new AbortController()
     onCleanup(() => listening.abort())
-    document.addEventListener('pointerdown', ({ target }) => {
-      const isInside = target instanceof Node && (root.value?.contains(target) || anchor.value?.contains(target))
-      if (isTop.value && !isInside) dismiss()
+    const isOutside = ({ target }: Event) => !(target instanceof Node && (root.value?.contains(target) || anchor.value?.contains(target)))
+    let hasBegunOutside = false
+    document.addEventListener('pointerdown', (event) => {
+      hasBegunOutside = isOutside(event)
+    }, listening)
+    // It does not come when the browser takes the finger for scrolling
+    document.addEventListener('pointerup', (event) => {
+      if (isTop.value && hasBegunOutside && isOutside(event)) dismiss()
     }, listening)
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || event.defaultPrevented || !isTop.value) return
