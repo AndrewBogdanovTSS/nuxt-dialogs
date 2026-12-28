@@ -228,6 +228,23 @@ defineSurface(AddressForm, { whileLoading: 'show' }) // the window at once, and 
 defineSurface(AddressForm, { whileLoading: { minHeight: 300 } }) // the window at once, with room for the content
 ```
 
+Sizes can have names, and each presentation has its own. With these, `whileLoading: 'md'` means the size of the window that
+the surface opens in:
+
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ['vue-hoverboard/nuxt'],
+  hoverboard: {
+    presentations: { modal: 'AppModal', panel: 'AppPanel' },
+    sizes: {
+      modal: { md: { minWidth: 480, minHeight: 300 } },
+      panel: { md: { minWidth: 320, minHeight: '100vh' } }
+    }
+  }
+})
+```
+
 The page stays usable while a surface loads. A button that opens one should do nothing while `isLoading` is true, or a second
 click opens a second one.
 
@@ -264,8 +281,10 @@ const isOpen = computed({
 </template>
 ```
 
-Inside a surface, `useSurfaceContext()` gives any component, however deep, `resolve()`, `dismiss()` and what a presentation
-needs to know.
+The event `@result` has the answer of each surface that the host has shown, also when the model has opened it.
+
+Inside a surface, `useSurfaceContext()` gives any component, however deep, `resolve()`, `dismiss()` and
+[what a presentation needs to know](docs/presentations.md#what-a-presentation-gets).
 
 ## Hear of every surface
 
@@ -277,6 +296,17 @@ createHoverboard({
   onClose: ({ content }, result) => track('close', content.presentation?.name, result.status)
 })
 ```
+
+## The router
+
+A surface closes with the reason `navigation` when the path changes, but not for a new query or hash. The Nuxt module connects
+the router itself. A Vue app gives it to `createHoverboard({ router })`. Three functions are for an app that does more:
+
+- `beginNavigation(to, from)`, in a guard that comes before `createHoverboard()` and opens a surface. Otherwise the navigation
+  closes that surface too.
+- `setLeaving(true)` while `<Suspense>` keeps the old page and the address is new already, and `setLeaving(false)` after
+  that. In between, a `<SurfaceHost>` on the old page does not write to its model.
+- `dismissAll('unmounted')`, when an error page takes the place of the app.
 
 ## Limits
 

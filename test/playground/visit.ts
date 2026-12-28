@@ -44,7 +44,9 @@ export const visit = async (name: string, viewport = NARROW) => {
   const size = () => page.viewportSize() ?? viewport
   const box = async () => {
     const { x, y, width, height } = await page.locator(DIALOG).boundingBox() ?? { x: -1, y: -1, width: -1, height: -1 }
-    return { left: x, right: size().width - x - width, bottom: size().height - y - height }
+    // After a transition Chromium can give 40.000008 for 40. The `+ 0` makes a 0 of -0, which would not be equal to it.
+    const round = (pixels: number) => Math.round(pixels * 100) / 100 + 0
+    return { left: round(x), right: round(size().width - x - width), bottom: round(size().height - y - height) }
   }
   const gone = () => page.waitForSelector(DIALOG, { state: 'detached' })
   const result = async (): Promise<unknown> => JSON.parse(await page.textContent('output') ?? '')

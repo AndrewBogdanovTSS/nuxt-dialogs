@@ -158,6 +158,24 @@ dialog.surface-leave-active { box-shadow: 0 0 0 100vmax var(--dim); }
 </style>
 ```
 
+## What a presentation gets
+
+Its props are `presentationProps`, its slot is the content, and it emits `dismiss` when the user wants to close it. Everything
+else comes from `useSurfaceContext()`, also for any component inside the content. All but the functions are refs.
+
+| Name             | What it is                                                                                                                       |
+|------------------|----------------------------------------------------------------------------------------------------------------------------------|
+| `open`           | False from the start of the leave transition                                                                                     |
+| `isTop`          | It is the next one that `closeTop()` closes. Escape is only for this one                                                         |
+| `isActive`       | Nothing is open above it, except what is inside. For a focus trap of your own. The browser and most libraries know it themselves |
+| `isLoading`      | The content is not there yet. Only with `whileLoading`                                                                           |
+| `presentation`   | The name that the surface opened with                                                                                            |
+| `level`          | A number for the `z-index`, higher than that of everything that was open before                                                  |
+| `opener`         | The element that had the focus before. Read it when the surface closes, and give the focus back                                  |
+| `anchor`         | The element that the surface stands at, or null                                                                                  |
+| `resolve(value)` | Closes the surface with an answer                                                                                                |
+| `dismiss()`      | Closes it with the reason `user`                                                                                                 |
+
 ## Adaptive
 
 What stands around every surface that names no presentation. It is one component whose CSS follows the width of the
