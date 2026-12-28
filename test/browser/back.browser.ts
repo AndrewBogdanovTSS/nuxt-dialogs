@@ -31,7 +31,11 @@ let root: HTMLElement
 /** What the guards of the app have heard. */
 const heard: string[] = []
 
-const rest = () => new Promise((resolve) => setTimeout(resolve, 60))
+/** On a busy machine, what has closed is in the page a little longer. */
+const rest = async () => {
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  await vi.waitFor(() => expect(document.querySelector('[class*=surface-leave]')).toBeNull())
+}
 /** Does something that makes the browser take a step in the history, and waits for it. Firefox needs its time for that. */
 const step = async (act: () => void) => {
   const arrival = new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }))
@@ -197,6 +201,20 @@ describe('nothing stays in the history', () => {
     await leavesAtOnce()
   })
 
+  it('when the browser takes its time for the step', async () => {
+    const take = history.go.bind(history)
+    const late = vi.spyOn(history, 'go').mockImplementation((delta) => void setTimeout(() => take(delta), 700))
+    await start()
+    await open()
+    box.close()
+    await go('/b')
+    late.mockRestore()
+    expect(address()).toBe('/back/b')
+    await back()
+    expect(address()).toBe('/back/a')
+    await leavesAtOnce()
+  })
+
   it('after a navigation that closes the surface', async () => {
     await start()
     const { answer } = await open()
@@ -282,6 +300,19 @@ it('leaves the way in which the browser scrolls as it was, after a step back too
   expect(history.scrollRestoration).toBe('manual')
   await back()
   expect(history.scrollRestoration).toBe('auto')
+})
+
+it('does not hold up a navigation forever when the browser has lost the entry', async () => {
+  await start()
+  await open()
+  const lost = vi.spyOn(history, 'go').mockImplementation(() => {})
+  vi.useFakeTimers()
+  const arrival = router?.push('/b')
+  await vi.advanceTimersByTimeAsync(4000)
+  await arrival
+  vi.useRealTimers()
+  lost.mockRestore()
+  expect([address(), history.state?.hoverboard]).toEqual(['/back/b', undefined])
 })
 
 it('works without a router', async () => {

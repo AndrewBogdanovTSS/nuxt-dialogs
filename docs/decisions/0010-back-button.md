@@ -69,6 +69,9 @@ scrolling make it longer than most apps would get right.
   no entry then, and a step back leaves the page.
 - Chrome skips an entry that a page has added without a click or a key of the user. A surface that opens by itself does
   not hold the user on the page.
+- A server that answers a reload with a redirect, as GitHub Pages does for an address without a slash at the end, makes the
+  browser forget the number. When a surface was open at the reload, one step back then stays on the page.
+- The package waits up to three seconds for a step of the browser. A step that came after a navigation would undo it.
 - Two apps on one page share the number. Only one of them should use the option.
 - Safari refuses more than 100 entries within ten seconds. The surface still opens then, without one.
 - Nobody has tried the gesture on a real iPhone yet.

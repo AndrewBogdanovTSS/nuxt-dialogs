@@ -29,6 +29,12 @@ describe('an app without server rendering', async () => {
       expect(await page.textContent('output')).toBe(way === 'back' ? 'user' : 'resolved')
       expect(page.url()).toMatch(/\?step=1$/)
     }
+    // The entry is there after a reload, and the surface is not
+    const depth = () => page.evaluate(() => (history.state as { hoverboard?: number } | null)?.hoverboard)
+    await page.click('#back')
+    await expect.poll(depth).toBe(1)
+    await page.reload()
+    await expect.poll(depth).toBeUndefined()
     await page.waitForTimeout(300)
     await page.goBack()
     await page.waitForURL((address) => address.search === '')

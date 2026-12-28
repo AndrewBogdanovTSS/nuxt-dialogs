@@ -207,14 +207,6 @@ it('the page about the Back button closes its panel with it, and nothing stays i
   await gone()
   await isBefore()
 
-  // The entry is there after a reload, and the surface is not
-  await come()
-  await open()
-  await page.reload()
-  await page.waitForFunction(() => (window as { useNuxtApp?: () => { isHydrating?: boolean } }).useNuxtApp?.().isHydrating === false)
-  await expect.poll(() => page.evaluate(() => (history.state as { hoverboard?: number } | null)?.hoverboard)).toBeUndefined()
-  await isBefore()
-
   await come()
   await page.click(button('Filters without it'))
   await rests()

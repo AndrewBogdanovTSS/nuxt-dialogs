@@ -9,8 +9,11 @@ import type { HoverboardRouter } from './navigation'
 const depth = (): number => history.state?.hoverboard ?? 0
 const withDepth = (hoverboard: number) => ({ ...history.state, hoverboard })
 
-/** The browser takes a step within a few milliseconds, or never when it no longer has the entry. */
-const PATIENCE = 500
+/**
+ * The browser takes a step within a few milliseconds, or never when it no longer has the entry. This is long, because a step
+ * that comes after a navigation has gone on would undo it.
+ */
+const PATIENCE = 3000
 
 /**
  * Says whether a navigation is on its way. It has to wait until our entries are gone, or they would stay between the two
