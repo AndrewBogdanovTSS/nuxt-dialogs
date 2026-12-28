@@ -227,8 +227,7 @@
     ]
   },
   "publishConfig": {
-    "access": "public",
-    "provenance": true
+    "access": "public"
   },
   "peerDependencies": {
     "@nuxt/kit": "^4.0.0",

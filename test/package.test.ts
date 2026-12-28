@@ -22,4 +22,9 @@ describe('the package', () => {
     expect(Object.keys(manifest.peerDependencies)).toEqual(['@nuxt/kit', 'vue'])
     expect(manifest.peerDependenciesMeta).toEqual({ '@nuxt/kit': { optional: true } })
   })
+
+  // With `provenance` here, npm refuses to publish from a computer. A trusted workflow gets it without that.
+  it('can be published by hand', () => {
+    expect(manifest.publishConfig).toEqual({ access: 'public' })
+  })
 })
