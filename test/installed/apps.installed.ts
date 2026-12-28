@@ -9,7 +9,7 @@ import { serveApp } from '../vue/serve'
 import { cleanUp, install, pack } from './install'
 
 type Installed = Awaited<ReturnType<typeof install>>
-let browser: Browser
+let browser: Browser | undefined
 let vue: Installed
 let nuxt: Installed
 
@@ -20,11 +20,12 @@ beforeAll(async () => {
   ])
 })
 afterAll(async () => {
-  await browser.close()
+  await browser?.close()
   cleanUp()
 })
 
 const visit = async (address: string) => {
+  if (!browser) throw new Error('There is no browser')
   const page = await browser.newPage()
   page.setDefaultTimeout(5000)
   const complaints: string[] = []
