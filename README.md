@@ -172,7 +172,7 @@ They go to `defineSurface()`, and `open()` takes them too. There they win.
 | `whileLoading` | [What shows while the content loads](#slow-content) | `'hide'` |
 
 A surface also has `close()`, and `isOpen` and `isLoading`, which are reactive. `useSurfaces()` is for all of them: `open()` for
-a component without `defineSurface()`, `closeTop()`, `closeAll()`, and `stack` with everything that is open.
+[a name](#by-name) or for a component without `defineSurface()`, `closeTop()`, `closeAll()`, and `stack` with everything that is open.
 
 ### Presentations
 
@@ -197,7 +197,7 @@ const address = defineSurface(AddressForm, { presentation: { base: 'panel', lg: 
 Without Nuxt, the same names go to `createHoverboard()`, with the components themselves. Their types come from you:
 
 ```ts
-// surfaces.d.ts
+// hoverboard.d.ts
 import 'vue-hoverboard'
 
 declare module 'vue-hoverboard' {
@@ -257,6 +257,43 @@ export default defineNuxtConfig({
 The page stays usable while a surface loads. A button that opens one should do nothing while `isLoading` is true, or a second
 click opens a second one.
 
+### By name
+
+A surface can have a name. Any part of the app can then open it without its component: a message of a server, a plugin or a
+layer. The names are the exports of one file:
+
+```ts
+// surfaces.ts
+import { defineAsyncComponent } from 'vue'
+import { defineSurface } from 'vue-hoverboard'
+
+// Lazy, because every page loads this file
+export const rename = defineSurface(defineAsyncComponent(() => import('./RenameForm.vue')))
+```
+
+```ts
+import { useSurfaces } from 'vue-hoverboard'
+
+const { open } = useSurfaces()
+const answer = await open('rename', { name: 'Home' }) // the types are those of `rename`
+```
+
+- **In a Nuxt app** the file is `app/surfaces.ts`, and the module finds it. The lazy components come from `#components`. A layer
+  can have such a file too, and the app overrides its names.
+- **In a Vue app** `createHoverboard()` gets the file, and the types come from you:
+
+```ts
+// main.ts
+import * as surfaces from './surfaces'
+
+type Named = typeof surfaces
+declare module 'vue-hoverboard' {
+  interface NamedSurfaces extends Named {}
+}
+
+createHoverboard({ surfaces })
+```
+
 ## In the page
 
 A surface needs no place in a template. A `<SurfaceHost>` gives it one, for three things: slots, content in the HTML of the
@@ -301,10 +338,12 @@ For analytics, for example. In Nuxt these are the hooks `surface:open` and `surf
 
 ```ts
 createHoverboard({
-  onOpen: ({ content }) => track('open', content.presentation?.name),
-  onClose: ({ content }, result) => track('close', content.presentation?.name, result.status)
+  onOpen: ({ content }) => track('open', content.name),
+  onClose: ({ content }, result) => track('close', content.name, result.status)
 })
 ```
+
+`content.name` is [the name](#by-name) of the surface, if it has one. It is there however the surface was opened.
 
 ## The router
 

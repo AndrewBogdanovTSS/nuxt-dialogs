@@ -50,6 +50,15 @@ describe('an app without Nuxt', () => {
     await end()
   })
 
+  it('opens a surface by the name that `createHoverboard()` got for it', async () => {
+    const { page, gone, end } = await visit('/')
+    await page.click('#by-name')
+    expect(await page.textContent('body > .modal .ask')).toContain('By name?')
+    await page.click('.no')
+    await gone()
+    await end()
+  })
+
   it('closes the surface on a new path, and keeps one that stays', async () => {
     const { page, go, gone, end } = await visit('/')
     await page.click('#menu')

@@ -1,8 +1,9 @@
 /** The entry `vue-hoverboard/nuxt`: the Nuxt module. Only this file needs Nuxt. */
+import { dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { NuxtModule } from '@nuxt/schema'
 import {
-  addComponent, addImports, addPluginTemplate, addRouteMiddleware, addTemplate, addTypeTemplate, defineNuxtModule
+  addComponent, addImports, addPluginTemplate, addRouteMiddleware, addTemplate, addTypeTemplate, defineNuxtModule, findPath
 } from '@nuxt/kit'
 
 export interface ModuleOptions {
@@ -29,11 +30,11 @@ const ENTRY = 'vue-hoverboard'
  * One stack for each Nuxt app, so for each request on the server. The host comes after the hydration, so
  * that the page matches the HTML of the server.
  */
-const plugin = ({ presentations, breakpoints, sizes }: Required<ModuleOptions>) => `import { watch } from 'vue'
+const plugin = ({ presentations, breakpoints, sizes }: Required<ModuleOptions>, files: string[]) => `import { watch } from 'vue'
 import { defineNuxtPlugin, useError, useRoute } from '#app'
 import { createHoverboard, dismissAll, setLeaving } from '${ENTRY}'
 import { ${[...new Set(Object.values(presentations))].join(', ')} } from '#components'
-
+${files.map((file, index) => `import * as surfaces${index} from ${JSON.stringify(file)}\n`).join('')}
 export default defineNuxtPlugin({
   name: 'vue-hoverboard',
   enforce: 'pre',
@@ -46,7 +47,8 @@ export default defineNuxtPlugin({
       onClose: (surface, result) => nuxtApp.callHook('surface:close', surface, result),
       presentations: { ${Object.entries(presentations).map(([name, component]) => `${JSON.stringify(name)}: ${component}`).join(', ')} },
       breakpoints: ${JSON.stringify(breakpoints)},
-      sizes: ${JSON.stringify(sizes)}
+      sizes: ${JSON.stringify(sizes)},
+      surfaces: { ${files.map((_file, index) => `...surfaces${index}`).reverse().join(', ')} }
     }))
     if (import.meta.server) return
 
@@ -81,13 +83,20 @@ const sizeNames = (sizes: Required<ModuleOptions>['sizes']) => Object.entries(si
   .map(([presentation, own]) => `${JSON.stringify(presentation)}: ${Object.keys(own).map((name) => JSON.stringify(name)).join(' | ') || 'never'}`)
   .join(', ')
 
-/** So that a name without a component is a type error, and the hooks have their types. */
-const types = ({ presentations, breakpoints, sizes }: Required<ModuleOptions>) => `import type { SurfaceContent, SurfaceEntry, SurfaceResult } from '${ENTRY}'
+/** What the files export together. The first one wins. */
+const exportsOf = (files: string[]) => files.map((file) => `typeof import(${JSON.stringify(file)})`)
+  .reduceRight((others, own) => `Omit<${others}, keyof ${own}> & ${own}`, '{}')
+
+/** So that a name without a component or without a surface is a type error, and the hooks have their types. */
+const types = ({ presentations, breakpoints, sizes }: Required<ModuleOptions>, files: string[]) => `import type { SurfaceContent, SurfaceEntry, SurfaceResult } from '${ENTRY}'
+
+type Named = ${exportsOf(files)}
 
 declare module '${ENTRY}' {
   interface SurfacePresentations { ${keys(presentations)} }
   interface SurfaceBreakpoints { ${keys(breakpoints)} }
   interface SurfaceSizes { ${sizeNames(sizes)} }
+  interface NamedSurfaces extends Named {}
 }
 declare module '#app' {
   interface RuntimeNuxtHooks {
@@ -108,7 +117,7 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
       nuxt: '>=4.0.0'
     }
   },
-  setup({ presentations = {}, breakpoints = {}, sizes = {} }, nuxt) {
+  async setup({ presentations = {}, breakpoints = {}, sizes = {} }, nuxt) {
     const names = { presentations, breakpoints, sizes }
     if ('base' in breakpoints) throw new Error('[vue-hoverboard] `base` is the presentation below every breakpoint, so it cannot be the name of one')
     for (const [presentation, own] of Object.entries(sizes)) {
@@ -116,6 +125,16 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
       const name = ['hide', 'show'].find((value) => value in own)
       if (name) throw new Error(`[vue-hoverboard] \`${name}\` is a value of the option \`whileLoading\`, so it cannot be the name of a size`)
     }
+
+    /** `app/surfaces.ts` of the app and of its layers. Each layer comes after those that override it. */
+    const findSurfaces = async () => {
+      const found = await Promise.all(nuxt.options._layers.map(({ config }) => findPath(`${config.srcDir}/surfaces`)))
+      return found.filter((path) => path !== null)
+    }
+    const surfaces = await findSurfaces()
+    nuxt.hook('builder:watch', async (event) => {
+      if (event !== 'change' && (await findSurfaces()).join() !== surfaces.join()) await nuxt.callHook('restart')
+    })
 
     const file = (name: string) => fileURLToPath(new URL(name, import.meta.url))
     // When only a layer depends on this package, TypeScript does not find it from the app by its name. Every
@@ -130,12 +149,14 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
         for (const [name, component] of Object.entries(presentations)) {
           if (!known.has(component)) throw new Error(`[vue-hoverboard] There is no component "${component}" for the presentation "${name}"`)
         }
-        return plugin(names)
+        return plugin(names, surfaces)
       }
     })
     const { dst } = addTemplate({ filename: 'vue-hoverboard.middleware.mjs', getContents: () => MIDDLEWARE })
     addRouteMiddleware({ name: 'vue-hoverboard', path: dst, global: true }, { prepend: true })
-    addTypeTemplate({ filename: 'types/vue-hoverboard.d.ts', getContents: () => types(names) })
+    const typesFile = 'types/vue-hoverboard.d.ts'
+    const fromTypes = (path: string) => relative(dirname(`${nuxt.options.buildDir}/${typesFile}`), path).replaceAll('\\', '/').replace(/\.\w+$/, '')
+    addTypeTemplate({ filename: typesFile, getContents: () => types(names, surfaces.map(fromTypes)) })
     nuxt.hook('prepare:types', ({ tsConfig }) => {
       tsConfig.compilerOptions ??= {}
       tsConfig.compilerOptions.paths ??= {}

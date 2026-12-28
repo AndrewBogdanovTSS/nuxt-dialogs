@@ -16,7 +16,7 @@ export { beginNavigation, dismissAll, setLeaving } from './core/navigation'
 export type { HoverboardRouter, NavigationRoute } from './core/navigation'
 export type { SurfaceEntry, SurfaceMode, SurfaceResult, SurfaceStackOptions, DismissReason } from './core/stack'
 export type {
-  ContentSize, Surface, SurfaceBreakpoints, SurfaceContent, SurfaceOptions, SurfacePresentation, SurfacePresentations, SurfaceProps, Surfaces, SurfaceSizes, SurfaceValue, SizeName,
+  ContentSize, NamedSurfaces, Surface, SurfaceBreakpoints, SurfaceContent, SurfaceName, SurfaceOptions, SurfacePresentation, SurfacePresentations, SurfaceProps, Surfaces, SurfaceSizes, SurfaceValue, SizeName,
   PresentationName
 } from './core/types'
 
@@ -30,8 +30,7 @@ export const defineSurface = <C extends Component>(
   const own = () => currentSurfaces().stack.value.filter(({ content }) => content.surface === surface)
   // A `ref` would wrap it otherwise, and a `<SurfaceHost>` would not know it any more
   const surface: Surface<SurfaceProps<C>, SurfaceValue<C>> = markRaw({
-    open: (...[props, options]) =>
-      currentSurfaces().openEntry<SurfaceValue<C>>({ component, props: props ?? {}, surface }, { ...defaults, ...options }).result,
+    open: (...[props, options]) => currentSurfaces().openSurface(surface, props, options),
     close: () => {
       for (const entry of own().reverse()) entry.dismiss('close')
     },

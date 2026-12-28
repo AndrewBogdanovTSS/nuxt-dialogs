@@ -26,6 +26,18 @@ describe('an app made of layers', async () => {
     await page.close()
   })
 
+  it('takes a name from the layer that overrides it, and the others from the layer below', async () => {
+    const { page, complaints } = await openPage(url('/'))
+    await page.click('#ask-by-name')
+    expect(await page.textContent('body > .shop-modal > .brand h2')).toBe('By name?')
+    await page.click('.brand button')
+    await page.waitForSelector('.brand', { state: 'detached' })
+    await page.click('#show-by-name')
+    expect(await page.textContent('body > .shop-modal > .shop')).toContain('Notice')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
   it('takes the others from the layer below', async () => {
     const { page, complaints } = await openPage(url('/'))
     await page.click('#show')

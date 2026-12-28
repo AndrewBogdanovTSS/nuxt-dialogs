@@ -1,3 +1,4 @@
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { buildNuxt, loadNuxt } from '@nuxt/kit'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
@@ -17,6 +18,29 @@ const build = async (hoverboard: object) => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+})
+
+it('in development, Nuxt starts again when a file with named surfaces comes or goes, and not when it changes', async () => {
+  // In the fixture, so that it finds Nuxt and the module
+  const cwd = fileURLToPath(new URL('../fixtures/basic/.nuxt/test/watch', import.meta.url))
+  rmSync(cwd, { recursive: true, force: true })
+  mkdirSync(`${cwd}/app`, { recursive: true })
+  writeFileSync(`${cwd}/nuxt.config.ts`, "export default { modules: ['vue-hoverboard/nuxt'], telemetry: false }")
+  const nuxt = await loadNuxt({ cwd, dev: true })
+  try {
+    const restart = vi.fn()
+    nuxt.hook('restart', restart)
+    await nuxt.callHook('builder:watch', 'add', 'app/other.ts')
+    expect(restart).not.toHaveBeenCalled()
+    writeFileSync(`${cwd}/app/surfaces.ts`, 'export {}')
+    await nuxt.callHook('builder:watch', 'change', 'app/other.ts')
+    expect(restart).not.toHaveBeenCalled()
+    await nuxt.callHook('builder:watch', 'add', 'app/surfaces.ts')
+    expect(restart).toHaveBeenCalledOnce()
+  }
+  finally {
+    await nuxt.close()
+  }
 })
 
 it('a presentation without a component stops the build, and Nuxt says why', async () => {

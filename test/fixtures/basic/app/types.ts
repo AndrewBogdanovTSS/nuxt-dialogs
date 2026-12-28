@@ -18,6 +18,16 @@ export const answer = async (): Promise<boolean> => {
 void confirm.open()
 // @ts-expect-error the type is wrong
 void useSurfaces().open(LazyConfirm, { message: 1 })
+// By name: from `app/surfaces.ts`
+export const sure = async () => {
+  const result = await useSurfaces().open('sure', { message: 'Sure?' }, { presentation: 'panel' })
+  // @ts-expect-error the value is a boolean
+  if (result.status === 'resolved') result.value.trim()
+}
+// @ts-expect-error `message` is missing
+void useSurfaces().open('sure')
+// @ts-expect-error there is no such surface
+void useSurfaces().open('unsure', { message: 'Sure?' })
 // The names come from the config of the app
 void confirm.open({ message: 'Delete?' }, { presentation: 'panel' })
 void confirm.open({ message: 'Delete?' }, { presentation: { base: false, lg: 'modal' } })
