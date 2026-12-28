@@ -123,6 +123,22 @@ describe.each([['Chromium', chromium], ['Safari', webkit]])('the page about the 
     await page.close()
   })
 
+  it('the page behind keeps its height while it names what has the focus', async () => {
+    const { page, complaints, click, rests, press } = await visitFocus()
+    await click('First step')
+    await rests()
+    const heights = new Set<number>()
+    for (let count = 0; count < 4; count++) {
+      await press('Tab', 1)
+      // The page names it a moment later
+      await page.waitForTimeout(50)
+      heights.add(await page.evaluate(() => document.documentElement.scrollHeight))
+    }
+    expect([...heights]).toHaveLength(1)
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
   it('a lower step that closes takes nothing from the one above, and the focus still returns to the first button', async () => {
     const { page, complaints, click, isOn, isInside, press, shown, show } = await visitFocus()
     await click('First step')
