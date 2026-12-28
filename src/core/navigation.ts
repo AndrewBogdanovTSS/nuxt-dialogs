@@ -31,6 +31,9 @@ const departures = new WeakMap<AppSurfaces, Departure>()
 
 const targetOf = (to: NavigationRoute): NavigationRoute => to.redirectedFrom ?? to
 
+/** `/shop/` is the same page as `/shop`. Static hosts add the slash, and Vue Router takes it away with the next query. */
+const withoutSlash = (path: string): string => path.replace(/\/$/, '')
+
 /** From the top to the bottom, so that a surface closes before the one that holds its anchor. */
 const dismiss = (entries: Entries, reason: DismissReason): void => {
   for (const entry of [...entries].reverse()) entry.dismiss(reason)
@@ -48,7 +51,7 @@ const begin = (surfaces: AppSurfaces, to: NavigationRoute, from: NavigationRoute
 const end = (surfaces: AppSurfaces, to: NavigationRoute): void => {
   const departure = departures.get(surfaces)
   if (departure?.target !== targetOf(to)) return
-  if (to.path === departure.path) return
+  if (withoutSlash(to.path) === withoutSlash(departure.path)) return
   dismiss(departure.entries.filter(({ content }) => content.closeOnNavigation !== false), 'navigation')
 }
 
