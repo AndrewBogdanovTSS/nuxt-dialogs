@@ -84,7 +84,8 @@ The least code still has its tests, its types, its page in the playground and it
   ten steps), most of it in `nuxt` and `browser`. When it goes over the budget, propose to mark the
   slowest step `"on": "ci"`.
 - The steps `browser`, `nuxt`, `vue`, `installed`, `playground` and `playground-reka-ui` need the Chromium of Playwright. Once for each
-  machine and each version of Playwright: `pnpm exec playwright install --only-shell chromium`.
+  machine and each version of Playwright: `pnpm exec playwright install --only-shell chromium`. The step `other-browsers` and
+  `test/playground/engines.playground.ts` need `firefox webkit` too. The hook runs neither.
 - Do not run lint, types or the whole test suite by hand. The one exception is a single
   test file while you write it: `vp test <file>`.
 - Never remove or weaken a step in `evidenceLayer.steps`, raise its time limit or skip a test
