@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { LazyOrderReview } from '#components'
-import orderButton from '../../components/OrderButton.vue?raw'
-import orderReview from '../../components/OrderReview.vue?raw'
-import orderTotal from '../../components/OrderTotal.vue?raw'
-import source from './context.vue?raw'
+import orderButton from '../../components/OrderButton.vue?raw&highlight'
+import orderReview from '../../components/OrderReview.vue?raw&highlight'
+import orderTotal from '../../components/OrderTotal.vue?raw&highlight'
+import source from './context.vue?raw&highlight'
 
 const review = defineSurface(LazyOrderReview, { presentation: 'modal', presentationProps: { title: 'Your order' } })
 const { result, show } = useResult()

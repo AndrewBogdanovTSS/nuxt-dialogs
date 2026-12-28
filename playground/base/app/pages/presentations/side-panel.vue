@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { LazyDeliveryHelp } from '#components'
-import appSidePanel from '../../components/AppSidePanel.vue?raw'
-import deliveryHelp from '../../components/DeliveryHelp.vue?raw'
-import source from './side-panel.vue?raw'
+import appSidePanel from '../../components/AppSidePanel.vue?raw&highlight'
+import deliveryHelp from '../../components/DeliveryHelp.vue?raw&highlight'
+import source from './side-panel.vue?raw&highlight'
 
 const help = defineSurface(LazyDeliveryHelp, { presentation: 'sidePanel', presentationProps: { title: 'Help' } })
 const { result, show } = useResult()

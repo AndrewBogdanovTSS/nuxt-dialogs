@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { LazyCardForm } from '#components'
-import appTooltip from '../../components/AppTooltip.vue?raw'
-import cardForm from '../../components/CardForm.vue?raw'
-import infoTip from '../../components/InfoTip.vue?raw'
-import atElement from '../../composables/useAtElement.ts?raw'
-import source from './tooltip.vue?raw'
+import appTooltip from '../../components/AppTooltip.vue?raw&highlight'
+import cardForm from '../../components/CardForm.vue?raw&highlight'
+import infoTip from '../../components/InfoTip.vue?raw&highlight'
+import atElement from '../../composables/useAtElement.ts?raw&highlight'
+import source from './tooltip.vue?raw&highlight'
 
 const payment = defineSurface(LazyCardForm, { presentation: 'modal', presentationProps: { title: 'Pay by card' } })
 const { result, show } = useResult()

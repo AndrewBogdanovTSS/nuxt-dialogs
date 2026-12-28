@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { LazySizeGuide } from '#components'
-import baseDialog from '~/components/BaseDialog.vue?raw'
-import sizeGuide from '../../components/SizeGuide.vue?raw'
-import source from './none.vue?raw'
+import baseDialog from '~/components/BaseDialog.vue?raw&highlight'
+import sizeGuide from '../../components/SizeGuide.vue?raw&highlight'
+import source from './none.vue?raw&highlight'
 
 const guide = defineSurface(LazySizeGuide, { presentation: false })
 const { element } = useAppConfig()

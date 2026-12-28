@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { LazyStackStep } from '#components'
-import stackStep from '../../components/StackStep.vue?raw'
-import source from './stack.vue?raw'
+import stackStep from '../../components/StackStep.vue?raw&highlight'
+import source from './stack.vue?raw&highlight'
 
 const { open, stack } = useSurfaces()
 const { result, show } = useResult()

@@ -4,7 +4,7 @@ const { resolve, dismiss, presentation, level } = useSurfaceContext<number>()
 
 <template>
   <div>
-    <p class="text-sm text-slate-500">
+    <p class="text-sm text-dim">
       This button is in a surface with the presentation {{ presentation }}, at level {{ level }}.
     </p>
     <div class="mt-3 flex gap-3">

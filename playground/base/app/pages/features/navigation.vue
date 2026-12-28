@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { LazyWhereTo } from '#components'
 import type { SurfaceResult } from 'vue-hoverboard'
-import whereTo from '../../components/WhereTo.vue?raw'
-import source from './navigation.vue?raw'
+import whereTo from '../../components/WhereTo.vue?raw&highlight'
+import source from './navigation.vue?raw&highlight'
 
 const presentationProps = { title: 'Where to?' }
 const closes = defineSurface(LazyWhereTo, { presentation: 'modal', presentationProps })

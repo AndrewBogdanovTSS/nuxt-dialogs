@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import source from './hooks.vue?raw'
+import source from './hooks.vue?raw&highlight'
 
 const { open } = useSurfaces()
 const { result, show } = useResult()

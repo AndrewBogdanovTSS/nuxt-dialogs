@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { LazyMiniCart, LazyQuickShop } from '#components'
-import appPopover from '~/components/AppPopover.vue?raw'
-import miniCart from '../../components/MiniCart.vue?raw'
-import quickShop from '../../components/QuickShop.vue?raw'
-import atElement from '../../composables/useAtElement.ts?raw'
-import source from './popover.vue?raw'
+import appPopover from '~/components/AppPopover.vue?raw&highlight'
+import miniCart from '../../components/MiniCart.vue?raw&highlight'
+import quickShop from '../../components/QuickShop.vue?raw&highlight'
+import atElement from '../../composables/useAtElement.ts?raw&highlight'
+import source from './popover.vue?raw&highlight'
 import { breakpoints } from '../../../breakpoints'
 
 const products = [{ name: 'Linen shirt', price: 49 }, { name: 'Wool socks', price: 12 }, { name: 'Rain jacket', price: 129 }]
@@ -37,7 +37,7 @@ const toggleCart = () => cart.isOpen ? cart.close() : show(cart.open({ items: pr
     <p>
       A dialog at an element. The page stays usable, and a click outside dismisses it.
     </p>
-    <div class="flex items-center justify-between border border-slate-200 rounded-md bg-white p-3">
+    <div class="flex items-center justify-between border border-line rounded-md bg-muted p-3">
       <span class="font-medium">Shop</span>
       <button ref="cartButton" class="button-main" :aria-expanded="cart.isOpen" @click="toggleCart">
         Cart (2)
@@ -48,7 +48,7 @@ const toggleCart = () => cart.isOpen ? cart.close() : show(cart.open({ items: pr
       Each product below opens the same quick shop, at the button that was clicked.
     </p>
     <ul class="grid gap-3 sm:grid-cols-3">
-      <li v-for="product in products" :key="product.name" class="border border-slate-200 rounded-md bg-white p-3">
+      <li v-for="product in products" :key="product.name" class="border border-line rounded-md bg-muted p-3">
         <p>{{ product.name }}</p>
         <button class="button mt-2" @click="show(shop.open({ product }, { anchor: $event.currentTarget }))">
           Quick shop

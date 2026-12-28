@@ -5,7 +5,7 @@ const sizes = { S: '86 to 92', M: '93 to 99', L: '100 to 106', XL: '107 to 113' 
 </script>
 
 <template>
-  <BaseDialog title="Size guide" class="inset-0 m-auto h-fit max-h-[90dvh] w-100 max-w-[calc(100vw-2rem)] rounded-2xl" @dismiss="$emit('dismiss')">
+  <BaseDialog title="Size guide" class="inset-0 m-auto h-fit max-h-[90dvh] w-100 max-w-[calc(100vw-2rem)] rounded-lg" @dismiss="$emit('dismiss')">
     <div class="p-6">
       <h2 class="text-xl font-semibold">
         Size guide
@@ -22,7 +22,7 @@ const sizes = { S: '86 to 92', M: '93 to 99', L: '100 to 106', XL: '107 to 113' 
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(chest, size) in sizes" :key="size" class="border-t border-slate-200">
+          <tr v-for="(chest, size) in sizes" :key="size" class="border-t border-neutral-200 dark:border-neutral-800">
             <td class="py-1">
               {{ size }}
             </td>

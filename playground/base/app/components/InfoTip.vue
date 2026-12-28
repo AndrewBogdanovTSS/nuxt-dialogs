@@ -18,7 +18,7 @@ const hint = defineSurface(HintText, { presentation: 'tooltip', presentationProp
   <span class="inline-block" @mouseenter="isOpen = true" @mouseleave="isOpen = false" @focusin="isOpen = true" @focusout="isOpen = false">
     <button
       ref="button" type="button" :aria-label="label" :aria-describedby="isOpen ? id : undefined"
-      class="size-6 cursor-help border border-slate-400 rounded-full bg-white text-sm font-semibold"
+      class="size-6 cursor-help border border-neutral-400 rounded-full bg-white text-sm font-semibold dark:border-neutral-600 dark:bg-neutral-800"
     >
       ?
     </button>

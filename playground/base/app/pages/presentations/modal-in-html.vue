@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { AddressForm } from '#components'
-import appModal from '../../components/AppModal.vue?raw'
-import baseDialog from '~/components/BaseDialog.vue?raw'
-import source from './modal-in-html.vue?raw'
+import appModal from '../../components/AppModal.vue?raw&highlight'
+import baseDialog from '~/components/BaseDialog.vue?raw&highlight'
+import source from './modal-in-html.vue?raw&highlight'
 
 // Not lazy: the page needs its code at once
 const addressForm = defineSurface(AddressForm, { presentation: 'modal', presentationProps: { title: 'Delivery address' } })

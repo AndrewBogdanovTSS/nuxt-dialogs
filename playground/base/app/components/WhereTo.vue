@@ -9,12 +9,12 @@ defineEmits<{ dismiss: [] }>()
     </h2>
     <ul class="mt-4 space-y-2">
       <li>
-        <NuxtLink :to="{ query: { step: '2' } }" class="text-teal-800 underline">
+        <NuxtLink :to="{ query: { step: '2' } }" class="link">
           A new query
         </NuxtLink>
       </li>
       <li>
-        <NuxtLink to="/" class="text-teal-800 underline">
+        <NuxtLink to="/" class="link">
           Another page
         </NuxtLink>
       </li>

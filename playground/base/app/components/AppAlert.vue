@@ -9,7 +9,7 @@ defineProps<{
   <!-- A question that wants an answer: a click outside is none -->
   <BaseDialog
     role="alertdialog" closedby="closerequest" :aria-describedby="describedBy"
-    class="inset-0 m-auto h-fit max-h-[90dvh] w-100 max-w-[calc(100vw-2rem)] rounded-2xl"
+    class="inset-0 m-auto h-fit max-h-[90dvh] w-100 max-w-[calc(100vw-2rem)] rounded-lg"
   >
     <slot />
   </BaseDialog>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { LazyShopFilters } from '#components'
-import appPanel from '../../components/AppPanel.vue?raw'
-import baseDialog from '~/components/BaseDialog.vue?raw'
-import shopFilters from '../../components/ShopFilters.vue?raw'
-import source from './panel.vue?raw'
+import appPanel from '../../components/AppPanel.vue?raw&highlight'
+import baseDialog from '~/components/BaseDialog.vue?raw&highlight'
+import shopFilters from '../../components/ShopFilters.vue?raw&highlight'
+import source from './panel.vue?raw&highlight'
 
 const presentationProps = { title: 'Filters' }
 const dialog = defineSurface(LazyShopFilters, { presentation: 'panel', presentationProps })

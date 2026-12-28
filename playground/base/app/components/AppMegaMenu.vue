@@ -12,7 +12,7 @@ useFocusReturn(nav)
 
 <template>
   <!-- Its host stands in the header, so it needs no anchor for its place -->
-  <nav ref="nav" :aria-label="title" class="absolute inset-x-0 top-full z-10 border border-slate-200 rounded-b-xl bg-white shadow-xl">
+  <nav ref="nav" :aria-label="title" class="absolute inset-x-0 top-full z-10 border border-neutral-200 rounded-b-lg bg-white shadow-xl dark:border-neutral-800 dark:bg-neutral-900">
     <slot />
   </nav>
 </template>

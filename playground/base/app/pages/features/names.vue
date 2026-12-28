@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import surfaces from '../../surfaces?raw'
-import source from './names.vue?raw'
+import surfaces from '../../surfaces?raw&highlight'
+import source from './names.vue?raw&highlight'
 
 // As a server could send them: it knows the names, and nothing of the components
 const messages = [
