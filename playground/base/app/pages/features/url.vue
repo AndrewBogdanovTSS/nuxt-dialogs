@@ -8,10 +8,10 @@ const shop = defineSurface(LazyQuickShop, { presentation: 'modal', presentationP
 const route = useRoute()
 const router = useRouter()
 const product = computed(() => products[Number(route.query.product) - 1])
-// The query is the state. Closing the surface takes the product out of it and keeps the rest.
+// The query is the state. Closing the surface takes the product out of it, keeps the rest, and is no step in the history.
 const isOpen = computed({
   get: () => product.value !== undefined,
-  set: () => void router.push({ query: { ...route.query, product: undefined } })
+  set: () => void router.replace({ query: { ...route.query, product: undefined } })
 })
 const result = shallowRef()
 </script>

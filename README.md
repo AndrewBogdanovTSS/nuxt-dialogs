@@ -272,7 +272,7 @@ const route = useRoute()
 const router = useRouter()
 const isOpen = computed({
   get: () => Boolean(route.query.product),
-  set: () => void router.push({ query: { ...route.query, product: undefined } })
+  set: () => void router.replace({ query: { ...route.query, product: undefined } })
 })
 </script>
 
