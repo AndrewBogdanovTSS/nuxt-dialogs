@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { LazyShopFilters } from '#components'
-import source from './back.vue?raw'
+import source from './back.vue?raw&highlight'
 
 const presentationProps = { title: 'Filters' }
 const filters = defineSurface(LazyShopFilters, { presentation: 'panel', presentationProps, closeOnBack: true })
