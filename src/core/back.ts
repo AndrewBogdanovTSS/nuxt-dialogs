@@ -82,7 +82,7 @@ export const followBack = (app: App, { stack }: AppSurfaces, router?: Hoverboard
     if (arrive) return void setTimeout(arrive)
     if (!place && !depth()) return
     arriveAt()
-    if (location.href !== address) {
+    if (!place && location.href !== address) {
       // Over several entries at once, to another page. The router did not listen, so it has to hear that again.
       if (router) window.dispatchEvent(new PopStateEvent('popstate', { state }))
       return

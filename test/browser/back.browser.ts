@@ -56,10 +56,10 @@ const open = async (text = 'box', options?: SurfaceOptions) => {
 const shown = () => [...document.querySelectorAll('body > section')].map(({ textContent }) => textContent)
 const address = () => location.pathname + location.search + location.hash
 
-/** The user has come to `/a` from `/start`. */
-const start = async (withScroll = true) => {
+/** The user has come to `/a` from `/start`. Or the app starts anew, on the page where the user is. */
+const start = async (withScroll = true, isAnew = false) => {
   const history = createWebHistory('/back/')
-  history.replace('/start')
+  if (!isAnew) history.replace('/start')
   router = createRouter({
     history, routes: [{ path: '/:path(.*)', component: Page }],
     ...withScroll && { scrollBehavior: (to, _from, saved) => saved ?? (to.hash ? { el: to.hash } : { top: 0 }) }
@@ -68,7 +68,7 @@ const start = async (withScroll = true) => {
   app = createApp({ render: () => h(RouterView) }).use(router).use(createHoverboard({ router }))
   app.mount(root)
   await router.isReady()
-  await go('/a')
+  if (!isAnew) await go('/a')
   heard.length = 0
 }
 
@@ -222,6 +222,21 @@ describe('nothing stays in the history', () => {
     expect(await answer).toEqual({ status: 'dismissed', reason: 'navigation' })
     await back()
     expect(address()).toBe('/back/a')
+    await leavesAtOnce()
+  })
+
+  it('after a reload and a step forward', async () => {
+    await start()
+    await open()
+    await back()
+    // What a reload does: the entries stay, and the app starts anew
+    app.unmount()
+    router?.options.history.destroy()
+    await start(true, true)
+    await step(() => history.forward())
+    await vi.waitFor(() => expect(history.state?.hoverboard).toBeUndefined())
+    await rest()
+    expect([shown(), address()]).toEqual([[], '/back/a'])
     await leavesAtOnce()
   })
 
