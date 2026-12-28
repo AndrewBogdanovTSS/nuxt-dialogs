@@ -23,9 +23,6 @@
   "bugs": {
     "url": "https://github.com/AndrewBogdanovTSS/vue-hoverboard/issues"
   },
-  "engines": {
-    "node": ">=24"
-  },
   "packageManager": "pnpm@12.31.0",
   "sideEffects": false,
   "main": "./dist/index.mjs",

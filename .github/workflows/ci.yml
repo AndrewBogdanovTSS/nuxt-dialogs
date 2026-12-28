@@ -24,8 +24,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # `scripts/review.ts` downloads the evidence of both systems by these names. Node 24 is the
-        # oldest that `engines` accepts, 26 is the one of `mise.toml`.
+        # `scripts/review.ts` downloads the evidence of both systems by these names. Node 24 is an
+        # older one that apps still use, 26 is the one of `mise.toml`.
         include:
           - os: ubuntu-latest
             node: '26'
