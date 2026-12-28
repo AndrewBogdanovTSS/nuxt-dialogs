@@ -17,6 +17,7 @@ declare global {
   const AddressForm: Form
   const SpringOffer: Form
   const SizeGuide: Form
+  const ShopFilters: Form
   const MiniCart: DefineComponent<{ items: string[] }>
   const QuickShop: DefineComponent<{ product: string }>
   const save: (name: string) => void

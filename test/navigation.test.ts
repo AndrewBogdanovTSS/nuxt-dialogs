@@ -31,7 +31,7 @@ const start = async () => {
       return () => {}
     },
     isReady: () => isReady
-  })()
+  }, () => undefined)()
   await isReady
   return {
     log,

@@ -148,7 +148,7 @@ The props of `open()` and the type of the answer come from the component.
 
 | Reason | When |
 |---|---|
-| `user` | The surface or its presentation emitted `dismiss`, for example after Escape |
+| `user` | The surface or its presentation emitted `dismiss`, for example after Escape. Or the user went [back](#the-back-button) |
 | `close` | The app closed it |
 | `replaced` | Another surface took its place |
 | `navigation` | The path changed |
@@ -169,6 +169,7 @@ They go to `defineSurface()`, and `open()` takes them too. There they win.
 | `mode` | `'stack'`: on top. `'replace'`: in place of the top one. `'detached'`: outside of the order, for a banner or a tooltip | `'stack'` |
 | `anchor` | [The element that it stands at](#at-an-element): an element, a ref or a function | Over the page |
 | `closeOnNavigation` | `false` keeps it open on a new path | `true` |
+| `closeOnBack` | `true` lets [the Back button](#the-back-button) close it | `false` |
 | `whileLoading` | [What shows while the content loads](#slow-content) | `'hide'` |
 
 A surface also has `close()`, and `isOpen` and `isLoading`, which are reactive. `useSurfaces()` is for all of them: `open()` for
@@ -355,6 +356,16 @@ the router itself. A Vue app gives it to `createHoverboard({ router })`. Three f
 - `setLeaving(true)` while `<Suspense>` keeps the old page and the address is new already, and `setLeaving(false)` after
   that. In between, a `<SurfaceHost>` on the old page does not write to its model.
 - `dismissAll('unmounted')`, when an error page takes the place of the app.
+
+### The Back button
+
+```ts
+const filters = defineSurface(ShopFilters, { presentation: 'panel', closeOnBack: true })
+```
+
+The Back button of the browser, or its gesture on a phone, now closes the surface, and the address stays the same. For that the
+surface has an entry in the history while it is open. However it closes, the entry goes with it, and the router hears nothing of
+that. When the address should say what is open, use [a query](#in-the-page) instead.
 
 ## Limits
 

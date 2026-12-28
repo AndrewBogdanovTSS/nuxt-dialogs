@@ -3,6 +3,7 @@ import { warn } from 'vue'
 import type { App } from 'vue'
 import { isBrowser, provideSurfaces } from './app'
 import type { AppSurfacesOptions } from './app'
+import { followBack } from './back'
 import { followRouter } from './navigation'
 import type { HoverboardRouter } from './navigation'
 import { mountSurfaces } from './surface-host'
@@ -34,10 +35,11 @@ export const createHoverboard = ({ router, ssr = !isBrowser(), ...options }: Hov
     if (process.env.NODE_ENV !== 'production' && app._container) {
       warn('[vue-hoverboard] createHoverboard() came after app.mount(), so nothing shows the surfaces. Call app.use() before the mount')
     }
-    const start = router && followRouter(app, surfaces, router)
+    const back = followBack(app, surfaces, router)
+    const start = router ? followRouter(app, surfaces, router, back) : () => void back(false)
     onMount(app, () => {
       mountSurfaces(app)
-      start?.()
+      start()
     })
   }
 })
