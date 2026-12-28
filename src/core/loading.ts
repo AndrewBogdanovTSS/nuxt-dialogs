@@ -1,5 +1,6 @@
 /** How far a surface has come: its code, or the data of an async `setup`, can take a while. */
-import { shallowReactive } from 'vue'
+import { shallowRef } from 'vue'
+import type { ShallowRef } from 'vue'
 import type { ContentSize, SurfaceOptions } from './types'
 
 export interface SizeOptions {
@@ -34,16 +35,28 @@ export interface Progress {
   readonly isLoading: boolean
 }
 
-/** Reactive. A surface that no host has rendered yet has none. */
-const progress = shallowReactive(new WeakMap<object, Progress>())
+/**
+ * A ref for each surface, and not one reactive map for all: Vue keeps every key that somebody has read from a
+ * reactive map, so on the server the surfaces of all requests would stay in memory.
+ */
+const progress = new WeakMap<object, ShallowRef<Progress>>()
 
-export const setProgress = (entry: object, state: Progress): void => {
+/** Also for a surface that no host has rendered yet, so that whoever asks first hears of it later. */
+const progressOf = (entry: object): ShallowRef<Progress> => {
+  const known = progress.get(entry)
+  if (known) return known
+  const state = shallowRef<Progress>({ isShown: false, isLoading: false })
   progress.set(entry, state)
+  return state
 }
 
-export const isShown = (entry: object): boolean => progress.get(entry)?.isShown ?? false
+export const setProgress = (entry: object, state: Progress): void => {
+  progressOf(entry).value = state
+}
 
-export const isLoading = (entry: object): boolean => progress.get(entry)?.isLoading ?? false
+export const isShown = (entry: object): boolean => progressOf(entry).value.isShown
+
+export const isLoading = (entry: object): boolean => progressOf(entry).value.isLoading
 
 /**
  * Asks for the code of a lazy component now. Vue would do it only when it renders the component, which is

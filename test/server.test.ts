@@ -1,4 +1,6 @@
-import { createSSRApp, defineAsyncComponent, defineComponent, h } from 'vue'
+import { setFlagsFromString } from 'node:v8'
+import { runInNewContext } from 'node:vm'
+import { computed, createSSRApp, defineAsyncComponent, defineComponent, h } from 'vue'
 import type { VNodeChild } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -27,6 +29,7 @@ const Broken = defineComponent({
 })
 
 const links = defineSurface(Links)
+const other = defineSurface(Links)
 const items = ['/shoes']
 
 /** The HTML of a page, without the comments that Vue leaves for the hydration. */
@@ -139,5 +142,38 @@ describe('on the server', () => {
     for (const [n, id] of ['a', 'b'].entries()) {
       expect(pages[n]?.html).toBe(`<nav><a href="${id}"></a></nav><i>[[{&quot;items&quot;:[&quot;${id}&quot;]},1]]</i>`)
     }
+  })
+
+  // A server runs for days, so whatever a request leaves behind adds up, and its props can be about a visitor
+  it.each<[string, () => unknown]>([
+    ['`isLoading` of the surface', () => links.isLoading],
+    // Asks for each surface above whether the user can see it
+    ['`isActive` of a surface below another one', () => useSurfaces().stack.value[0]?.isActive]
+  ])('keeps nothing of a request that has read %s in a `computed`', async (_name, read) => {
+    const Reader = defineComponent({
+      setup() {
+        const value = computed(read)
+        return () => h('i', String(value.value))
+      }
+    })
+    const request = async () => {
+      const own = ['/shoes']
+      const page = () => [
+        h(SurfaceHost, { surface: links, props: { items: own }, open: true }),
+        h(SurfaceHost, { surface: other, props: { items: own }, open: true }),
+        h(Reader)
+      ]
+      expect((await render(page)).html).toContain('<i>')
+      return new WeakRef(own)
+    }
+    const requests = await Promise.all(Array.from({ length: 20 }, request))
+
+    setFlagsFromString('--expose-gc')
+    const collectGarbage = runInNewContext('gc') as () => void
+    // A `WeakRef` holds its target until the task that made it has ended
+    await new Promise((resolve) => setTimeout(resolve))
+    collectGarbage()
+    // The last request can still be on the stack of the engine
+    expect(requests.filter((own) => own.deref()).length).toBeLessThanOrEqual(1)
   })
 })
