@@ -13,11 +13,10 @@ describe('the logo', () => {
     expect(read(path)).toBe(files[path])
   })
 
-  // npm shows the README too, and has no file of the repository next to it
-  it('has a whole address in the README, for every version of it', () => {
-    const start = 'https://raw.githubusercontent.com/AndrewBogdanovTSS/vue-hoverboard/main/'
-    const shown = [...read('README.md').matchAll(/(?:src|srcset)="([^"]+)"/g)].map(([, address = '']) => address)
-    expect(new Set(shown)).toEqual(new Set(logos.map((path) => start + path)))
+  // A path and no address: so a branch shows its own files. GitHub and npm make an address of it.
+  it('is in the README, with a path for every version of it', () => {
+    const shown = [...read('README.md').matchAll(/(?:src|srcset)="([^"]+)"/g)].map(([, path = '']) => path)
+    expect(new Set(shown)).toEqual(new Set(logos))
   })
 
   it('stands still for a reader who asks for less motion, also when the page has only one version', () => {
