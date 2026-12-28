@@ -24,7 +24,7 @@ const result = shallowRef()
     </p>
     <ul class="flex flex-wrap gap-3">
       <li v-for="({ name }, index) in products" :key="name">
-        <NuxtLink :to="{ query: { ...route.query, product: index + 1 } }" class="button block">
+        <NuxtLink :to="{ query: { ...route.query, product: index + 1 } }" class="button">
           {{ name }}
         </NuxtLink>
       </li>

@@ -8,7 +8,7 @@ const { level } = useSurfaceContext()
 </script>
 
 <template>
-  <aside :aria-label="title" :style="{ zIndex: 10 + level }" class="fixed inset-x-0 bottom-0 bg-teal-900 text-white shadow-xl">
+  <aside :aria-label="title" :style="{ zIndex: 10 + level }" class="fixed inset-x-0 bottom-0 border-t border-emerald-800 bg-emerald-950 text-white shadow-xl">
     <slot />
   </aside>
 </template>

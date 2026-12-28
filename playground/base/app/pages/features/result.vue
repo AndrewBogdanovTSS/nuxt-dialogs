@@ -46,9 +46,9 @@ const replace = () => void confirm.open({ name: 'Mariahilfer Strasse 1' }, { mod
       </button>
     </div>
     <p>
-      Two more reasons have pages of their own: <NuxtLink class="text-teal-800 underline" to="/features/error">
+      Two more reasons have pages of their own: <NuxtLink class="link" to="/features/error">
         error
-      </NuxtLink> and <NuxtLink class="text-teal-800 underline" to="/features/navigation">
+      </NuxtLink> and <NuxtLink class="link" to="/features/navigation">
         navigation
       </NuxtLink>.
     </p>

@@ -56,7 +56,7 @@ const onClose = () => {
   <!-- `closedby` lets a click outside cancel it, in browsers that know the attribute -->
   <dialog
     ref="dialog" :open="openAtFirst" :aria-label="title" closedby="any"
-    class="fixed z-10 overflow-y-auto bg-white text-slate-900 shadow-xl" @cancel="onCancel" @close="onClose"
+    class="fixed z-10 overflow-y-auto bg-white text-neutral-700 shadow-xl dark:bg-neutral-900 dark:text-neutral-300 dark:ring-1 dark:ring-white/10" @cancel="onCancel" @close="onClose"
   >
     <slot />
   </dialog>
@@ -65,7 +65,7 @@ const onClose = () => {
 <style scoped>
 .surface-enter-active, .surface-leave-active { transition: opacity 200ms, translate 200ms; }
 .surface-enter-from, .surface-leave-to { opacity: 0; translate: var(--surface-from, 0 1rem); }
-dialog { --dim: rgb(15 23 42 / 40%); }
+dialog { --dim: rgb(10 10 10 / 40%); }
 dialog::backdrop { background-color: var(--dim); transition: background-color 300ms ease-out; }
 @starting-style {
   dialog::backdrop { background-color: transparent; }

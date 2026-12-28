@@ -127,11 +127,15 @@ const svg = (drawing: Drawing, width: number, height: number, size: number, { ne
 /** Every file with its content. The logo has room around it for its glow and its movement. */
 export const drawings = (): Record<string, string> => {
   const logo = (look: Look) => svg(board, 324, 241, 240, look)
+  const [dark, light] = [logo({ neon: true, moves: true }), logo({ neon: false, moves: true })]
   return {
-    'docs/logo/logo-dark.svg': logo({ neon: true, moves: true }),
+    'docs/logo/logo-dark.svg': dark,
     'docs/logo/logo-dark-still.svg': logo({ neon: true }),
-    'docs/logo/logo-light.svg': logo({ neon: false, moves: true }),
+    'docs/logo/logo-light.svg': light,
     'docs/logo/logo-light-still.svg': logo({ neon: false }),
+    // The playgrounds follow their own switch, so they need both
+    'playground/base/app/assets/logo-dark.svg': dark,
+    'playground/base/app/assets/logo-light.svg': light,
     'playground/base/public/icon.svg': svg(small, 256, 256, 202, { neon: true, night: true, glow: 0.7 })
   }
 }

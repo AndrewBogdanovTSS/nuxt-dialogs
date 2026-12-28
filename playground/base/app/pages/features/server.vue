@@ -23,7 +23,7 @@ onMounted(async () => {
       A <code>&lt;SurfaceHost&gt;</code> stands in the page, so the server renders it too. With <code>keep-mounted</code> a closed surface is
       in the HTML and hidden. With <code>v-model:open</code> an open one is there from the first moment, before any script runs.
     </p>
-    <div class="relative flex items-center border border-slate-200 rounded-md bg-white p-3">
+    <div class="relative flex items-center border border-line rounded-md bg-muted p-3">
       <button ref="button" class="button-main" :aria-expanded="menu.isOpen" @click="menu.isOpen ? menu.close() : menu.open()">
         Shop
       </button>
@@ -31,6 +31,6 @@ onMounted(async () => {
     </div>
     <SurfaceHost v-model:open="isOfferOpen" :surface="offer" @result="result = $event" />
     <p>This is what the server sent for the closed menu and for the open banner:</p>
-    <pre class="max-h-80 overflow-auto border border-slate-200 rounded-md bg-white p-4 text-sm" data-html>{{ html }}</pre>
+    <pre class="code-block max-h-80" data-html>{{ html }}</pre>
   </ExamplePage>
 </template>

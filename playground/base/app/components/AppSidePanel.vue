@@ -27,7 +27,7 @@ watch([panel, open], async ([element, isOpen]) => {
   <!-- Escape dismisses it only while the focus is inside: on the page the key belongs to the page -->
   <dialog
     ref="panel" :aria-label="title" :style="{ zIndex: 10 + level }"
-    class="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none max-w-80 w-full overflow-y-auto border-l border-slate-200 bg-white text-slate-900 shadow-xl"
+    class="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none max-w-80 w-full overflow-y-auto border-l border-neutral-200 bg-white text-neutral-700 shadow-xl dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
     @keydown.esc="isTop && !$event.defaultPrevented && $emit('dismiss')"
   >
     <slot />

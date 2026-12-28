@@ -28,7 +28,7 @@ const toggle = () => menu.isOpen ? menu.close() : show(menu.open())
       The navigation of a shop. It is kept in the page while it is closed, so its links are in the HTML that a search engine reads.
       A link to another page closes it.
     </p>
-    <div class="relative flex items-center border border-slate-200 rounded-md bg-white p-3">
+    <div class="relative flex items-center border border-line rounded-md bg-muted p-3">
       <button ref="button" class="button-main" :aria-expanded="menu.isOpen" :aria-controls="id" @click="toggle">
         Shop
       </button>

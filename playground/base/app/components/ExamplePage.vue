@@ -16,38 +16,41 @@ const textOf = (value: unknown) => JSON.stringify(value, (_key, part: unknown) =
 </script>
 
 <template>
-  <main class="mx-auto w-full max-w-4xl min-w-0 p-6 lg:p-10">
-    <h1 class="text-3xl font-semibold">
+  <main class="min-w-0 py-8 lg:py-12">
+    <h1 class="text-3xl font-medium tracking-tight lg:text-4xl">
       {{ title }}
     </h1>
-    <div class="mt-4 max-w-2xl leading-relaxed space-y-4">
+    <div class="card mt-6 leading-relaxed space-y-4 [&>p]:max-w-[65ch] [&>p]:text-dim">
       <slot />
     </div>
 
-    <dl v-if="facts" class="mt-8 grid gap-x-6 gap-y-2 sm:grid-cols-[auto_1fr]">
-      <template v-for="(fact, name) in facts" :key="name">
-        <dt class="font-medium">
+    <dl v-if="facts" class="mt-4 text-sm space-y-2">
+      <div v-for="(fact, name) in facts" :key="name" class="gap-4 rounded-md bg-muted px-4 py-2.5 sm:flex">
+        <dt class="w-20 shrink-0 text-dim">
           {{ name }}
         </dt>
-        <dd>{{ fact }}</dd>
-      </template>
+        <dd class="text-strong">
+          {{ fact }}
+        </dd>
+      </div>
     </dl>
 
-    <h2 class="mt-10 text-xl font-semibold">
+    <h2 class="mt-10 text-xl font-medium">
       What <code>open()</code> returned
     </h2>
-    <output class="mt-3 block overflow-x-auto rounded-md border border-slate-200 bg-white p-4 text-sm font-mono whitespace-pre">{{
+    <output class="code-block mt-3 block whitespace-pre">{{
       result === undefined ? 'Nobody has opened it yet' : result === 'waiting' ? 'It is open' : textOf(result)
     }}</output>
 
-    <h2 class="mt-10 text-xl font-semibold">
+    <h2 class="mt-10 text-xl font-medium">
       Source
     </h2>
-    <details v-for="(code, file, index) in sources" :key="file" :open="index === 0" class="mt-3 rounded-md border border-slate-200 bg-white">
-      <summary class="cursor-pointer px-4 py-2 text-sm font-mono">
+    <details v-for="(code, file, index) in sources" :key="file" :open="index === 0" class="group mt-3">
+      <summary class="flex cursor-pointer list-none items-center gap-2 rounded-md border border-line px-4 py-2.5 text-sm text-strong font-mono transition-colors group-open:rounded-b-none hover:bg-muted">
+        <PageIcon name="open" class="text-dim transition-transform group-open:rotate-90" />
         {{ file }}
       </summary>
-      <pre class="overflow-x-auto border-t border-slate-200 p-4 text-sm">{{ code }}</pre>
+      <pre class="code-block border-t-0 rounded-t-none">{{ code }}</pre>
     </details>
   </main>
 </template>

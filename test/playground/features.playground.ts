@@ -159,7 +159,7 @@ it('the page about navigation loses its modal on a new page only, and the panel 
     await page.click(`nav a[${href('features/navigation')}]`)
     await page.waitForSelector('h1:text-is("Navigation")')
   }
-  const isHome = () => page.waitForSelector('h1:has-text("vue-hoverboard")')
+  const isHome = () => page.waitForSelector('h1:has-text("above your page"), h1:has-text("with reka-ui")')
   await open()
   await page.click(`${DIALOG} a:text-is("A new query")`)
   await page.waitForURL('**/features/navigation?step=2')

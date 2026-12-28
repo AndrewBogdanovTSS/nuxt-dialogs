@@ -8,7 +8,7 @@ defineEmits<{ resolve: ['checkout'], dismiss: [] }>()
     <h2 class="text-xl font-semibold">
       Your cart
     </h2>
-    <ul class="mt-3 divide-y divide-slate-200">
+    <ul class="mt-3 divide-y divide-line">
       <li v-for="{ name, price } in items" :key="name" class="flex justify-between py-2">
         <span>{{ name }}</span>
         <span>€{{ price }}</span>

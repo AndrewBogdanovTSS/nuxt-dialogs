@@ -12,6 +12,8 @@
     "vue-hoverboard": "workspace:*"
   },
   "devDependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/outfit": "^6.0.0",
     "@unocss/nuxt": "^66.15.0",
     "typescript": "^6.0.3",
     "unocss": "^66.15.0",

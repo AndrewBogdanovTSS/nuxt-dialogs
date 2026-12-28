@@ -89,7 +89,7 @@ describe.each(modals)('the modal of /$name', ({ name, role, first }) => {
         // From 0 to 1, whatever draws it
         if (!isNative) seen.push(Number(opacity))
         else if (element.matches(':modal')) seen.push(Number(/, ([\d.]+)\)$/.exec(backdrop)?.[1] ?? 1) / 0.4)
-        else if (isLeaving) seen.push(boxShadow.includes('rgba(15, 23, 42, 0.4)') ? Number(opacity) : 0)
+        else if (isLeaving) seen.push(boxShadow.includes('rgba(10, 10, 10, 0.4)') ? Number(opacity) : 0)
       }
       look()
     }, isNative)
@@ -146,7 +146,7 @@ describe('what does not block the page', () => {
     await gone()
     expect((await shadows).length).toBeGreaterThan(0)
     // The one that stands in for the backdrop of a modal
-    expect((await shadows).filter((shadow) => shadow.includes('rgba(15, 23, 42, 0.4)'))).toEqual([])
+    expect((await shadows).filter((shadow) => shadow.includes('rgba(10, 10, 10, 0.4)'))).toEqual([])
     expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
     expect(await focused()).toBe('What is this for?')
     expect(complaints).toEqual([])

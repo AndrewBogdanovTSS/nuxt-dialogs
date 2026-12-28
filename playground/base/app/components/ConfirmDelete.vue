@@ -16,7 +16,7 @@ defineEmits<{ resolve: [], dismiss: [] }>()
       <button class="button" autofocus @click="$emit('dismiss')">
         Keep it
       </button>
-      <button class="cursor-pointer rounded-md bg-red-700 px-4 py-2 text-white font-medium hover:bg-red-800" @click="$emit('resolve')">
+      <button class="button-danger" @click="$emit('resolve')">
         Delete
       </button>
     </div>

@@ -40,12 +40,12 @@ watch(open, (isOpen) => {
 <template>
   <!-- One root element for the transition. Its background is the backdrop, and the overlay locks the page. -->
   <!-- The server hides a closed surface with a style, and the browser shows it again on the root element only -->
-  <div ref="box" class="backdrop fixed inset-0 z-10 bg-slate-900/40" :style>
+  <div ref="box" class="backdrop fixed inset-0 z-10 bg-neutral-950/40" :style>
     <DialogRoot :open="open && isInPage" @update:open="onUpdate">
       <DialogOverlay class="absolute inset-0" />
       <DialogContent
         force-mount v-bind="rest" :aria-describedby="ariaDescribedby"
-        class="box absolute overflow-y-auto bg-white text-slate-900 shadow-xl"
+        class="box absolute overflow-y-auto bg-white text-neutral-700 shadow-xl dark:bg-neutral-900 dark:text-neutral-300 dark:ring-1 dark:ring-white/10"
         @interact-outside="closedby === 'closerequest' && $event.preventDefault()"
       >
         <DialogTitle class="sr-only">
