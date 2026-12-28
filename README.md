@@ -19,8 +19,6 @@ if (answer.status === 'resolved') save(answer.value) // a string, as `RenameForm
 
 ## Begin
 
-It is not released yet, so this does not work today:
-
 ```bash
 npm install vue-hoverboard
 ```
