@@ -5,9 +5,10 @@ import type { AddressInfo } from 'node:net'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { build } from 'vite-plus'
 
-const root = fileURLToPath(new URL('../fixtures/vue', import.meta.url))
+const fixture = fileURLToPath(new URL('../fixtures/vue', import.meta.url))
 
-export const serveApp = async () => {
+/** `test/installed` has a copy of the app in another folder. */
+export const serveApp = async (root = fixture) => {
   const common = { root, configFile: `${root}/vite.config.ts`, logLevel: 'warn' } as const
   await Promise.all([
     build({ ...common, build: { outDir: 'dist/browser' } }),
