@@ -4,6 +4,6 @@ import { servePlayground } from './static'
 
 export default async () => {
   const site = await servePlayground()
-  process.env.PLAYGROUND_ADDRESS = site.url('')
+  process.env.PLAYGROUND_ADDRESS = site.url
   return site.close
 }

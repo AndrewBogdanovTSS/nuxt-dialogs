@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { BUTTON } from './static'
-import { address, DIALOG, newPage, visit } from './visit'
+import { address, DIALOG, href, newPage, visit } from './visit'
 
 const button = (text: string) => `main button:text-is("${text}")`
 
@@ -156,7 +156,7 @@ it('the page about errors ends a surface that fails before it shows, and keeps o
 it('the page about navigation loses its modal on a new page only, and the panel never', async () => {
   const { page, complaints, open, gone, result } = await visit('features/navigation')
   const back = async () => {
-    await page.click('nav a[href="/features/navigation"]')
+    await page.click(`nav a[${href('features/navigation')}]`)
     await page.waitForSelector('h1:text-is("Navigation")')
   }
   const isHome = () => page.waitForSelector('h1:has-text("vue-hoverboard")')
@@ -208,12 +208,12 @@ it('the page about the URL opens the product of the address, and closing it clea
 })
 
 it('the page about the server has the closed menu and the open banner in its HTML', async () => {
-  const html = await (await fetch(address('/features/server'))).text()
+  const html = await (await fetch(address('features/server'))).text()
   expect(/<nav[^>]*aria-label="Shop"[^>]*>/.exec(html)?.[0]).toContain('display:none')
-  expect(html).toContain('href="/presentations/side-panel"')
+  expect(html).toContain(href('presentations/side-panel'))
   expect(/<aside[^>]*>/.exec(html)?.[0]).toContain('aria-label="Spring sale"')
   const quiet = await newPage({ javaScriptEnabled: false })
-  await quiet.goto(address('/features/server'))
+  await quiet.goto(address('features/server'))
   expect(await quiet.getByRole('complementary', { name: 'Spring sale' }).isVisible()).toBe(true)
   await quiet.close()
   const { page, complaints, result } = await visit('features/server')

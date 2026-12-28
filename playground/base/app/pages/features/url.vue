@@ -29,7 +29,7 @@ const result = shallowRef()
         </NuxtLink>
       </li>
     </ul>
-    <p>The address now: <code>{{ route.fullPath }}</code></p>
+    <p>The query now: <code>{{ route.query }}</code></p>
     <SurfaceHost v-model:open="isOpen" :surface="shop" :props="product && { product }" @result="result = $event" />
   </ExamplePage>
 </template>

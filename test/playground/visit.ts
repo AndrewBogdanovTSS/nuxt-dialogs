@@ -3,7 +3,7 @@ import process from 'node:process'
 import { chromium } from 'playwright'
 import type { Browser, BrowserContextOptions } from 'playwright'
 import { afterAll, beforeAll } from 'vite-plus/test'
-import { BUTTON } from './static'
+import { BASE, BUTTON } from './static'
 
 export const NARROW = { width: 400, height: 760 }
 export const WIDE = { width: 1280, height: 760 }
@@ -19,7 +19,9 @@ afterAll(() => browser.close())
 export const newPage = (options: BrowserContextOptions) => browser.newPage(options)
 
 /** `build.ts` has built the playground once for all files, and serves it. */
-export const address = (path: string) => `${process.env.PLAYGROUND_ADDRESS}${path}`
+export const address = (page: string) => `${process.env.PLAYGROUND_ADDRESS}${page}`
+/** The attribute of a link to a page. */
+export const href = (page: string) => `href="${BASE}${page}"`
 
 export const visit = async (name: string, viewport = NARROW) => {
   const page = await newPage({ viewport })
@@ -29,7 +31,7 @@ export const visit = async (name: string, viewport = NARROW) => {
     if (['warning', 'error'].includes(message.type())) complaints.push(message.text())
   })
   page.on('pageerror', (error) => complaints.push(String(error)))
-  await page.goto(address(`/${name}`), { waitUntil: 'load' })
+  await page.goto(address(name), { waitUntil: 'load' })
   // Before the hydration a click does nothing
   await page.waitForFunction(() => (window as { useNuxtApp?: () => { isHydrating?: boolean } }).useNuxtApp?.().isHydrating === false)
   /** It stands still when its enter transition has ended. */

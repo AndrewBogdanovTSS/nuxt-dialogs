@@ -15,6 +15,8 @@ if (answer.status === 'resolved') save(answer.value) // a string, as `RenameForm
   focus and its CSS. [Nine of them](docs/presentations.md) are there to copy.
 - **It needs only Vue,** and adds about 5 kB to an app, with gzip. The Nuxt module is an entry of its own.
 
+**[Try it in the playground](https://andrewbogdanovtss.github.io/vue-hoverboard/)**. It has a page for each presentation and each feature, with its code.
+
 ## Begin
 
 It is not released yet, so this does not work today:
@@ -325,14 +327,15 @@ the router itself. A Vue app gives it to `createHoverboard({ router })`. Three f
 pnpm install
 ```
 
-The playground is a Nuxt app with UnoCSS. It has a page for each presentation and each feature:
+[The playground](https://andrewbogdanovtss.github.io/vue-hoverboard/) is a Nuxt app with UnoCSS. Each commit of `main` publishes it:
 
 ```bash
 pnpm playground
 ```
 
 The package needs no library for its dialogs, and it works with the one you have. The second playground shows that with
-[`reka-ui`](https://reka-ui.com). It is a Nuxt app over the first one as a layer, and replaces two components:
+[`reka-ui`](https://reka-ui.com). It is a Nuxt app over the first one as a layer, and replaces two components.
+[It has a site too](https://andrewbogdanovtss.github.io/vue-hoverboard/reka-ui/):
 
 ```bash
 pnpm playground:reka-ui
