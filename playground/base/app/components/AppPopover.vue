@@ -15,7 +15,7 @@ useFocusReturn(popover)
 <template>
   <dialog
     ref="popover" popover="manual" :aria-label="title" :class="{ 'at-anchor': anchor }"
-    class="max-h-[80dvh] w-80 overflow-y-auto border border-slate-200 rounded-xl bg-white p-0 text-slate-900 shadow-xl"
+    class="max-h-[80dvh] w-80 overflow-y-auto border border-neutral-200 rounded-lg bg-white p-0 text-neutral-700 shadow-xl dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
   >
     <slot />
   </dialog>

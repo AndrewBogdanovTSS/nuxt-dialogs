@@ -31,7 +31,7 @@ const onOutside = (event: Event) => {
       <PopoverAnchor :reference="anchor ?? undefined" />
       <PopoverContent
         force-mount align="end" :side-offset="8" :collision-padding="8" :aria-label="title"
-        class="z-10 max-h-[80dvh] w-80 overflow-y-auto border border-slate-200 rounded-xl bg-white text-slate-900 shadow-xl"
+        class="z-10 max-h-[80dvh] w-80 overflow-y-auto border border-neutral-200 rounded-lg bg-white text-neutral-700 shadow-xl dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
         @interact-outside="onOutside"
       >
         <slot />

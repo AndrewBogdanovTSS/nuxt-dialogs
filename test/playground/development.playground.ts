@@ -7,7 +7,7 @@ import { root } from './static'
 const copy = `${root}/hot.local.d`
 rmSync(copy, { recursive: true, force: true })
 mkdirSync(copy)
-for (const path of ['app', 'layers', 'breakpoints.ts', 'uno.config.ts', 'nuxt.config.ts', 'package.json']) {
+for (const path of ['app', 'layers', 'breakpoints.ts', 'highlight.ts', 'uno.config.ts', 'nuxt.config.ts', 'package.json']) {
   cpSync(`${root}/${path}`, `${copy}/${path}`, { recursive: true })
 }
 
@@ -50,6 +50,9 @@ describe('in development', async () => {
     edit(FORM, 'Delivery address', 'Another address')
     await page.waitForSelector('dialog h2:text("Another address")')
     expect(await typed()).toBe('Ada')
+    // The code of the file on the page is the new one after a reload
+    await page.goto(url('/one-component'), { waitUntil: 'hydration' })
+    expect(await page.textContent(`details:has(summary:text("${FORM}")) pre`)).toContain('Another address')
     await page.close()
   })
 

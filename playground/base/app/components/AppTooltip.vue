@@ -18,7 +18,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown, true))
 <template>
   <!-- The space around the box belongs to it, so that the mouse can go there from the anchor -->
   <div ref="tip" popover="manual" role="tooltip" :class="{ 'at-anchor': anchor }" class="max-w-60 border-0 bg-transparent p-1.5">
-    <p class="rounded-md bg-slate-900 px-3 py-1.5 text-sm text-white">
+    <p class="rounded-md bg-neutral-900 px-3 py-1.5 text-sm text-white dark:bg-neutral-200 dark:text-neutral-900">
       <slot />
     </p>
   </div>

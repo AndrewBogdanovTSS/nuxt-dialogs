@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { LazyAddressForm } from '#components'
-import adaptive from '../components/AppAdaptive.vue?raw'
-import base from '~/components/BaseDialog.vue?raw'
-import form from '../components/AddressForm.vue?raw'
-import source from './one-component.vue?raw'
+import adaptive from '../components/AppAdaptive.vue?raw&highlight'
+import base from '~/components/BaseDialog.vue?raw&highlight'
+import form from '../components/AddressForm.vue?raw&highlight'
+import source from './one-component.vue?raw&highlight'
 import { breakpoints } from '../../breakpoints'
 
 const addressForm = defineSurface(LazyAddressForm, { presentationProps: { title: 'Delivery address' } })

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { LazySpringOffer } from '#components'
-import appBanner from '../../components/AppBanner.vue?raw'
-import springOffer from '../../components/SpringOffer.vue?raw'
-import source from './banner.vue?raw'
+import appBanner from '../../components/AppBanner.vue?raw&highlight'
+import springOffer from '../../components/SpringOffer.vue?raw&highlight'
+import source from './banner.vue?raw&highlight'
 
 const offer = defineSurface(LazySpringOffer, {
   presentation: 'banner',

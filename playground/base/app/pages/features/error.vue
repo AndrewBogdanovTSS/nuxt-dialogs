@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { LazyBrokenForm } from '#components'
-import brokenForm from '../../components/BrokenForm.vue?raw'
-import source from './error.vue?raw'
+import brokenForm from '../../components/BrokenForm.vue?raw&highlight'
+import source from './error.vue?raw&highlight'
 
 const broken = defineSurface(LazyBrokenForm, { presentation: 'modal', presentationProps: { title: 'A broken button' } })
 const { result, show } = useResult()

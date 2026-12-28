@@ -5,7 +5,8 @@ screen. The package ships none, because it has no styles and renders no element 
 ([DEC-0007](decisions/0007-presentation-contract.md)). Copy the ones below and change them as you like.
 
 Each of them has a page in the playground, where you can open it: `pnpm playground`. The classes are those of UnoCSS
-with `presetWind4`, which has the names of Tailwind CSS 4.
+with `presetWind4`, which has the names of Tailwind CSS 4. Those with `dark:` are for a dark page, and an app without
+one can leave them out.
 
 | Type                              | For                                        | Role            |
 |-----------------------------------|--------------------------------------------|-----------------|
@@ -136,7 +137,7 @@ const onClose = () => {
   <!-- `closedby` lets a click outside cancel it, in browsers that know the attribute -->
   <dialog
     ref="dialog" :open="openAtFirst" :aria-label="title" closedby="any"
-    class="fixed z-10 overflow-y-auto bg-white text-slate-900 shadow-xl" @cancel="onCancel" @close="onClose"
+    class="fixed z-10 overflow-y-auto bg-white text-neutral-700 shadow-xl dark:bg-neutral-900 dark:text-neutral-300 dark:ring-1 dark:ring-white/10" @cancel="onCancel" @close="onClose"
   >
     <slot />
   </dialog>
@@ -145,7 +146,7 @@ const onClose = () => {
 <style scoped>
 .surface-enter-active, .surface-leave-active { transition: opacity 200ms, translate 200ms; }
 .surface-enter-from, .surface-leave-to { opacity: 0; translate: var(--surface-from, 0 1rem); }
-dialog { --dim: rgb(15 23 42 / 40%); }
+dialog { --dim: rgb(10 10 10 / 40%); }
 dialog::backdrop { background-color: var(--dim); transition: background-color 300ms ease-out; }
 @starting-style {
   dialog::backdrop { background-color: transparent; }
@@ -192,7 +193,7 @@ screen, also while it is open: a sheet at the bottom of a narrow screen, and a m
 ```vue
 <template>
   <!-- A sheet at the bottom of a narrow screen, and a modal in the middle of a wide one -->
-  <BaseDialog class="inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] max-w-none w-full rounded-t-2xl [--surface-from:0_100%] lg:inset-0 lg:m-auto lg:h-fit lg:w-140 lg:rounded-2xl lg:[--surface-from:0_1rem]">
+  <BaseDialog class="inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] max-w-none w-full rounded-t-lg [--surface-from:0_100%] lg:inset-0 lg:m-auto lg:h-fit lg:w-140 lg:rounded-lg lg:[--surface-from:0_1rem]">
     <slot />
   </BaseDialog>
 </template>
@@ -210,7 +211,7 @@ In the middle of the screen, for something that has to be done first.
 
 ```vue
 <template>
-  <BaseDialog class="inset-0 m-auto h-fit max-h-[90dvh] w-140 max-w-[calc(100vw-2rem)] rounded-2xl">
+  <BaseDialog class="inset-0 m-auto h-fit max-h-[90dvh] w-140 max-w-[calc(100vw-2rem)] rounded-lg">
     <slot />
   </BaseDialog>
 </template>
@@ -241,7 +242,7 @@ defineProps<{
   <!-- A question that wants an answer: a click outside is none -->
   <BaseDialog
     role="alertdialog" closedby="closerequest" :aria-describedby="describedBy"
-    class="inset-0 m-auto h-fit max-h-[90dvh] w-100 max-w-[calc(100vw-2rem)] rounded-2xl"
+    class="inset-0 m-auto h-fit max-h-[90dvh] w-100 max-w-[calc(100vw-2rem)] rounded-lg"
   >
     <slot />
   </BaseDialog>
@@ -310,7 +311,7 @@ watch([panel, open], async ([element, isOpen]) => {
   <!-- Escape dismisses it only while the focus is inside: on the page the key belongs to the page -->
   <dialog
     ref="panel" :aria-label="title" :style="{ zIndex: 10 + level }"
-    class="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none max-w-80 w-full overflow-y-auto border-l border-slate-200 bg-white text-slate-900 shadow-xl"
+    class="fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-none max-w-80 w-full overflow-y-auto border-l border-neutral-200 bg-white text-neutral-700 shadow-xl dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
     @keydown.esc="isTop && !$event.defaultPrevented && $emit('dismiss')"
   >
     <slot />
@@ -363,7 +364,7 @@ const { level } = useSurfaceContext()
 </script>
 
 <template>
-  <aside :aria-label="title" :style="{ zIndex: 10 + level }" class="fixed inset-x-0 bottom-0 bg-teal-900 text-white shadow-xl">
+  <aside :aria-label="title" :style="{ zIndex: 10 + level }" class="fixed inset-x-0 bottom-0 border-t border-emerald-800 bg-emerald-950 text-white shadow-xl">
     <slot />
   </aside>
 </template>
@@ -494,7 +495,7 @@ useFocusReturn(popover)
 <template>
   <dialog
     ref="popover" popover="manual" :aria-label="title" :class="{ 'at-anchor': anchor }"
-    class="max-h-[80dvh] w-80 overflow-y-auto border border-slate-200 rounded-xl bg-white p-0 text-slate-900 shadow-xl"
+    class="max-h-[80dvh] w-80 overflow-y-auto border border-neutral-200 rounded-lg bg-white p-0 text-neutral-700 shadow-xl dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300"
   >
     <slot />
   </dialog>
@@ -544,7 +545,7 @@ useFocusReturn(nav)
 
 <template>
   <!-- Its host stands in the header, so it needs no anchor for its place -->
-  <nav ref="nav" :aria-label="title" class="absolute inset-x-0 top-full z-10 border border-slate-200 rounded-b-xl bg-white shadow-xl">
+  <nav ref="nav" :aria-label="title" class="absolute inset-x-0 top-full z-10 border border-neutral-200 rounded-b-lg bg-white shadow-xl dark:border-neutral-800 dark:bg-neutral-900">
     <slot />
   </nav>
 </template>
@@ -591,7 +592,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown, true))
 <template>
   <!-- The space around the box belongs to it, so that the mouse can go there from the anchor -->
   <div ref="tip" popover="manual" role="tooltip" :class="{ 'at-anchor': anchor }" class="max-w-60 border-0 bg-transparent p-1.5">
-    <p class="rounded-md bg-slate-900 px-3 py-1.5 text-sm text-white">
+    <p class="rounded-md bg-neutral-900 px-3 py-1.5 text-sm text-white dark:bg-neutral-200 dark:text-neutral-900">
       <slot />
     </p>
   </div>
@@ -627,7 +628,7 @@ const hint = defineSurface(HintText, { presentation: 'tooltip', presentationProp
   <span class="inline-block" @mouseenter="isOpen = true" @mouseleave="isOpen = false" @focusin="isOpen = true" @focusout="isOpen = false">
     <button
       ref="button" type="button" :aria-label="label" :aria-describedby="isOpen ? id : undefined"
-      class="size-6 cursor-help border border-slate-400 rounded-full bg-white text-sm font-semibold"
+      class="size-6 cursor-help border border-neutral-400 rounded-full bg-white text-sm font-semibold dark:border-neutral-600 dark:bg-neutral-800"
     >
       ?
     </button>
@@ -657,7 +658,7 @@ const sizes = { S: '86 to 92', M: '93 to 99', L: '100 to 106', XL: '107 to 113' 
 </script>
 
 <template>
-  <BaseDialog title="Size guide" class="inset-0 m-auto h-fit max-h-[90dvh] w-100 max-w-[calc(100vw-2rem)] rounded-2xl" @dismiss="$emit('dismiss')">
+  <BaseDialog title="Size guide" class="inset-0 m-auto h-fit max-h-[90dvh] w-100 max-w-[calc(100vw-2rem)] rounded-lg" @dismiss="$emit('dismiss')">
     <div class="p-6">
       <h2 class="text-xl font-semibold">
         Size guide
@@ -674,7 +675,7 @@ const sizes = { S: '86 to 92', M: '93 to 99', L: '100 to 106', XL: '107 to 113' 
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(chest, size) in sizes" :key="size" class="border-t border-slate-200">
+          <tr v-for="(chest, size) in sizes" :key="size" class="border-t border-neutral-200 dark:border-neutral-800">
             <td class="py-1">
               {{ size }}
             </td>

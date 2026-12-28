@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { LazyQuickShop } from '#components'
-import quickShop from '../../components/QuickShop.vue?raw'
-import source from './url.vue?raw'
+import quickShop from '../../components/QuickShop.vue?raw&highlight'
+import source from './url.vue?raw&highlight'
 
 const products = [{ name: 'Linen shirt', price: 49 }, { name: 'Wool socks', price: 12 }, { name: 'Rain jacket', price: 129 }]
 const shop = defineSurface(LazyQuickShop, { presentation: 'modal', presentationProps: { title: 'Quick shop' } })
@@ -24,7 +24,7 @@ const result = shallowRef()
     </p>
     <ul class="flex flex-wrap gap-3">
       <li v-for="({ name }, index) in products" :key="name">
-        <NuxtLink :to="{ query: { ...route.query, product: index + 1 } }" class="button block">
+        <NuxtLink :to="{ query: { ...route.query, product: index + 1 } }" class="button">
           {{ name }}
         </NuxtLink>
       </li>

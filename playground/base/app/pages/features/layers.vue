@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { LazyBrandContact, LazyBrandWelcome } from '#components'
-import appCard from '../../components/BrandCard.vue?raw'
-import layerCard from '../../../layers/brand/app/components/BrandCard.vue?raw'
-import layerConfig from '../../../layers/brand/nuxt.config.ts?raw'
-import source from './layers.vue?raw'
+import appCard from '../../components/BrandCard.vue?raw&highlight'
+import layerCard from '../../../layers/brand/app/components/BrandCard.vue?raw&highlight'
+import layerConfig from '../../../layers/brand/nuxt.config.ts?raw&highlight'
+import source from './layers.vue?raw&highlight'
 
 const presentation = 'brandCard'
 const welcome = defineSurface(LazyBrandWelcome, { presentation, presentationProps: { title: 'Welcome' } })
