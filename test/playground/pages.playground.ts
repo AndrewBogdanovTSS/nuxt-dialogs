@@ -198,6 +198,34 @@ describe('what stands at an element', () => {
     await page.close()
   })
 
+  it('the cart stays while a finger scrolls the page or a selection ends outside, and a tap outside closes it', async () => {
+    const { page, complaints, open, gone, result } = await visit('presentations/popover', { width: 1280, height: 400 })
+    const screen = await page.context().newCDPSession(page)
+    /** One finger that touches the page, goes along these heights, and leaves. */
+    const touch = async (from: number, ...along: number[]) => {
+      await screen.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y: from }] })
+      for (const y of along) await screen.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 300, y }] })
+      // It stands still before it leaves. Otherwise the page goes on, and the next touch only stops that.
+      if (along.length > 0) await page.waitForTimeout(200)
+      await screen.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    }
+    await open()
+    await touch(300, 290, 280, 270, 260, 250, 240)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(20)
+    const cart = await boxOf(page, DIALOG)
+    await page.mouse.move(cart.left + 20, cart.top + 20)
+    await page.mouse.down()
+    await page.mouse.move(300, 300)
+    await page.mouse.up()
+    await page.waitForTimeout(300)
+    expect(await page.locator(DIALOG).count()).toBe(1)
+    await touch(300)
+    await gone()
+    expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
   it('the cart is a modal panel on a narrow screen', async () => {
     const { page, complaints, open, box, gone, scrolls } = await visit('presentations/popover')
     await open()
