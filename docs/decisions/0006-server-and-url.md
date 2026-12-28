@@ -78,6 +78,8 @@ Which host
   the new page opens stays. So does one that a middleware opens before it sends the user elsewhere: a
   navigation begins before every middleware of the app, and a redirect does not begin a new one. DEC-0008 says
   when it begins in an app without Nuxt.
+- `/shop/` and `/shop` are the same path. A static host adds the slash, and Vue Router takes it away with the next
+  query.
 - The surfaces close when the navigation has ended. One that the app refuses, or that another one
   overtakes, closes nothing.
 
