@@ -63,7 +63,6 @@ The test clicks, and the real surface opens. Then it answers for the user: `stac
 on top. This one is for the page [with the button "Rename"](../README.md#the-first-surface):
 
 ```ts
-// App.test.ts
 import { expect, it } from 'vitest'
 import { createApp } from 'vue'
 import { createHoverboard, useSurfaces } from 'vue-hoverboard'
