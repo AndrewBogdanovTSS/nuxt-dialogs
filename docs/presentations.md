@@ -72,6 +72,8 @@ Adaptive, modal, alert and panel are made of one component, `BaseDialog.vue`.
 - **Keys:** `Tab` and `Shift+Tab` move inside. `Escape` dismisses the surface, and the result has the reason `user`.
 - **The page behind:** nobody can click it, and it does not scroll. It does not jump when its scrollbar goes.
 - **A click outside** dismisses the surface, in browsers that know the attribute `closedby`.
+- **A widget of somebody else**, such as a cookie banner or a chat, is behind it too: nobody can use it while the window is
+  open. Do you have one? Then take [the other window](#widgets-of-somebody-else).
 - **In the HTML of the server** it is visible, but not modal. It becomes modal when the page has hydrated.
 - **The transition** has the classes of `<Transition name="surface">`, which the package puts on the root element. Set
   `--surface-from` to say where the window comes from.
@@ -709,3 +711,26 @@ What to look at when you build one on a library of your own:
 - Keep one root element. A `<Teleport>` as the root has no leave transition.
 - With `inheritAttrs: false`, put the attribute `style` on the root. The server hides a closed `keep-mounted` surface with
   it, and on another element it would stay there: the surface would never show. In development the browser warns about it.
+
+### Widgets of somebody else
+
+Cookie banners, chats and address suggestions put their own elements into `body`. Two things go wrong when a window is open:
+
+- A modal of the browser makes everything outside of it inert. Nobody can click the widget or type in it, and it lies below
+  the window. No `z-index` changes that, and neither does `showPopover()` on the widget.
+- For a window from a library, a click in the widget is a click outside, and closes it.
+
+[`BaseDialogWithWidgets.vue`](../playground/reka-ui/app/components/BaseDialogWithWidgets.vue) takes the props of
+`BaseDialog.vue` and can replace it. It is a `<div>`, and [`focus-trap`](https://github.com/focus-trap/focus-trap) holds the
+focus. The second playground has [a page with it](https://andrewbogdanovtss.github.io/vue-hoverboard/reka-ui/widgets/).
+
+- **The list:** `WIDGETS` has the selector of each widget. What is not in it is inert, as behind any modal.
+- **A click** in a widget leaves the window open. Only a click on the backdrop dismisses the surface.
+- **Keys:** `Tab` goes from the last button of the window into the widget, and from there back to the first field. `Escape`
+  dismisses the surface, but not from a widget.
+- **A screen reader** finds the widget too. So the window has no `aria-modal`.
+- **A widget that comes later** than the window counts from then on, when it is a child of `body`.
+- **The `z-index`** of a widget has to be higher than the one of the window. Nothing here is in the top layer.
+
+Two limits come from `focus-trap`. `Tab` passes by an `<iframe>`, so a widget in one is only for the mouse. And a widget
+with a positive `tabindex` stops it with an error: leave such a widget out of the list.

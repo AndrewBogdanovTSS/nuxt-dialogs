@@ -17,13 +17,15 @@ const folder = (name: string) => fileURLToPath(new URL(`../../playground/${name}
  */
 export const root = folder(process.env.PLAYGROUND ?? 'base')
 export const isNative = process.env.PLAYGROUND === undefined
-export const pagesRoot = `${folder('base')}/app/pages`
 
-/** The address of every page, such as `presentations/modal`. The first page has none. */
-export const pages = readdirSync(pagesRoot, { recursive: true, encoding: 'utf8' })
+const addressesIn = (pagesRoot: string) => readdirSync(pagesRoot, { recursive: true, encoding: 'utf8' })
   .filter((file) => file.endsWith('.vue'))
   .map((file) => file.replaceAll('\\', '/').replace(/\.vue$/, '').replace(/^index$/, ''))
-  .sort()
+/** Where the file of each page is, by its address, such as `presentations/modal`. The first page has none. */
+const files = new Map(['base', ...(isNative ? [] : ['reka-ui'])].map((name) => `${folder(name)}/app/pages`)
+  .flatMap((pagesRoot) => addressesIn(pagesRoot).map((address) => [address, `${pagesRoot}/${address || 'index'}.vue`] as const)))
+export const pages = [...files.keys()].sort()
+export const sourceOf = (address: string) => files.get(address) ?? ''
 
 /** Every modal: its page, its role, and where the focus starts. */
 export const modals = [
@@ -33,7 +35,9 @@ export const modals = [
   { name: 'presentations/modal', role: 'dialog', first: 'name' },
   { name: 'presentations/alert', role: 'alertdialog', first: 'Keep it' },
   { name: 'presentations/panel', role: 'dialog', first: 'size' },
-  { name: 'presentations/none', role: 'dialog', first: 'Close' }
+  { name: 'presentations/none', role: 'dialog', first: 'Close' },
+  // The one page that only the second playground has
+  ...(isNative ? [] : [{ name: 'widgets', role: 'dialog', first: 'text' }] as const)
 ] as const
 /** What does not block the page. Each has a button that closes it. */
 export const others = ['presentations/side-panel', 'presentations/banner', 'presentations/popover'] as const

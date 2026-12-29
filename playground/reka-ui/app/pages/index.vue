@@ -18,6 +18,10 @@ import baseDialog from '~/components/BaseDialog.vue?raw&highlight'
         This playground is a Nuxt app over a layer. The first playground is that layer, and it brings the module, the names of the
         presentations and the breakpoints. A component with the same name wins over the one of the layer, and nothing else has to know.
       </p>
+      <p>
+        One page is only here: <NuxtLink to="/widgets" class="link">a widget of somebody else above a window</NuxtLink>, such as a chat or a
+        cookie banner. Its modal is on <code>focus-trap</code>, because the element <code>&lt;dialog&gt;</code> makes such a widget inert.
+      </p>
     </div>
     <pre v-for="code in [baseDialog, appPopover]" :key="code" class="code-block mt-8" v-html="code" />
   </main>
