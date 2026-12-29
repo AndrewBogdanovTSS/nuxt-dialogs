@@ -186,6 +186,9 @@ Name each prop in `defineProps()`, also one that only goes on to an element insi
 | `resolve(value)` | Closes the surface with an answer                                                                                                             |
 | `dismiss()`      | Closes it with the reason `user`                                                                                                              |
 
+Outside of a surface it throws. A window that also stands in a page as a plain component asks with
+[`{ optional: true }`](../README.md#in-the-page), and gets `undefined` there.
+
 ## Adaptive
 
 What stands around every surface that names no presentation. It is one component whose CSS follows the width of the

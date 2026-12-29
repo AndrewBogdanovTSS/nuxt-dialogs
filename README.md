@@ -346,7 +346,16 @@ The props of the window come from three places: `defineSurface()`, the host and 
 of the three that has it wins. `undefined` in `open()` takes one away.
 
 Inside a surface, `useSurfaceContext()` gives any component, however deep, `resolve()`, `dismiss()` and
-[what a presentation needs to know](docs/presentations.md#what-a-presentation-gets).
+[what a presentation needs to know](docs/presentations.md#what-a-presentation-gets). Outside of one it throws, so a component in
+the wrong place shows at once. One that belongs in both places, such as a form with a button that closes its window, asks with
+`optional`:
+
+```ts
+import { useSurfaceContext } from 'vue-hoverboard'
+
+const surface = useSurfaceContext({ optional: true }) // `undefined` in a page
+const close = () => surface?.dismiss()
+```
 
 ## Hear of every surface
 

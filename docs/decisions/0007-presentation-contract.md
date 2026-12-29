@@ -47,6 +47,11 @@ a prop: a prop that the presentation does not declare would end up on its root e
 | `presentation` | Its name, or null when nothing stands around the surface (DEC-0004) |
 | `resolve`, `dismiss` | For a component deep inside. The surface itself and the presentation can emit these events |
 
+Outside of a surface `useSurfaceContext()` throws. That stays the default: a component that needs its surface and stands
+in the wrong place shows it at once, and not when somebody clicks its button. With `{ optional: true }` it gives `undefined`
+there, and the type says so. That is for a component that belongs in a page too, such as a form, or a layout with a title and
+a close button: it needs no second component around it, and its stories and unit tests need no host.
+
 A surface whose anchor is inside another surface renders inside that surface, unless it has a
 `<SurfaceHost>` of its own. So a menu in a modal is within the reach of the modal's focus trap, and a
 native modal `<dialog>` does not make it inert. It comes after the content in the slot of the presentation,
