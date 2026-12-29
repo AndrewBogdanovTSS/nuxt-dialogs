@@ -34,6 +34,20 @@ const presentationProp = Object as PropType<SurfaceContent['presentation']>
 
 const whileLoadingProp = [String, Object] as PropType<SurfaceContent['whileLoading']>
 
+/** What a `<SurfaceHost>` gives. It can change while the surface is open. */
+interface HostDefaults {
+  /** For the props that `open()` did not get. */
+  readonly defaults?: object
+  /** The same for the window around the surface. */
+  readonly windowDefaults?: object
+}
+
+/** The props of the content and of the window. */
+const propsFor = ({ ownProps, presentation }: Pick<SurfaceContent, 'ownProps' | 'presentation'>, { defaults, windowDefaults }: HostDefaults) => ({
+  contentProps: { ...defaults, ...ownProps },
+  presentationProps: presentation?.propsWith(windowDefaults)
+})
+
 const toLength = (length?: number | string) => typeof length === 'number' ? `${length}px` : length
 
 /** Stands in for content that is still loading, so that the window has its size from the start. */
@@ -52,6 +66,7 @@ const SurfaceView = defineComponent({
     entry: Object as PropType<Entry>,
     open: { type: Boolean, required: true },
     presentation: presentationProp,
+    presentationProps: Object,
     whileLoading: whileLoadingProp
   },
   emits: {
@@ -156,7 +171,7 @@ const SurfaceView = defineComponent({
     })
 
     return (): VNodeChild => {
-      const { open, presentation, whileLoading } = box.value
+      const { open, presentation, presentationProps, whileLoading } = box.value
       const others = () => h(StackHost, { entries: within.value })
       const content = () => inner = h(props.component, {
         ...(isContentReady.value ? props : atFirst).contentProps,
@@ -181,7 +196,7 @@ const SurfaceView = defineComponent({
       const fallback = () => typeof whileLoading === 'object' ? placeholder(whileLoading) : null
       // A component that failed would fail again while the presentation leaves
       const inside = () => [hasFailed ? null : h(Suspense, waiting, { default: content, fallback }), others()]
-      const surface = () => presentation ? h(presentation.component, { ...presentation.props, onDismiss, onVnodeMounted: onBoxMounted }, inside) : content()
+      const surface = () => presentation ? h(presentation.component, { ...presentationProps, onDismiss, onVnodeMounted: onBoxMounted }, inside) : content()
       const transition = {
         name: 'surface',
         appear: !isHydrating,
@@ -204,15 +219,15 @@ export const StackHost = defineComponent({
   props: {
     /** From the bottom to the top. */
     entries: { type: Array as PropType<readonly Entry[]>, required: true },
-    /** For the props that `open()` did not get. */
     defaults: Object,
+    windowDefaults: Object
   },
   setup(props, { slots }) {
     /** The open surfaces and those that are still leaving, in the order of their opening. */
     const shown = shallowRef<readonly Entry[]>([])
     const entered = new WeakSet<Entry>()
     /** What each surface had while it was open. The page can take the props away together with the surface. */
-    const lastProps = new WeakMap<Entry, object>()
+    const lastProps = new WeakMap<Entry, ReturnType<typeof propsFor> & { isFromHost: boolean }>()
     /** Not the level: a new surface can get the one of a surface that is still leaving. */
     const keys = new WeakMap<Entry, number>()
     let lastKey = 0
@@ -230,30 +245,35 @@ export const StackHost = defineComponent({
       for (const entry of [...props.entries].reverse()) entry.dismiss('unmounted')
     })
 
-    const contentProps = (entry: Entry) => {
+    const propsOf = (entry: Entry) => {
       const before = lastProps.get(entry)
-      if (before && (!props.defaults || !props.entries.includes(entry))) return before
-      const now = { ...props.defaults, ...entry.content.ownProps }
+      const isFromHost = Boolean(props.defaults ?? props.windowDefaults)
+      if (before && (!props.entries.includes(entry) || !(isFromHost || before.isFromHost))) return before
+      const now = { ...propsFor(entry.content, props), isFromHost }
       lastProps.set(entry, now)
       return now
     }
 
-    return () => shown.value.map((entry) => h(SurfaceView, {
-      key: keys.get(entry),
-      component: entry.content.component,
-      contentProps: contentProps(entry),
-      entry,
-      open: props.entries.includes(entry),
-      presentation: entry.content.presentation,
-      whileLoading: entry.content.whileLoading,
-      onEntered: () => {
-        entered.add(entry)
-      },
-      onGone: () => {
-        shown.value = shown.value.filter((other) => other !== entry)
-      }
-      // Without slots the surface is updated only when it changes itself
-    }, Object.keys(slots).length > 0 ? slots : undefined))
+    return () => shown.value.map((entry) => {
+      const { contentProps, presentationProps } = propsOf(entry)
+      return h(SurfaceView, {
+        key: keys.get(entry),
+        component: entry.content.component,
+        contentProps,
+        entry,
+        open: props.entries.includes(entry),
+        presentation: entry.content.presentation,
+        presentationProps,
+        whileLoading: entry.content.whileLoading,
+        onEntered: () => {
+          entered.add(entry)
+        },
+        onGone: () => {
+          shown.value = shown.value.filter((other) => other !== entry)
+        }
+        // Without slots the surface is updated only when it changes itself
+      }, Object.keys(slots).length > 0 ? slots : undefined)
+    })
   }
 })
 
@@ -264,8 +284,9 @@ export const KeptSurface = defineComponent({
     entries: { type: Array as PropType<readonly Entry[]>, required: true },
     /** What the closed surface shows. */
     component: { type: componentProp, required: true },
-    /** For the closed surface, and for the props that `open()` did not get. */
+    /** For the closed surface too. */
     defaults: Object,
+    windowDefaults: Object,
     /** What stands around the closed surface. */
     presentation: presentationProp,
     whileLoading: whileLoadingProp
@@ -275,7 +296,7 @@ export const KeptSurface = defineComponent({
     const current = shallowRef<Entry>()
     const attempt = shallowRef(0)
     /** What the surface had while it was open. The page can take the props away together with the surface. */
-    let lastProps = {}
+    let lastProps: ReturnType<typeof propsFor> | undefined
     let hasEntered = false
     let hasFailed = false
 
@@ -295,14 +316,15 @@ export const KeptSurface = defineComponent({
     return () => {
       const entry = current.value
       const isOpen = entry !== undefined && props.entries.includes(entry)
-      if (!entry || isOpen) lastProps = { ...props.defaults, ...entry?.content.ownProps }
+      const presentation = entry ? entry.content.presentation : props.presentation
+      if (!lastProps || !entry || isOpen) lastProps = propsFor({ ownProps: {}, ...entry?.content, presentation }, props)
       return h(SurfaceView, {
         key: attempt.value,
         component: entry?.content.component ?? props.component,
-        contentProps: lastProps,
+        ...lastProps,
         entry,
         open: isOpen,
-        presentation: entry ? entry.content.presentation : props.presentation,
+        presentation,
         whileLoading: entry ? entry.content.whileLoading : props.whileLoading,
         onEntered: () => {
           hasEntered = true

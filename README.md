@@ -165,7 +165,7 @@ They go to `defineSurface()`, and `open()` takes them too. There they win.
 | Option | Values | Without it |
 |---|---|---|
 | `presentation` | A name, `false` for no window, or [names by width](#presentations) | `'adaptive'` |
-| `presentationProps` | Props for the presentation, such as a title | None |
+| `presentationProps` | Props for the presentation, such as a title. Here those of both places [merge](#in-the-page) | None |
 | `mode` | `'stack'`: on top. `'replace'`: in place of the top one. `'detached'`: outside of the order, for a banner or a tooltip | `'stack'` |
 | `anchor` | [The element that it stands at](#at-an-element): an element, a ref or a function | Over the page |
 | `closeOnNavigation` | `false` keeps it open on a new path | `true` |
@@ -329,6 +329,16 @@ const isOpen = computed({
 ```
 
 The event `@result` has the answer of each surface that the host has shown, also when the model has opened it.
+
+`:props` are for the content, and `:presentation-props` for the window around it, such as its size. When they change, an open
+surface changes too:
+
+```vue
+<SurfaceHost :surface="cart" :presentation-props="{ size: isWide ? 'lg' : 'md' }" />
+```
+
+The props of the window come from three places: `defineSurface()`, the host and `open()`. They merge, and for each prop the last
+of the three that has it wins. `undefined` in `open()` takes one away.
 
 Inside a surface, `useSurfaceContext()` gives any component, however deep, `resolve()`, `dismiss()` and
 [what a presentation needs to know](docs/presentations.md#what-a-presentation-gets).

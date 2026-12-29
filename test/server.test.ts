@@ -52,6 +52,14 @@ describe('the HTML of the server', () => {
     expect(warnings).toEqual([])
   })
 
+  it('has the props that the host gives the window of a closed kept surface', async () => {
+    const menu = defineSurface(Links, { presentationProps: { title: 'defined', lang: 'en' } })
+    const { html } = await render(
+      () => h(SurfaceHost, { surface: menu, presentationProps: { lang: 'fr' }, keepMounted: true }), { presentations: { adaptive: Frame } }
+    )
+    expect(html).toBe('<article data-context="false,false,0" title="defined" lang="fr" style="display:none;"><nav></nav></article>')
+  })
+
   it('has nothing of a closed surface that is not kept', async () => {
     const { html } = await render(() => h(SurfaceHost, { surface: links, props: { items }, open: false }))
     expect(html).toBe('')

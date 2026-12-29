@@ -14,6 +14,8 @@ export interface SurfaceHostProps<Props, Value = unknown> {
   surface: Surface<Props, Value>
   /** Props for the surface. Those that `open()` gets win. */
   props?: Partial<Props>
+  /** Props for its presentation. They win over those of `defineSurface()`, and those that `open()` gets win over them. */
+  presentationProps?: Record<string, unknown>
   /**
    * The closed surface is hidden and not removed, so its content is in the page and in the HTML of the
    * server. There is one instance: opening it again replaces it.
@@ -31,6 +33,7 @@ const Host = defineComponent({
   props: {
     surface: { type: Object as PropType<Surface>, required: true },
     props: Object,
+    presentationProps: Object,
     keepMounted: Boolean,
     /** Not false but undefined without a model. */
     open: { type: Boolean, default: undefined }
@@ -64,6 +67,9 @@ const Host = defineComponent({
       get props() {
         return props.props
       },
+      get presentationProps() {
+        return props.presentationProps
+      },
       onResult: (result) => emit('result', result)
     }
     const entries = computed(() => places.take(stack.value, place))
@@ -79,9 +85,8 @@ const Host = defineComponent({
     /** Opens the surface when the model says so and it is not open yet. */
     const follow = () => {
       if (!props.open || entries.value.length > 0) return
-      const { component, options } = definition.value
       // The props come from the host, so that they can change while the surface is open
-      const entry = openEntry({ component, props: {}, surface: props.surface }, options, place)
+      const entry = openEntry({ component: definition.value.component, props: {}, surface: props.surface }, {}, place)
       places.claim(entry, place)
     }
 
@@ -124,10 +129,11 @@ const Host = defineComponent({
           entries: entries.value,
           component: definition.value.component,
           defaults: props.props,
+          windowDefaults: props.presentationProps,
           presentation: presentationOf(definition.value.options),
           whileLoading: whileLoadingOf(definition.value.options)
         }, slots)
-      : h(StackHost, { entries: entries.value, defaults: props.props }, slots)
+      : h(StackHost, { entries: entries.value, defaults: props.props, windowDefaults: props.presentationProps }, slots)
   }
 })
 

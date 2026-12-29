@@ -14,6 +14,8 @@ export interface Place {
   readonly hasOneInstance: boolean
   /** For the props that `open()` does not get. */
   readonly props?: object
+  /** The same for the window around the surface. */
+  readonly presentationProps?: object
   /** A surface of this place has closed. */
   readonly onResult?: (result: SurfaceResult) => void
 }

@@ -66,7 +66,7 @@ export interface ContentSize {
 export interface SurfaceOptions {
   /** What stands around the surface. `adaptive` by default. */
   presentation?: SurfacePresentation
-  /** Props for the presentation, such as a size. */
+  /** Props for the presentation, such as a size. Those of `defineSurface()`, of the `<SurfaceHost>` and of `open()` merge. */
   presentationProps?: Record<string, unknown>
   /** How the surface joins the others. `stack` by default. */
   mode?: SurfaceMode
@@ -107,7 +107,12 @@ export interface SurfaceContent {
   /** The name that the app has given that surface. */
   readonly name?: SurfaceName
   /** What stands around it. None when it brings its own window. */
-  readonly presentation?: Presentation & { readonly props?: Record<string, unknown> }
+  readonly presentation?: Presentation & {
+    /** What it opened with, from all three places. */
+    readonly props: Readonly<Record<string, unknown>>
+    /** The same with other props of the host, which can change them while the surface is open. */
+    readonly propsWith: (ofHost?: object) => Record<string, unknown>
+  }
   /** False when it stays open on a new path. */
   readonly closeOnNavigation?: boolean
   /** True when it has an entry in the history of the browser. */

@@ -19,6 +19,9 @@ const onText = (_text: string) => {}
   </SurfaceHost>
   <SurfaceHost :surface="confirm" :props="{ message: 'Delete?' }" keep-mounted />
   <SurfaceHost :surface="confirm" :props="{ danger: true }" />
+  <SurfaceHost :surface="confirm" :presentation-props="{ title: 'Sure?' }" />
+  <!-- @vue-expect-error it takes an object -->
+  <SurfaceHost :surface="confirm" presentation-props="Sure?" />
   <SurfaceHost
     v-model:open="isOpen"
     :surface="confirm"

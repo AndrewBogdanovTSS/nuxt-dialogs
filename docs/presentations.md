@@ -163,7 +163,8 @@ dialog.surface-leave-active { box-shadow: 0 0 0 100vmax var(--dim); }
 
 ## What a presentation gets
 
-Its props are `presentationProps`, its slot is the content, and it emits `dismiss` when the user wants to close it. Everything
+Its props are `presentationProps`: those of `defineSurface()`, of its `<SurfaceHost>` and of `open()`,
+[merged](../README.md#in-the-page). Its slot is the content, and it emits `dismiss` when the user wants to close it. Everything
 else comes from `useSurfaceContext()`, also for any component inside the content. All but the functions are refs.
 
 | Name             | What it is                                                                                                                                    |
