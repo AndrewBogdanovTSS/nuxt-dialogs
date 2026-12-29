@@ -4,6 +4,8 @@ import AskName from './components/AskName.vue'
 
 defineSurface(AskName, { presentation: 'modal' })
 defineSurface(AskName, { presentation: { base: 'panel', lg: 'modal' }, whileLoading: 'sm' })
+// This app names its windows with `true`, so nothing is known about their props
+defineSurface(AskName, { presentation: 'modal', presentationProps: { whatever: 1 } })
 
 // @ts-expect-error There is no such presentation
 defineSurface(AskName, { presentation: 'sheet' })

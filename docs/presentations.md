@@ -167,6 +167,10 @@ Its props are `presentationProps`: those of `defineSurface()`, of its `<SurfaceH
 [merged](../README.md#in-the-page). Its slot is the content, and it emits `dismiss` when the user wants to close it. Everything
 else comes from `useSurfaceContext()`, also for any component inside the content. All but the functions are refs.
 
+Name each prop in `defineProps()`, also one that only goes on to an element inside. TypeScript knows it from there, and
+[a wrong one is an error](../README.md#presentations). A presentation can open a surface itself. Only when it passes that one to
+`defineExpose()`, it has to give it a type: `const help: Surface = defineSurface(HelpText)`.
+
 | Name             | What it is                                                                                                                                    |
 |------------------|-----------------------------------------------------------------------------------------------------------------------------------------------|
 | `open`           | False from the start of the leave transition                                                                                                  |
@@ -192,9 +196,16 @@ screen, also while it is open: a sheet at the bottom of a narrow screen, and a m
 [`AppAdaptive.vue`](../playground/base/app/components/AppAdaptive.vue)
 
 ```vue
+<script setup lang="ts">
+defineProps<{
+  /** The name of the dialog for a screen reader. */
+  title?: string
+}>()
+</script>
+
 <template>
   <!-- A sheet at the bottom of a narrow screen, and a modal in the middle of a wide one -->
-  <BaseDialog class="inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] max-w-none w-full rounded-t-lg [--surface-from:0_100%] lg:inset-0 lg:m-auto lg:h-fit lg:w-140 lg:rounded-lg lg:[--surface-from:0_1rem]">
+  <BaseDialog :title class="inset-x-0 bottom-0 top-auto m-0 max-h-[90dvh] max-w-none w-full rounded-t-lg [--surface-from:0_100%] lg:inset-0 lg:m-auto lg:h-fit lg:w-140 lg:rounded-lg lg:[--surface-from:0_1rem]">
     <slot />
   </BaseDialog>
 </template>
@@ -211,8 +222,15 @@ In the middle of the screen, for something that has to be done first.
 [`AppModal.vue`](../playground/base/app/components/AppModal.vue)
 
 ```vue
+<script setup lang="ts">
+defineProps<{
+  /** The name of the dialog for a screen reader. */
+  title?: string
+}>()
+</script>
+
 <template>
-  <BaseDialog class="inset-0 m-auto h-fit max-h-[90dvh] w-140 max-w-[calc(100vw-2rem)] rounded-lg">
+  <BaseDialog :title class="inset-0 m-auto h-fit max-h-[90dvh] w-140 max-w-[calc(100vw-2rem)] rounded-lg">
     <slot />
   </BaseDialog>
 </template>
@@ -234,6 +252,8 @@ A question that wants an answer before something is gone. A click outside is no 
 ```vue
 <script setup lang="ts">
 defineProps<{
+  /** The name of the dialog for a screen reader. */
+  title?: string
   /** The id of the text in the content that says what happens. A screen reader reads it at once. */
   describedBy?: string
 }>()
@@ -242,7 +262,7 @@ defineProps<{
 <template>
   <!-- A question that wants an answer: a click outside is none -->
   <BaseDialog
-    role="alertdialog" closedby="closerequest" :aria-describedby="describedBy"
+    :title role="alertdialog" closedby="closerequest" :aria-describedby="describedBy"
     class="inset-0 m-auto h-fit max-h-[90dvh] w-100 max-w-[calc(100vw-2rem)] rounded-lg"
   >
     <slot />
@@ -261,8 +281,15 @@ A modal at the side of the screen, for something long.
 [`AppPanel.vue`](../playground/base/app/components/AppPanel.vue)
 
 ```vue
+<script setup lang="ts">
+defineProps<{
+  /** The name of the dialog for a screen reader. */
+  title?: string
+}>()
+</script>
+
 <template>
-  <BaseDialog class="inset-y-0 left-auto right-0 m-0 h-dvh max-h-none max-w-90 w-full [--surface-from:100%_0]">
+  <BaseDialog :title class="inset-y-0 left-auto right-0 m-0 h-dvh max-h-none max-w-90 w-full [--surface-from:100%_0]">
     <slot />
   </BaseDialog>
 </template>
@@ -537,6 +564,8 @@ The navigation of a shop, below its button.
 defineProps<{
   /** The name of the navigation for a screen reader. */
   title: string
+  /** For `aria-controls` of its button. */
+  id?: string
 }>()
 const emit = defineEmits<{ dismiss: [] }>()
 const nav = useTemplateRef('nav')
@@ -546,7 +575,7 @@ useFocusReturn(nav)
 
 <template>
   <!-- Its host stands in the header, so it needs no anchor for its place -->
-  <nav ref="nav" :aria-label="title" class="absolute inset-x-0 top-full z-10 border border-neutral-200 rounded-b-lg bg-white shadow-xl dark:border-neutral-800 dark:bg-neutral-900">
+  <nav :id ref="nav" :aria-label="title" class="absolute inset-x-0 top-full z-10 border border-neutral-200 rounded-b-lg bg-white shadow-xl dark:border-neutral-800 dark:bg-neutral-900">
     <slot />
   </nav>
 </template>
@@ -575,6 +604,10 @@ A hint for a control. It shows for the mouse and for the keyboard.
 ```vue
 <script setup lang="ts">
 /** A hint for its anchor, which names it with `aria-describedby`. It never takes the focus. */
+defineProps<{
+  /** The one that `aria-describedby` names. */
+  id?: string
+}>()
 const emit = defineEmits<{ dismiss: [] }>()
 const { open, anchor } = useSurfaceContext()
 const tip = useTemplateRef('tip')
@@ -592,7 +625,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown, true))
 
 <template>
   <!-- The space around the box belongs to it, so that the mouse can go there from the anchor -->
-  <div ref="tip" popover="manual" role="tooltip" :class="{ 'at-anchor': anchor }" class="max-w-60 border-0 bg-transparent p-1.5">
+  <div :id ref="tip" popover="manual" role="tooltip" :class="{ 'at-anchor': anchor }" class="max-w-60 border-0 bg-transparent p-1.5">
     <p class="rounded-md bg-neutral-900 px-3 py-1.5 text-sm text-white dark:bg-neutral-200 dark:text-neutral-900">
       <slot />
     </p>

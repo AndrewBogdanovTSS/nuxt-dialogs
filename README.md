@@ -199,13 +199,18 @@ Without Nuxt, the same names go to `createHoverboard()`, with the components the
 
 ```ts
 // hoverboard.d.ts
-import 'vue-hoverboard'
+import type AppModal from './AppModal.vue'
+import type AppPanel from './AppPanel.vue'
 
 declare module 'vue-hoverboard' {
-  interface SurfacePresentations { modal: true, panel: true }
+  interface SurfacePresentations { modal: typeof AppModal, panel: typeof AppPanel }
   interface SurfaceBreakpoints { lg: true }
 }
 ```
+
+A prop in `presentationProps` that no presentation has is then a type error, and so is a wrong value. The name that a surface
+chooses does not count: a prop of the panel passes for a modal too. With `modal: true` instead of a type, any prop passes. In
+Nuxt the module writes these types.
 
 [docs/presentations.md](docs/presentations.md) has the element, the role, the focus, the keys and the code of each type:
 adaptive, modal, alert, panel, side panel, banner, popover dialog, mega menu and tooltip.

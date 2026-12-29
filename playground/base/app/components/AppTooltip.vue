@@ -1,5 +1,9 @@
 <script setup lang="ts">
 /** A hint for its anchor, which names it with `aria-describedby`. It never takes the focus. */
+defineProps<{
+  /** The one that `aria-describedby` names. */
+  id?: string
+}>()
 const emit = defineEmits<{ dismiss: [] }>()
 const { open, anchor } = useSurfaceContext()
 const tip = useTemplateRef('tip')
@@ -17,7 +21,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown, true))
 
 <template>
   <!-- The space around the box belongs to it, so that the mouse can go there from the anchor -->
-  <div ref="tip" popover="manual" role="tooltip" :class="{ 'at-anchor': anchor }" class="max-w-60 border-0 bg-transparent p-1.5">
+  <div :id ref="tip" popover="manual" role="tooltip" :class="{ 'at-anchor': anchor }" class="max-w-60 border-0 bg-transparent p-1.5">
     <p class="rounded-md bg-neutral-900 px-3 py-1.5 text-sm text-white dark:bg-neutral-200 dark:text-neutral-900">
       <slot />
     </p>

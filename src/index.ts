@@ -17,7 +17,7 @@ export type { HoverboardRouter, NavigationRoute } from './core/navigation'
 export type { SurfaceEntry, SurfaceMode, SurfaceResult, SurfaceStackOptions, DismissReason } from './core/stack'
 export type {
   ContentSize, NamedSurfaces, Surface, SurfaceBreakpoints, SurfaceContent, SurfaceName, SurfaceOptions, SurfacePresentation, SurfacePresentations, SurfaceProps, Surfaces, SurfaceSizes, SurfaceValue, SizeName,
-  PresentationName
+  PresentationName, PresentationProps
 } from './core/types'
 
 /**

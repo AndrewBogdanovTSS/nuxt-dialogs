@@ -20,8 +20,10 @@ const onText = (_text: string) => {}
   <SurfaceHost :surface="confirm" :props="{ message: 'Delete?' }" keep-mounted />
   <SurfaceHost :surface="confirm" :props="{ danger: true }" />
   <SurfaceHost :surface="confirm" :presentation-props="{ title: 'Sure?' }" />
-  <!-- @vue-expect-error it takes an object -->
-  <SurfaceHost :surface="confirm" presentation-props="Sure?" />
+  <!-- @vue-expect-error no window has such a prop -->
+  <SurfaceHost :surface="confirm" :presentation-props="{ tilte: 'Sure?' }" />
+  <!-- @vue-expect-error there is no such size -->
+  <SurfaceHost :surface="confirm" :presentation-props="{ size: 'huge' }" />
   <SurfaceHost
     v-model:open="isOpen"
     :surface="confirm"

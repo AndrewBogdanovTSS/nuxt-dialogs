@@ -2,14 +2,17 @@
  * What an app gets from the types of a component. Nothing here runs: `vue-tsc` reads it, against the
  * built package. It fails when a line below stops being true, and when an expected error is missing.
  */
-import { defineAsyncComponent, defineComponent, ref } from 'vue'
+import { defineAsyncComponent, defineComponent, h, ref } from 'vue'
 import type { Component, DefineComponent } from 'vue'
 import { defineSurface, useSurfaceContext, useSurfaces } from 'vue-hoverboard'
-import type { SurfaceResult } from 'vue-hoverboard'
+import type { SurfaceHostProps, SurfaceOptions, SurfaceResult } from 'vue-hoverboard'
 import Address from './components/Address.vue'
 import Confirm from './components/Confirm.vue'
+import type Exposed from './components/Exposed.vue'
 import Help from './components/Help.vue'
+import Modal from './components/Modal.vue'
 import Notice from './components/Notice.vue'
+import type Panel from './components/Panel.vue'
 import Pick from './components/Pick.vue'
 import Quantity from './components/Quantity.vue'
 
@@ -17,7 +20,18 @@ const named = { confirm: defineSurface(Confirm), quantity: defineSurface(Quantit
 type Named = typeof named
 declare module 'vue-hoverboard' {
   interface NamedSurfaces extends Named {}
+  interface SurfacePresentations { modal: typeof Modal, panel: typeof Panel, menu: typeof Menu, exposed: typeof Exposed }
 }
+
+// A window without a `.vue` file, which opens a surface too
+const Menu = defineComponent({
+  props: { width: { type: Number, required: true } },
+  emits: ['dismiss'],
+  setup(props, { slots }) {
+    const help = defineSurface(Help, { presentationProps: { title: 'Help' } })
+    return () => h('nav', { style: { width: `${props.width}px` }, onClick: () => void help.open() }, slots.default?.())
+  }
+})
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false
 
@@ -114,6 +128,26 @@ export const answer = async (): Promise<boolean> => {
   read(wrong)
   return result.value
 }
+
+// The props of a window: those of every registered one, and none is required here. Another place can give it
+void defineSurface(Help, { presentation: 'modal', presentationProps: { size: 'lg' } }).open({}, { presentationProps: { title: 'Help' } })
+void open(Help, {}, { presentation: 'panel', presentationProps: { title: 'Help', side: 'left', class: 'wide' } })
+void open('quantity', {}, { presentationProps: { width: 200 } })
+void defineSurface(Help).open({}, { presentationProps: { title: undefined } })
+export const ofHost: SurfaceHostProps<object>['presentationProps'] = { title: 'Help', size: 'md' }
+export const options: SurfaceOptions = { presentationProps: { side: 'right' } }
+// @ts-expect-error no window has such a prop
+defineSurface(Help, { presentationProps: { tilte: 'Help' } })
+// @ts-expect-error there is no such size
+defineSurface(Help, { presentationProps: { size: 'huge' } })
+// @ts-expect-error no window has such a prop
+void defineSurface(Help).open({}, { presentationProps: { tilte: 'Help' } })
+// @ts-expect-error the width is a number
+void open(Help, {}, { presentationProps: { width: 'wide' } })
+// @ts-expect-error no window has such a prop
+void open('quantity', {}, { presentationProps: { tilte: 'Help' } })
+// @ts-expect-error the package itself listens to it
+void defineSurface(Help).open({}, { presentationProps: { title: 'Help', onDismiss: () => {} } })
 
 // The anchor: an element, a ref, a getter, or what an event gives
 void defineSurface(Help, { anchor: () => document.querySelector('#help') }).open()
