@@ -12,6 +12,7 @@ type Window = DefineComponent<{ title: string }>
 declare global {
   const defineSurface: typeof import('vue-hoverboard').defineSurface
   const createHoverboard: typeof import('vue-hoverboard').createHoverboard
+  const ref: typeof import('vue').ref
   const useTemplateRef: typeof import('vue').useTemplateRef
 
   const RenameForm: typeof import('../generated/RenameForm.vue').default
@@ -23,6 +24,12 @@ declare global {
   const MiniCart: DefineComponent<{ items: string[] }>
   const QuickShop: DefineComponent<{ product: string }>
   const save: (name: string) => void
+  /** With an event and a `v-model`. */
+  const ReviewForm: DefineComponent<{ modelValue: string }, object, object, object, object, object, object, {
+    'flagged': (reason: string) => void
+    'update:modelValue': (text: string) => void
+  }>
+  const config: { isCompact: boolean }
   const track: (...facts: (string | undefined)[]) => void
   const cartButton: HTMLElement
   const items: string[]

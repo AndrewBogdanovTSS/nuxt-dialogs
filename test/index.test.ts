@@ -80,6 +80,21 @@ describe('defineSurface', () => {
   })
 })
 
+it('reads a getter in the options each time the surface opens', () => {
+  const app = install()
+  let mode: 'stack' | 'detached' = 'stack'
+  const confirm = defineSurface(Confirm, {
+    get mode() {
+      return mode
+    }
+  })
+  mode = 'detached'
+  void confirm.open()
+  mode = 'stack'
+  void confirm.open()
+  expect(stackOf(app).value.map((entry) => entry.mode)).toEqual(['detached', 'stack'])
+})
+
 describe('with `once`', () => {
   it('a second open() opens nothing and gives the answer of the first', async () => {
     const [onOpen, onClose] = [vi.fn(), vi.fn()]
