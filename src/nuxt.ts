@@ -3,7 +3,7 @@ import { dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { NuxtModule } from '@nuxt/schema'
 import {
-  addComponent, addImports, addPluginTemplate, addRouteMiddleware, addTemplate, addTypeTemplate, defineNuxtModule, findPath
+  addComponent, addImports, addImportsDir, addPluginTemplate, addRouteMiddleware, addTemplate, addTypeTemplate, defineNuxtModule, findPath
 } from '@nuxt/kit'
 
 export interface ModuleOptions {
@@ -22,6 +22,16 @@ export interface ModuleOptions {
    */
   sizes?: Record<string, Record<string, { minWidth?: number | string, minHeight?: number | string }>>
 }
+
+/**
+ * What the browser has under a name that a surface could have too. As an auto-import, a surface `confirm` would take the
+ * place of `confirm('Sure?')` everywhere in the app, and TypeScript would still see the function of the browser.
+ */
+const OF_BROWSER = new Set((
+  'alert blur caches close closed confirm console crypto document event external fetch find focus frames history length location '
+  + 'menubar name navigation navigator open opener orientation origin parent performance print prompt scheduler screen scroll '
+  + 'scrollbars self status statusbar stop toolbar top window'
+).split(' '))
 
 /** The other entry, for what the module generates. */
 const ENTRY = 'vue-hoverboard'
@@ -138,6 +148,14 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
     const surfaces = await findSurfaces()
     nuxt.hook('builder:watch', async (event) => {
       if (event !== 'change' && (await findSurfaces()).join() !== surfaces.join()) await nuxt.callHook('restart')
+    })
+
+    // As if they were composables, so the one of the highest layer wins. First, because the last of two with the same
+    // name wins in one layer, and Nuxt warns: a composable that the app has already stays what it is.
+    addImportsDir(surfaces, { prepend: true })
+    nuxt.hook('imports:extend', (imports) => {
+      const own = imports.filter(({ from, name }) => !(surfaces.includes(from) && OF_BROWSER.has(name)))
+      imports.splice(0, imports.length, ...own)
     })
 
     const file = (name: string) => fileURLToPath(new URL(name, import.meta.url))

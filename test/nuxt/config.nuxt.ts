@@ -43,6 +43,34 @@ it('in development, Nuxt starts again when a file with named surfaces comes or g
   }
 })
 
+it('in development, a new export is an auto-import at once, and a composable of the same name stays', async () => {
+  const cwd = fileURLToPath(new URL('../fixtures/basic/.nuxt/test/imports', import.meta.url))
+  rmSync(cwd, { recursive: true, force: true })
+  mkdirSync(`${cwd}/app/composables`, { recursive: true })
+  writeFileSync(`${cwd}/nuxt.config.ts`, "export default { modules: ['vue-hoverboard/nuxt'], telemetry: false }")
+  writeFileSync(`${cwd}/app/composables/cart.ts`, 'export const cart = 1')
+  writeFileSync(`${cwd}/app/surfaces.ts`, 'export const cart = 2')
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const nuxt = await loadNuxt({ cwd, dev: true, ready: false })
+  try {
+    let imports: () => Promise<{ name: string, from: string }[]> = () => Promise.resolve([])
+    nuxt.hook('imports:context', ({ getImports }) => {
+      imports = getImports
+    })
+    await nuxt.ready()
+    const fromApp = async () => Object.fromEntries((await imports())
+      .filter(({ from }) => from.includes('/test/imports/app/')).map(({ name, from }) => [name, from.split('/app/')[1]]))
+    expect(await fromApp()).toEqual({ cart: 'composables/cart.ts' })
+    expect(warn.mock.calls.join()).toContain('Duplicated imports "cart"')
+    writeFileSync(`${cwd}/app/surfaces.ts`, 'export const cart = 2, rename = 3, confirm = 4')
+    await nuxt.callHook('builder:watch', 'change', 'surfaces.ts')
+    expect(await fromApp()).toEqual({ cart: 'composables/cart.ts', rename: 'surfaces.ts' })
+  }
+  finally {
+    await nuxt.close()
+  }
+})
+
 it('a presentation without a component stops the build, and Nuxt says why', async () => {
   const said: string[] = []
   for (const level of ['log', 'info', 'warn', 'error'] as const) {

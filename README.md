@@ -300,7 +300,7 @@ const answer = await open('rename', { name: 'Home' }) // the types are those of 
 ```
 
 - **In a Nuxt app** the file is `app/surfaces.ts`, and the module finds it. The lazy components come from `#components`. A layer
-  can have such a file too, and the app overrides its names.
+  can have such a file too, and the app overrides its names. [Each name is an auto-import](#names-in-a-nuxt-app) as well.
 - **In a Vue app** `createHoverboard()` gets the file, and the types come from you:
 
 ```ts
@@ -314,6 +314,17 @@ declare module 'vue-hoverboard' {
 
 createHoverboard({ surfaces })
 ```
+
+#### Names in a Nuxt app
+
+`rename.open()`, `rename.close()` and `rename.isOpen` work in every component without an import. When several layers have the
+name, it is the surface of the highest one, in the components of the layers below too.
+
+- **An import from the file of a layer**, such as `import { rename } from '../surfaces'`, skips the surface with which the app
+  overrides that name, and the hooks hear no name. Take `import { rename } from '#imports'` where an import has to be.
+- **A name that the browser has**, such as `confirm`, `alert` or `menubar`, is no auto-import. `confirm('Sure?')` stays the
+  function of the browser. Open such a surface with `useSurfaces().open('confirm')`, or give it another name.
+- **A composable with the same name** stays the auto-import, and Nuxt warns. The surface opens by its name all the same.
 
 ## In the page
 

@@ -306,6 +306,12 @@ it('the page about names opens a surface with its props, and what the messages n
   expect(await box()).toMatchObject({ right: 0, bottom: 0 })
   await page.keyboard.press('Escape')
   await gone()
+  // The same surface as an auto-import
+  await page.click(button('Choose without the name'))
+  await page.waitForSelector(button('It is open'))
+  await page.click(`${DIALOG} button:text-is("White")`)
+  await gone()
+  expect(await result()).toEqual({ status: 'resolved', value: 'White' })
   expect(complaints).toEqual([])
   await page.close()
 })
