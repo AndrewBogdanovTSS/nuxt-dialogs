@@ -3,6 +3,7 @@ import './assets/theme.css'
 
 // The site is in a folder of its domain, and only the app knows which one
 const { app } = useRuntimeConfig()
+const { ownPages } = useAppConfig()
 const icon = `${app.baseURL}icon.svg`
 /** The other sites of the domain have a key of their own. */
 const THEME = 'vue-hoverboard-theme'
@@ -54,7 +55,8 @@ const groups = {
     { to: '/features/layers', title: 'Layers' },
     { to: '/features/names', title: 'Names' },
     { to: '/features/hooks', title: 'Hooks' },
-    { to: '/features/focus', title: 'Focus' }
+    { to: '/features/focus', title: 'Focus' },
+    ...ownPages
   ]
 }
 const outside = {

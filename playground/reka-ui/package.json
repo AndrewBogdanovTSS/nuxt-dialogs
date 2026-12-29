@@ -8,6 +8,7 @@
     "typecheck": "nuxt prepare && vue-tsc --build --noEmit"
   },
   "dependencies": {
+    "focus-trap": "^8.2.6",
     "nuxt": "^4.7.1",
     "reka-ui": "^2.13.0",
     "vue-hoverboard": "workspace:*"
