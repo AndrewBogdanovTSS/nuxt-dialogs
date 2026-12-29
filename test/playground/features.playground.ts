@@ -97,6 +97,15 @@ it('the page about the context gets its answer from a button deep inside', async
   await page.click(`${DIALOG} button:text-is("Order now")`)
   await gone()
   expect(await result()).toEqual({ status: 'resolved', value: 4711 })
+  // The same form in the page and in a modal
+  const not = 'button:text-is("Not now")'
+  expect(await page.locator(`main form ${not}`).count()).toBe(0)
+  await page.click('main form button:text-is("Use it")')
+  expect(await page.textContent('main [role=status]')).toContain('SPRING')
+  await page.click(button('The same form in a modal'))
+  await page.click(`${DIALOG} ${not}`)
+  await gone()
+  expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
   expect(complaints).toEqual([])
   await page.close()
 })

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vite-plus/test'
 import { userEvent } from 'vite-plus/test/browser/context'
 import { defineSurface, useSurfaceContext, useSurfaces } from '../../src/index'
 import type { SurfaceContext } from '../../src/index'
-import { app, Ask, isEmpty, rests, root, shows, start, texts, transition, until } from './setup'
+import { app, Ask, click, isEmpty, rests, root, shows, start, texts, transition, until } from './setup'
 
 /** The context of each presentation, in the order of opening. */
 const contexts: SurfaceContext[] = []
@@ -249,5 +249,38 @@ describe('useSurfaceContext()', () => {
   it('throws outside of a surface', () => {
     start()
     expect(() => app.runWithContext(() => useSurfaceContext())).toThrow('inside a surface')
+    expect(() => app.runWithContext(() => useSurfaceContext({ optional: false }))).toThrow('inside a surface')
+  })
+
+  it('with `optional`, a window and its content stand in a page too', async () => {
+    /** Both ways to ask, for each component that has asked. */
+    const asked: unknown[][] = []
+    const Window = defineComponent({
+      setup(_, { slots }) {
+        const surface = useSurfaceContext({ optional: true })
+        asked.push([surface, surface && useSurfaceContext()])
+        return () => h('article', { 'data-open': surface?.open.value ?? 'in a page' }, slots.default?.())
+      }
+    })
+    const Form = defineComponent({
+      setup() {
+        const surface = useSurfaceContext<string>({ optional: true })
+        asked.push([surface, surface && useSurfaceContext()])
+        return () => h('section', [h('b', 'form'), surface && h('button', { onClick: () => surface.resolve('answer') })])
+      }
+    })
+    start(Window, { page: () => h(Window, () => h(Form)) })
+    expect(asked).toEqual([[undefined, undefined], [undefined, undefined]])
+    expect(root.querySelector('main article')?.getAttribute('data-open')).toBe('in a page')
+    expect(root.querySelector('main button')).toBeNull()
+
+    const result = defineSurface(Form).open()
+    await shows('form', 'form')
+    const [ofWindow = [], ofForm = []] = asked.slice(2)
+    expect(ofWindow[0]).toBeDefined()
+    for (const context of [ofWindow[1], ...ofForm]) expect(context).toBe(ofWindow[0])
+    expect(root.querySelector(':scope > article')?.getAttribute('data-open')).toBe('true')
+    click('article button')
+    expect(await result).toEqual({ status: 'resolved', value: 'answer' })
   })
 })
