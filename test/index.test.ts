@@ -80,6 +80,43 @@ describe('defineSurface', () => {
   })
 })
 
+describe('with `once`', () => {
+  it('a second open() opens nothing and gives the answer of the first', async () => {
+    const [onOpen, onClose] = [vi.fn(), vi.fn()]
+    const app = install({ ssr: false, onOpen, onClose })
+    const confirm = defineSurface(Confirm, { once: true })
+    const answers = [confirm.open({ message: 'first' }), confirm.open({ message: 'second' }, { mode: 'replace', presentation: false })]
+    expect(stackOf(app).value.map(({ content, mode }) => [content.props, mode])).toEqual([[{ message: 'first' }, 'stack']])
+    stackOf(app).value[0]?.resolve(true)
+    expect(await Promise.all(answers)).toEqual([{ status: 'resolved', value: true }, { status: 'resolved', value: true }])
+    expect([onOpen.mock.calls.length, onClose.mock.calls.length]).toEqual([1, 1])
+    void confirm.open({ message: 'third' })
+    expect(stackOf(app).value.map(({ content }) => content.props)).toEqual([{ message: 'third' }])
+  })
+
+  it('finds the open one below others, and leaves another surface with the same component alone', () => {
+    const app = install()
+    const confirm = defineSurface(Confirm, { once: true })
+    void confirm.open()
+    void defineSurface(Confirm, { once: true }).open()
+    void defineSurface(Banner).open()
+    void confirm.open()
+    expect(componentsOf(app)).toEqual([Confirm, Confirm, Banner])
+  })
+
+  it('works by name, for a component without defineSurface(), and for one call', () => {
+    const app = install({ ssr: false, surfaces: { confirm: defineSurface(Confirm, { once: true }) } })
+    const open = app.runWithContext(useSurfaces).open as (what: string | Component, props?: object, options?: object) => Promise<unknown>
+    for (let n = 0; n < 2; n++) {
+      void open('confirm')
+      void open(Banner, {}, { once: true })
+    }
+    expect(componentsOf(app)).toEqual([Confirm, Banner])
+    void open('confirm', {}, { once: false })
+    expect(componentsOf(app)).toEqual([Confirm, Banner, Confirm])
+  })
+})
+
 describe('useSurfaces', () => {
   it('opens a component without defineSurface', async () => {
     const app = install()

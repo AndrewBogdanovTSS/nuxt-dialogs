@@ -16,6 +16,7 @@ declare global {
 
   const RenameForm: typeof import('../generated/RenameForm.vue').default
   const AddressForm: Form
+  const SignIn: Form
   const SpringOffer: Form
   const SizeGuide: Form
   const ShopFilters: Form

@@ -46,6 +46,19 @@ The rules:
    and `isActive` (DEC-0007) of other surfaces do not see it. Its own are false. `closeAll()` closes it
    after the stack. Navigation and a lost anchor close it like any other surface.
 
+The option `once` says that a surface opens one time only. It is not a rule of the stack, because it looks at which surface
+that is, and the stack knows nothing of its content:
+
+- An `open()` while the surface is open or still loading opens nothing. It gives the promise of the open one, so both callers
+  get the same answer, and the listeners hear of one surface. Its props and its other options do not count.
+- The surface is the same when `defineSurface()` returned it. A component that `useSurfaces().open()` opens without that
+  is the same component.
+- After the first one has closed, `open()` opens it again, also during the leave transition of the first.
+- For a surface with one instance (DEC-0006) it wins over rule 7: the first one stays, with what the user has typed in it.
+  Whoever says `once` does not want to lose that to a second click.
+- The model of a `<SurfaceHost>` is no second `open()`. It opens the surface of its own place.
+- It is off by default. A click on another product is a new surface, and nobody would see why it does not come.
+
 The stack belongs to one Nuxt app and never to a module: on the server, requests share modules. A call in
 a component reaches the app of that component. A call outside of one, such as in an event handler,
 reaches the app that was installed last in the browser page. On the server it opens nothing:
@@ -60,5 +73,6 @@ only a `<SurfaceHost>` does that there (DEC-0006).
 - The Nuxt hooks `surface:open` and `surface:close` tell the app of every surface once, detached ones too, and
   never on the server. An error in a listener goes to the app, and the stack goes on.
 - `test/stack.test.ts` covers the modes and the nine rules. The second half of rule 7 is in
-  `test/browser/keep-mounted.browser.ts`. The evidence step `coverage` fails when a line or a branch of
+  `test/browser/keep-mounted.browser.ts`, and `once` is there, in `test/index.test.ts` and in
+  `test/browser/loading.browser.ts`. The evidence step `coverage` fails when a line or a branch of
   the stack has no test there.

@@ -170,6 +170,7 @@ They go to `defineSurface()`, and `open()` takes them too. There they win.
 | `anchor` | [The element that it stands at](#at-an-element): an element, a ref or a function | Over the page |
 | `closeOnNavigation` | `false` keeps it open on a new path | `true` |
 | `closeOnBack` | `true` lets [the Back button](#the-back-button) close it | `false` |
+| `once` | `true`: an `open()` while it is open [opens no second one](#a-second-click) | `false` |
 | `whileLoading` | [What shows while the content loads](#slow-content) | `'hide'` |
 
 A surface also has `close()`, and `isOpen` and `isLoading`, which are reactive. `useSurfaces()` is for all of them: `open()` for
@@ -260,8 +261,22 @@ export default defineNuxtConfig({
 })
 ```
 
-The page stays usable while a surface loads. A button that opens one should do nothing while `isLoading` is true, or a second
-click opens a second one.
+The page stays usable while a surface loads, so somebody can click its button again.
+
+### A second click
+
+Each `open()` opens a surface, one above the other. With `once`, a second one opens nothing while the first is open or loading:
+
+```ts
+const signIn = defineSurface(SignIn, { once: true })
+
+void signIn.open()
+const answer = await signIn.open() // the answer of the first one
+```
+
+- The props and the other options of the second call do not count.
+- When the first one has closed, `open()` opens the surface again.
+- It wins over a `<SurfaceHost>` with [one instance](#in-the-page), where a second `open()` takes the place of the first otherwise.
 
 ### By name
 

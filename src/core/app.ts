@@ -83,6 +83,11 @@ const createAppSurfaces = ({ ssr = false, onOpen, onClose, surfaces = {}, ...nam
     if (ssr && !host) return nowhere.open<Value>({ ...opening, ownProps })
     const defined: SurfaceOptions = surface ? { ...definitionOf(surface).options } : {}
     const options = { ...defined, ...own }
+    // Not for the model of a host: that opens the surface of its own place
+    const known = options.once && !host
+      ? stack.entries.filter(({ content }) => content.surface === surface && content.component === opening.component).at(-1)
+      : undefined
+    if (known) return known as SurfaceEntry<SurfaceContent, Value>
     const place = host ?? places.named(surface)
 
     // First of all: a wrong name is an error, and nothing has changed then

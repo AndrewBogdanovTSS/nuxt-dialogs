@@ -91,6 +91,24 @@ describe('a surface whose code is loading', () => {
     }
   })
 
+  it('with `once`, opens one time for two clicks, and again while the first is leaving', async () => {
+    start(Box)
+    const { component, load } = lazily(Content)
+    const lazy = defineSurface(component, { once: true })
+    const first = lazy.open()
+    await until(() => expect(lazy.isLoading).toBe(true))
+    const second = lazy.open({ text: 'second' })
+    load()
+    await shows('content')
+    const leaves = transition('leave', 'article')
+    lazy.close()
+    expect(await Promise.all([first, second])).toEqual([{ status: 'dismissed', reason: 'close' }, { status: 'dismissed', reason: 'close' }])
+    await leaves
+    void lazy.open({ text: 'again' })
+    await shows('content', 'again')
+    await shows('again')
+  })
+
   it('says so in `isLoading`, until the content is there or the surface closes', async () => {
     start(Box)
     const { component, load } = lazily(Content)

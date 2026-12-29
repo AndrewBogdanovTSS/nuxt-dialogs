@@ -148,6 +148,19 @@ describe('one instance', () => {
     expect(links.isOpen).toBe(true)
   })
 
+  it('with `once` the first stays, with what the user has typed', async () => {
+    start(undefined, { page: kept() })
+    const first = links.open({ title: 'one' })
+    await showsUp()
+    const input = section().querySelector('input')
+    if (input) input.value = 'typed'
+    const second = links.open({ title: 'two' }, { once: true })
+    await rests()
+    expect([title(), section().querySelector('input')?.value, stack().length]).toEqual(['one', 'typed', 1])
+    links.close()
+    expect(await Promise.all([first, second])).toEqual([{ status: 'dismissed', reason: 'close' }, { status: 'dismissed', reason: 'close' }])
+  })
+
   it('holds in one tick, and before the host is there', async () => {
     const isPage = ref(false)
     start(undefined, { mount: false, page: () => isPage.value ? kept()() : null })
