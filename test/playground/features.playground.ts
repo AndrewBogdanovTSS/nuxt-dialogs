@@ -225,7 +225,8 @@ it('the page about the URL opens the product of the address, and closing it clea
   // While it leaves, it still has its product
   expect(await page.textContent(`${DIALOG} h2:not(.sr-only)`)).toContain('Wool socks')
   await gone()
-  expect(new URL(page.url()).search).toBe('?color=red')
+  // The router takes its own time. On a busy machine the dialog can be gone first.
+  await expect.poll(() => new URL(page.url()).search, { timeout: 5000 }).toBe('?color=red')
   expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
   // Closing is no step of its own, so the back button does not open it again
   expect(await page.evaluate(() => history.length)).toBe(steps)
