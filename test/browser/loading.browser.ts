@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { page } from 'vite-plus/test/browser/context'
 import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/index'
 import type { SurfaceContext, SurfaceOptions } from '../../src/index'
-import { app, isEmpty, root, serve, shows, start, startWith, style, texts, transition, until } from './setup'
+import { app, isEmpty, rests, root, serve, shows, start, startWith, style, texts, transition, until } from './setup'
 
 const contexts = new Map<string, SurfaceContext>()
 
@@ -100,12 +100,14 @@ describe('a surface whose code is loading', () => {
     const second = lazy.open({ text: 'second' })
     load()
     await shows('content')
+    await rests()
     const leaves = transition('leave', 'article')
     lazy.close()
     expect(await Promise.all([first, second])).toEqual([{ status: 'dismissed', reason: 'close' }, { status: 'dismissed', reason: 'close' }])
     await leaves
+    expect(texts()).toEqual(['content'])
     void lazy.open({ text: 'again' })
-    await shows('content', 'again')
+    expect(lazy.isOpen).toBe(true)
     await shows('again')
   })
 
