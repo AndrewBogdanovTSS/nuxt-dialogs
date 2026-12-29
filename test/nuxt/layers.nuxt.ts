@@ -38,6 +38,28 @@ describe('an app made of layers', async () => {
     await page.close()
   })
 
+  it('gives a component of the layer below the surface that overrides its own, without an import', async () => {
+    const { page, complaints } = await openPage(url('/'))
+    const state = async () => (await page.textContent('#state'))?.trim()
+    expect(await state()).toBe('false  none')
+    await page.click('#remove')
+    expect(await page.textContent('body > .shop-modal > .brand h2')).toBe('By import?')
+    expect(await state()).toBe('true remove none')
+    await page.click('#keep')
+    await page.waitForSelector('.brand', { state: 'detached' })
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('leaves a name to the browser that this has too', async () => {
+    const { page, complaints } = await openPage(url('/'))
+    page.on('dialog', (dialog) => void dialog.accept())
+    await page.click('#ask-browser')
+    expect(await page.textContent('#state')).toContain('true')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
   it('takes the others from the layer below', async () => {
     const { page, complaints } = await openPage(url('/'))
     await page.click('#show')

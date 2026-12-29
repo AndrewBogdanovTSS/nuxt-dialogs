@@ -29,5 +29,12 @@ const { result, show } = useResult()
         <code>{{ opens }}</code>
       </li>
     </ul>
+    <p>
+      In a Nuxt app each name is an auto-import too. This page imports nothing and has <code>colors.open()</code>, <code>close()</code> and
+      <code>isOpen</code>. When a layer and the app have the same name, that is the surface of the app.
+    </p>
+    <button class="button" @click="show(colors.open({ colors: ['Black', 'White'] }))">
+      {{ colors.isOpen ? 'It is open' : 'Choose without the name' }}
+    </button>
   </ExamplePage>
 </template>

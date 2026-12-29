@@ -25,5 +25,6 @@ const ask = async () => {
   <button id="show-by-name" @click="open('notice')">
     Show by name
   </button>
+  <ByImport />
   <output>{{ answer }}</output>
 </template>

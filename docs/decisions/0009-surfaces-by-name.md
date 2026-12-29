@@ -6,6 +6,7 @@ supersedes: null
 invariants:
   - A surface opens by its name with its own options, and the types of its props and of its answer are those of its component; enforced by `pnpm evidence`.
   - A name that nobody has registered is an error in the types and when it opens; enforced by `pnpm evidence`.
+  - In a Nuxt app a name is the same surface as an auto-import and in `open()`, also in a component of a layer below; enforced by `pnpm evidence`.
 review_by: 2027-12-28
 enforce_owner: Andrii Bohdanov
 ---
@@ -39,8 +40,25 @@ export const rename = defineSurface(LazyRenameForm, { presentation: 'panel' })
 - `createHoverboard({ surfaces })` takes the exports. The Nuxt module gives it those of `app/surfaces.ts`, and declares their types.
 - Each Nuxt layer can have such a file. For a name that two of them have, the one of the app or of the higher layer wins, as with
   components.
+- In a Nuxt app each export is an auto-import too, so `rename.open()`, `rename.close()` and `rename.isOpen` need no import. Nuxt
+  treats the file like one with composables: the highest layer that has the name wins, everywhere, and a new export counts
+  at once in development. An app that has turned that off with `imports: { scan: false }` has only the names.
 - On the server `open()` opens nothing, with the reason `ssr`, whatever the name is. A call there can come without its app, so it
   cannot tell a wrong name.
+
+### The auto-imports
+
+An import from the file of a layer skips the surface with which the app overrides that name, and `content.name` is empty then.
+Before the auto-imports, only `open('rename')` found the right one, and it has no `close()` and no `isOpen`.
+
+- **The name is an auto-import of the app already,** such as a composable `rename`. In one layer the composable stays, and Nuxt warns
+  about the two. What worked before the surface came goes on working. Between two layers the higher one wins, whatever it has.
+- **The browser has the name,** such as `confirm`. The surface is no auto-import then. Otherwise `confirm('Sure?')` would call the
+  surface everywhere in the app, and TypeScript would not notice: it sees the function of the browser. The module has a list of
+  these names. The surface still opens by its name.
+- **The component has a prop with the name of its surface,** such as `product`. In a template both names are in one type, so the
+  type of the surface would need itself. `defineSurface()` gives an interface, `SurfaceOf`, which TypeScript opens later.
+- **There is no alias of our own for an explicit import.** `#imports` of Nuxt has the same names, and the same layer wins there.
 
 ### What else was possible
 
@@ -62,4 +80,6 @@ are, and the types too.
 - Without Nuxt, `surfaces.ts` cannot stand next to a `surfaces.d.ts`: TypeScript ignores the second one then. The README of
   0.1.0 used that name for the types of the presentations, and now it says `hoverboard.d.ts`.
 - In development, Nuxt starts again when such a file comes or goes.
-- To close a surface by its name, an app looks for it in `stack`. A function for that can come when somebody needs it.
+- Without Nuxt, to close a surface by its name, an app looks for it in `stack`. A function for that can come when somebody needs it.
+- The names of the exports are in the whole app now. A short one, such as `menu`, can meet a variable that somebody forgot to
+  declare. That is the same with every composable.

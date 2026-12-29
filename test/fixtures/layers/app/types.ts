@@ -21,6 +21,14 @@ void useSurfaces().open('notice')
 void useSurfaces().open('confirm')
 // @ts-expect-error no layer has it
 void useSurfaces().open('cart')
+// As an auto-import: the same two
+void remove.open({ message: 'Delete?' })
+void notice.open({ notice: 'Its component has a prop of this name' })
+// @ts-expect-error the prop is a string
+void notice.open({ notice: 1 })
+export const isOpen: boolean = remove.isOpen
+// @ts-expect-error `message` is missing
+void remove.open()
 void SurfaceHost({ surface: confirm })
 // @ts-expect-error `surface` is missing
 void SurfaceHost({})

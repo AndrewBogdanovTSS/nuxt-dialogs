@@ -4,7 +4,7 @@ import type { Component } from 'vue'
 import { currentSurfaces } from './core/app'
 import { setDefinition } from './core/definition'
 import { isLoading } from './core/loading'
-import type { Surface, SurfaceOptions, SurfaceProps, Surfaces, SurfaceValue } from './core/types'
+import type { Surface, SurfaceOf, SurfaceOptions, SurfaceProps, Surfaces, SurfaceValue } from './core/types'
 
 export { createHoverboard } from './core/hoverboard'
 export type { HoverboardOptions } from './core/hoverboard'
@@ -16,7 +16,7 @@ export { beginNavigation, dismissAll, setLeaving } from './core/navigation'
 export type { HoverboardRouter, NavigationRoute } from './core/navigation'
 export type { SurfaceEntry, SurfaceMode, SurfaceResult, SurfaceStackOptions, DismissReason } from './core/stack'
 export type {
-  ContentSize, NamedSurfaces, Surface, SurfaceBreakpoints, SurfaceContent, SurfaceName, SurfaceOptions, SurfacePresentation, SurfacePresentations, SurfaceProps, Surfaces, SurfaceSizes, SurfaceValue, SizeName,
+  ContentSize, NamedSurfaces, Surface, SurfaceBreakpoints, SurfaceContent, SurfaceName, SurfaceOf, SurfaceOptions, SurfacePresentation, SurfacePresentations, SurfaceProps, Surfaces, SurfaceSizes, SurfaceValue, SizeName,
   PresentationName, PresentationProps
 } from './core/types'
 
@@ -26,7 +26,7 @@ export type {
  */
 export const defineSurface = <C extends Component>(
   component: C, defaults: SurfaceOptions = {}
-): Surface<SurfaceProps<C>, SurfaceValue<C>> => {
+): SurfaceOf<C> => {
   const own = () => currentSurfaces().stack.value.filter(({ content }) => content.surface === surface)
   // A `ref` would wrap it otherwise, and a `<SurfaceHost>` would not know it any more
   const surface: Surface<SurfaceProps<C>, SurfaceValue<C>> = markRaw({

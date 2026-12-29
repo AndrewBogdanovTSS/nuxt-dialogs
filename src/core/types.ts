@@ -132,7 +132,11 @@ export interface SurfaceContent {
   readonly whileLoading?: WhileLoading
 }
 
+declare const TYPES: unique symbol
+
 export interface Surface<Props = any, Value = unknown> {
+  /** Never there. A `<SurfaceHost>` reads both types from it: those of `open()` depend on whether a prop is required. */
+  readonly [TYPES]?: { props: Props, value: Value }
   /** Options given here win over those of `defineSurface`. */
   // A method and not a property, so that a surface fits where the type of its props is not known
   open(this: void, ...args: OpenArguments<Props>): Promise<SurfaceResult<Value>>
@@ -143,6 +147,13 @@ export interface Surface<Props = any, Value = unknown> {
   /** It is open, and its content is not there yet. Reactive. */
   readonly isLoading: boolean
 }
+
+/**
+ * What `defineSurface()` gives for a component. An interface, because TypeScript looks into it only when somebody uses
+ * it. The surface of a Nuxt app is a global name, and its component can have a prop of that name: the type of the one
+ * would need the type of the other otherwise, and both would be `any`.
+ */
+export interface SurfaceOf<C> extends Surface<SurfaceProps<C>, SurfaceValue<C>> {}
 
 export interface Surfaces {
   /** Opens a component, or a surface by the name that the app has given it. */
