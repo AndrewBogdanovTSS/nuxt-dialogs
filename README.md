@@ -376,6 +376,8 @@ that. When the address should say what is open, use [a query](#in-the-page) inst
 - **`keep-mounted`** adds its content to the HTML of every page that it stands on, and keeps what the user typed.
 - **The focus, the keys and the place** belong to the presentation. The ones to copy have tests in Chromium, and the main ones
   in the engines of Firefox and Safari too. Nobody has tried them on a real iPhone or Mac.
+- **A modal `<dialog>`** makes the rest of the page inert, a cookie banner or a chat of somebody else too. For a page with such
+  widgets there is [another window to copy](docs/presentations.md#widgets-of-somebody-else).
 - **Vue 3.5 or newer**, and Nuxt 4 for the module.
 - **A build tool** that knows `process.env.NODE_ENV`, such as Vite, webpack or Nuxt. The warnings of the package are only in
   development.
@@ -393,7 +395,8 @@ pnpm playground
 ```
 
 The package needs no library for its dialogs, and it works with the one you have. The second playground shows that with
-[`reka-ui`](https://reka-ui.com). It is a Nuxt app over the first one as a layer, and replaces two components.
+[`reka-ui`](https://reka-ui.com). It is a Nuxt app over the first one as a layer, and replaces two components. One page is only
+there: a modal that leaves the widgets of somebody else usable.
 [It has a site too](https://andrewbogdanovtss.github.io/vue-hoverboard/reka-ui/):
 
 ```bash

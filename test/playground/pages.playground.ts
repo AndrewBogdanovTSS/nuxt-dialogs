@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import type { Page } from 'playwright'
 import { describe, expect, it } from 'vite-plus/test'
 import { breakpoints } from '../../playground/base/breakpoints'
-import { BASE, BUTTON, isNative, modals, pages, pagesRoot } from './static'
+import { BASE, BUTTON, isNative, modals, pages, sourceOf } from './static'
 import { address, DIALOG, href, newPage, visit, WIDE } from './visit'
 
 /** A sheet touches both sides and the bottom, a panel the right side, and a modal nothing. */
@@ -15,7 +15,7 @@ describe('every page', () => {
     expect(await page.locator('main h1').count()).toBe(1)
     expect(await page.locator(`nav a[${href(name)}]`).count()).toBe(1)
     const lines = (text: string | null) => text?.replaceAll('\r\n', '\n').trim()
-    if (name !== '') expect(lines(await page.textContent('details pre'))).toBe(lines(readFileSync(`${pagesRoot}/${name}.vue`, 'utf8')))
+    if (name !== '') expect(lines(await page.textContent('details pre'))).toBe(lines(readFileSync(sourceOf(name), 'utf8')))
     expect(complaints).toEqual([])
     await page.close()
   })
@@ -54,7 +54,7 @@ describe.each(modals)('the modal of /$name', ({ name, role, first }) => {
     expect(await page.textContent(`${DIALOG} h2:not(.sr-only)`)).toContain(label)
     await expect.poll(focused).toBe(first)
     // A screen reader does not find the page behind. The element of the browser does that by itself.
-    if (!isNative) expect(await page.locator('#__nuxt').getAttribute('aria-hidden')).toBe('true')
+    if (!isNative) expect(await page.locator('#__nuxt').evaluate((app: HTMLElement) => app.inert || app.ariaHidden === 'true')).toBe(true)
     for (const key of ['Shift+Tab', ...Array.from({ length: 8 }, () => 'Tab')]) {
       await page.keyboard.press(key)
       // The browser itself, with its address bar, is a stop of the native element
