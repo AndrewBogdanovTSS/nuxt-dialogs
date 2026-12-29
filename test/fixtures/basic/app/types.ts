@@ -33,6 +33,13 @@ void confirm.open({ message: 'Delete?' }, { presentation: 'panel' })
 void confirm.open({ message: 'Delete?' }, { presentation: { base: false, lg: 'modal' } })
 // @ts-expect-error nobody has registered it
 void confirm.open({ message: 'Delete?' }, { presentation: 'drawer' })
+// The props of a window come from its component, also behind a `Lazy` name
+void confirm.open({ message: 'Delete?' }, { presentation: 'modal', presentationProps: { size: 'lg' } })
+void confirm.open({ message: 'Delete?' }, { presentation: 'panel', presentationProps: { side: 'left' } })
+// @ts-expect-error no window has such a prop
+void confirm.open({ message: 'Delete?' }, { presentationProps: { sise: 'lg' } })
+// @ts-expect-error there is no such side
+void confirm.open({ message: 'Delete?' }, { presentationProps: { side: 'top' } })
 // @ts-expect-error there is no such breakpoint
 void confirm.open({ message: 'Delete?' }, { presentation: { base: 'panel', xl: 'modal' } })
 void confirm.open({ message: 'Delete?' }, { whileLoading: 'sm' })

@@ -7,7 +7,7 @@ import { KeptSurface, StackHost } from './host'
 import type { Place } from './places'
 import { isByWidth } from './presentation'
 import type { SurfaceResult } from './stack'
-import type { Surface } from './types'
+import type { PresentationProps, Surface } from './types'
 
 export interface SurfaceHostProps<Props, Value = unknown> {
   /** What `defineSurface` returned. */
@@ -15,7 +15,7 @@ export interface SurfaceHostProps<Props, Value = unknown> {
   /** Props for the surface. Those that `open()` gets win. */
   props?: Partial<Props>
   /** Props for its presentation. They win over those of `defineSurface()`, and those that `open()` gets win over them. */
-  presentationProps?: Record<string, unknown>
+  presentationProps?: PresentationProps
   /**
    * The closed surface is hidden and not removed, so its content is in the page and in the HTML of the
    * server. There is one instance: opening it again replaces it.

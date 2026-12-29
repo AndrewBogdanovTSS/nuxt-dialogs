@@ -79,6 +79,10 @@ export default defineNuxtRouteMiddleware((to, from) => {
 
 const keys = (names: object) => Object.keys(names).map((name) => `${JSON.stringify(name)}: true`).join(', ')
 
+/** Nuxt itself knows the component of a layer that wins, and the one behind a `Lazy` name. */
+const components = (presentations: Record<string, string>) => Object.entries(presentations)
+  .map(([name, component]) => `${JSON.stringify(name)}: typeof import('#components')[${JSON.stringify(component)}]`).join(', ')
+
 const sizeNames = (sizes: Required<ModuleOptions>['sizes']) => Object.entries(sizes)
   .map(([presentation, own]) => `${JSON.stringify(presentation)}: ${Object.keys(own).map((name) => JSON.stringify(name)).join(' | ') || 'never'}`)
   .join(', ')
@@ -93,7 +97,7 @@ const types = ({ presentations, breakpoints, sizes }: Required<ModuleOptions>, f
 type Named = ${exportsOf(files)}
 
 declare module '${ENTRY}' {
-  interface SurfacePresentations { ${keys(presentations)} }
+  interface SurfacePresentations { ${components(presentations)} }
   interface SurfaceBreakpoints { ${keys(breakpoints)} }
   interface SurfaceSizes { ${sizeNames(sizes)} }
   interface NamedSurfaces extends Named {}

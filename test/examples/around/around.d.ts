@@ -7,6 +7,7 @@ import type { Surface } from 'vue-hoverboard'
 import type { ModuleOptions } from 'vue-hoverboard/nuxt'
 
 type Form = DefineComponent<object, object, object, object, object, object, object, { dismiss: () => void }>
+type Window = DefineComponent<{ title: string }>
 
 declare global {
   const defineSurface: typeof import('vue-hoverboard').defineSurface
@@ -44,5 +45,5 @@ declare module 'vue' {
 
 // `modal`, `panel` and `lg` are not here: the README declares them in an example of its own
 declare module 'vue-hoverboard' {
-  interface SurfacePresentations { popover: true, banner: true }
+  interface SurfacePresentations { popover: Window, banner: Window }
 }

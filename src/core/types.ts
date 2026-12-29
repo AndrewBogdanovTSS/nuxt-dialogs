@@ -26,13 +26,24 @@ export type SurfaceValue<C> =
 export type OpenArguments<Props> =
   {} extends Props ? [props?: Props, options?: SurfaceOptions] : [props: Props, options?: SurfaceOptions]
 
-/** The names that the app has registered, as keys. The Nuxt module fills it, and an app without Nuxt does so itself. */
+/**
+ * The names that the app has registered, each with the type of its component, or with `true` when its props do not
+ * matter. The Nuxt module fills it, and an app without Nuxt does so itself.
+ */
 export interface SurfacePresentations {}
 
 /** The names of the breakpoints, as keys. Filled like the presentations. */
 export interface SurfaceBreakpoints {}
 
 export type PresentationName = 'adaptive' | keyof SurfacePresentations
+
+/** None is required: `defineSurface()`, the host and `open()` give them together. */
+type PropsOfWindow<Registered> = Registered extends true ? Record<string, unknown> : Partial<SurfaceProps<Registered>>
+
+/** The props of any registered presentation. It does not follow the name that a surface chooses. */
+export type PresentationProps = keyof SurfacePresentations extends never
+  ? Record<string, unknown>
+  : PropsOfWindow<SurfacePresentations[keyof SurfacePresentations]>
 
 /**
  * One name, or `false` for nothing around the surface: its CSS can follow the width of the screen. Or names
@@ -67,7 +78,7 @@ export interface SurfaceOptions {
   /** What stands around the surface. `adaptive` by default. */
   presentation?: SurfacePresentation
   /** Props for the presentation, such as a size. Those of `defineSurface()`, of the `<SurfaceHost>` and of `open()` merge. */
-  presentationProps?: Record<string, unknown>
+  presentationProps?: PresentationProps
   /** How the surface joins the others. `stack` by default. */
   mode?: SurfaceMode
   /**
