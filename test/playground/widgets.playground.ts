@@ -7,7 +7,7 @@ import { DIALOG, visit, WIDE } from './visit'
 
 const CHAT = '.their-chat'
 /** The chat covers a part of the window here, and stands beside it on the wide screen. */
-const LOW = { width: 400, height: 500 }
+const LOW = { width: 400, height: 420 }
 
 // Only the second playground has the page: a native modal makes the chat inert
 describe.runIf(!isNative).each([['Chromium', chromium], ['Firefox', firefox], ['Safari', webkit]])('a chat above a modal in the engine of %s', (_name, engine) => {
@@ -38,11 +38,14 @@ describe.runIf(!isNative).each([['Chromium', chromium], ['Firefox', firefox], ['
     return { ...visited, toggleChat, isOpen, press }
   }
 
-  it.each([['above', LOW], ['beside', WIDE]])('a click in the chat %s the window works and leaves it open, and one on the backdrop closes it', async (_where, viewport) => {
+  it.each([['above', LOW], ['beside', WIDE]])('a click in the chat %s the window works and leaves it open, and one on the backdrop closes it', async (where, viewport) => {
     const { page, complaints, open, gone, result, focused, toggleChat, isOpen } = await start(viewport)
     await toggleChat()
     await open()
     await expect.poll(focused).toBe('text')
+    const [chat, window] = await Promise.all([CHAT, DIALOG].map(async (selector) => page.locator(selector).boundingBox()))
+    if (!chat || !window) throw new Error('One of them is not in the page')
+    expect(chat.y < window.y + window.height && chat.x < window.x + window.width).toBe(where === 'above')
     await page.click(`${CHAT} input`)
     await page.keyboard.type('Where is my order?')
     await page.click(`${CHAT} button`)
