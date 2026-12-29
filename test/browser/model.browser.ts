@@ -137,6 +137,18 @@ describe('open() of the surface', () => {
   })
 })
 
+it('with `once`, the model still opens the surface of its own place', async () => {
+  const once = defineSurface(Product, { once: true })
+  begin(() => isOpen.value ? h(SurfaceHost, { surface: once, open: true, props: { id: 'host' } }) : null)
+  void once.open({ id: 'before' })
+  await shows('before')
+  isOpen.value = true
+  await shows('host', 'before')
+  void once.open({ id: 'after' })
+  await settles()
+  expect(texts()).toEqual(['host', 'before'])
+})
+
 describe('the props of the host', () => {
   /** As with a query: the id and the state are one thing, and both go at once. */
   const byQuery = (more: object = {}) => {

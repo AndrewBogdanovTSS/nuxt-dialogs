@@ -97,6 +97,11 @@ export interface SurfaceOptions {
    */
   closeOnBack?: boolean
   /**
+   * An `open()` while the surface is open or loading opens nothing, and gives the answer of the open one. Its props
+   * and its other options do not count. False by default.
+   */
+  once?: boolean
+  /**
    * What the user sees while the code or the data of the content is loading. `hide` by default: nothing, and
    * then the whole surface. `show`: its window at once, and `useSurfaceContext()` says `isLoading` there. With a
    * size, the window comes in at once too, and an empty element of that size stands in for the content. The

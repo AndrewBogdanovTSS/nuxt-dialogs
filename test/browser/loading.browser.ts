@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { page } from 'vite-plus/test/browser/context'
 import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/index'
 import type { SurfaceContext, SurfaceOptions } from '../../src/index'
-import { app, isEmpty, root, serve, shows, start, startWith, style, texts, transition, until } from './setup'
+import { app, isEmpty, rests, root, serve, shows, start, startWith, style, texts, transition, until } from './setup'
 
 const contexts = new Map<string, SurfaceContext>()
 
@@ -89,6 +89,26 @@ describe('a surface whose code is loading', () => {
       slow.close()
       await isEmpty()
     }
+  })
+
+  it('with `once`, opens one time for two clicks, and again while the first is leaving', async () => {
+    start(Box)
+    const { component, load } = lazily(Content)
+    const lazy = defineSurface(component, { once: true })
+    const first = lazy.open()
+    await until(() => expect(lazy.isLoading).toBe(true))
+    const second = lazy.open({ text: 'second' })
+    load()
+    await shows('content')
+    await rests()
+    const leaves = transition('leave', 'article')
+    lazy.close()
+    expect(await Promise.all([first, second])).toEqual([{ status: 'dismissed', reason: 'close' }, { status: 'dismissed', reason: 'close' }])
+    await leaves
+    expect(texts()).toEqual(['content'])
+    void lazy.open({ text: 'again' })
+    expect(lazy.isOpen).toBe(true)
+    await shows('again')
   })
 
   it('says so in `isLoading`, until the content is there or the surface closes', async () => {

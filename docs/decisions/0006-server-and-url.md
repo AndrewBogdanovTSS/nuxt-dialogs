@@ -91,7 +91,7 @@ Which host
 Both
 
 - There is one instance. A second `open()` dismisses the first with the reason `replaced` and passes
-  its props on.
+  its props on. With the option `once` (DEC-0003) it opens nothing, and the first stays.
 - The presentation has to be one name or `false`. The server does not know the screen width, so with
   names by breakpoint (DEC-0004) the surface renders in the browser only, and only while it is open,
   with a warning in development.
