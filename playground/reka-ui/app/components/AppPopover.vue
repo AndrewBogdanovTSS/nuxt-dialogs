@@ -7,10 +7,14 @@ defineProps<{
   title: string
 }>()
 const emit = defineEmits<{ dismiss: [] }>()
-const { open, anchor } = useSurfaceContext()
+const { open, anchor, isLoading } = useSurfaceContext()
 const box = useTemplateRef('box')
 useFocusReturn(box)
-/** While its content loads, the window is not in the page yet, and `reka-ui` has to wait for that. */
+/**
+ * While its content loads, the window is not in the page yet, and `reka-ui` has to wait for that. The first popover can
+ * come too early all the same: `reka-ui` loads a part of it late, and Vue does not wait for that. So it stays hidden and
+ * closed until the content is there. Otherwise it would be empty, and the focus would not find anything inside.
+ */
 const isInPage = ref(false)
 onMounted(() => {
   isInPage.value = true
@@ -26,8 +30,8 @@ const onOutside = (event: Event) => {
 </script>
 
 <template>
-  <div ref="box">
-    <PopoverRoot :open="open && isInPage" @update:open="onUpdate">
+  <div ref="box" :class="{ invisible: isLoading }">
+    <PopoverRoot :open="open && isInPage && !isLoading" @update:open="onUpdate">
       <PopoverAnchor :reference="anchor ?? undefined" />
       <PopoverContent
         force-mount align="end" :side-offset="8" :collision-padding="8" :aria-label="title"

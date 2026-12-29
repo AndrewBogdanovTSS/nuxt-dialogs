@@ -16,7 +16,7 @@ beforeAll(async () => {
 })
 afterAll(() => browser.close())
 
-export const newPage = (options: BrowserContextOptions) => browser.newPage(options)
+export const newPage = (options?: BrowserContextOptions) => browser.newPage(options)
 
 /** `build.ts` has built the playground once for all files, and serves it. */
 export const address = (page: string) => `${process.env.PLAYGROUND_ADDRESS}${page}`
@@ -24,7 +24,7 @@ export const address = (page: string) => `${process.env.PLAYGROUND_ADDRESS}${pag
 export const href = (page: string) => `href="${BASE}${page}"`
 
 /** In Chromium, unless the test brings another browser. */
-export const visit = async (name: string, viewport = NARROW, within = browser) => {
+export const visit = async (name: string, viewport = NARROW, within: Pick<Browser, 'newPage'> = browser) => {
   const page = await within.newPage({ viewport })
   page.setDefaultTimeout(5000)
   const complaints: string[] = []

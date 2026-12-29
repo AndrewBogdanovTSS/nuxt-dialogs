@@ -221,6 +221,37 @@ describe('what stands at an element', () => {
     await page.close()
   })
 
+  it('the cart waits for its content, and then takes the focus', async () => {
+    let load = () => {}
+    const loaded = new Promise<void>((resolve) => {
+      load = resolve
+    })
+    const { page, complaints, rests, gone, isInside } = await visit('presentations/popover', WIDE, {
+      newPage: async (options) => {
+        const slow = await newPage(options)
+        await slow.route('**/_nuxt/*.js', async (route) => {
+          const response = await route.fetch()
+          const body = await response.text()
+          // The page has the same text in the source that it shows, next to the name of the file
+          if (body.includes('Your cart') && !body.includes('MiniCart.vue')) await loaded
+          await route.fulfill({ response, body })
+        })
+        return slow
+      }
+    })
+    await page.click(BUTTON)
+    await page.waitForTimeout(500)
+    expect(await page.locator(DIALOG).filter({ visible: true }).count()).toBe(0)
+    load()
+    await page.waitForSelector(`${DIALOG} h2:text-is("Your cart")`)
+    await rests()
+    await expect.poll(isInside).toBe(true)
+    await page.keyboard.press('Escape')
+    await gone()
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
   it('the cart stays while a finger scrolls the page or a selection ends outside, and a tap outside closes it', async () => {
     const { page, complaints, open, gone, result } = await visit('presentations/popover', { width: 1280, height: 400 })
     const screen = await page.context().newCDPSession(page)
