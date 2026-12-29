@@ -30,9 +30,15 @@ export interface SurfaceContext<Value = unknown> {
 
 export const CONTEXT: InjectionKey<SurfaceContext> = Symbol('vue-hoverboard context')
 
-/** For a presentation and for any component inside a surface. Call it in `setup`. */
-export const useSurfaceContext = <Value = unknown>(): SurfaceContext<Value> => {
+/**
+ * For a presentation and for any component inside a surface. Call it in `setup`. Outside of a surface it throws. A
+ * component that can stand in a page too takes `{ optional: true }`, and gets `undefined` there.
+ */
+// A function and not an arrow, because the option decides about the type
+export function useSurfaceContext<Value = unknown>(options?: { optional?: false }): SurfaceContext<Value>
+export function useSurfaceContext<Value = unknown>(options: { optional?: boolean }): SurfaceContext<Value> | undefined
+export function useSurfaceContext({ optional = false }: { optional?: boolean } = {}): SurfaceContext | undefined {
   const context = inject(CONTEXT, undefined)
-  if (!context) throw new Error('useSurfaceContext() works only inside a surface')
-  return context as SurfaceContext<Value>
+  if (!context && !optional) throw new Error('useSurfaceContext() works only inside a surface')
+  return context
 }

@@ -162,6 +162,16 @@ resolve(true)
 // @ts-expect-error the value is a boolean
 resolve('yes')
 
+// Only with `optional` it may be missing
+useSurfaceContext().dismiss()
+useSurfaceContext({ optional: false }).dismiss()
+const surface = useSurfaceContext<boolean>({ optional: true })
+surface?.resolve(true)
+// @ts-expect-error the value is a boolean
+surface?.resolve('yes')
+// @ts-expect-error there may be no surface
+surface.dismiss()
+
 // A typed surface can go where any surface is expected, such as the content of the stack
 const { stack } = useSurfaces()
 const confirm = defineSurface(Confirm)
