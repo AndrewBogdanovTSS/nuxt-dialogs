@@ -21,13 +21,16 @@ type Opening = Pick<SurfaceContent, 'component' | 'props' | 'surface'>
 /** The surfaces of one app. */
 export interface AppSurfaces extends Surfaces {
   readonly ssr: boolean
-  /** `host` is the place that opens the surface itself. On the server only a host can open one. */
-  readonly openEntry: <Value>(opening: Opening, options?: SurfaceOptions, host?: Place) => SurfaceEntry<SurfaceContent, Value>
+  /**
+   * `own` are the options of this call, and they win over those of `defineSurface`. `host` is the place that opens
+   * the surface itself. On the server only a host can open one.
+   */
+  readonly openEntry: <Value>(opening: Opening, own?: SurfaceOptions, host?: Place) => SurfaceEntry<SurfaceContent, Value>
   /** Opens what `defineSurface` returned. */
   readonly openSurface: <Value>(surface: Surface<any, Value>, props?: object, options?: SurfaceOptions) => Promise<SurfaceResult<Value>>
   readonly places: Places
-  /** What stands around a surface with these options, at the width of this moment. */
-  readonly presentationOf: (options: SurfaceOptions) => SurfaceContent['presentation']
+  /** What stands around a surface with these options, at the width of this moment. The props of `open()` come apart. */
+  readonly presentationOf: (options: SurfaceOptions, ownProps?: object, ofHost?: object) => SurfaceContent['presentation']
   readonly whileLoadingOf: (options: SurfaceOptions) => WhileLoading
   /** The address is new already, and the page is still the one before, because the next one is loading. */
   readonly isLeaving: ShallowRef<boolean>
@@ -49,9 +52,13 @@ const createAppSurfaces = ({ ssr = false, onOpen, onClose, surfaces = {}, ...nam
   const places = createPlaces()
   const choose = createPresentations(names)
   const sizeOf = createSizes(names)
-  const presentationOf: AppSurfaces['presentationOf'] = ({ presentation, presentationProps }) => {
+  const presentationOf: AppSurfaces['presentationOf'] = ({ presentation, presentationProps }, ownProps, ofHost) => {
     const chosen = choose(presentation)
-    return chosen && { ...chosen, props: presentationProps }
+    // Copies: an object that changes later does not change the open window. Only the host can do that.
+    const defined = { ...presentationProps }
+    const own = { ...ownProps }
+    const propsWith = (ofHost?: object) => ({ ...defined, ...ofHost, ...own })
+    return chosen && { ...chosen, props: propsWith(ofHost), propsWith }
   }
   // Without a component there is no window, so no size either
   const hasWindow = (name: string | false): name is string => name !== false && Boolean(names.presentations?.[name])
@@ -71,12 +78,15 @@ const createAppSurfaces = ({ ssr = false, onOpen, onClose, surfaces = {}, ...nam
   const nameOf = (surface?: Surface) => (Object.keys(surfaces) as SurfaceName[]).find((name) => surfaces[name] === surface)
   const isOpen = (entry: object) => stack.entries.some((other) => other === entry)
 
-  const openEntry = <Value>(opening: Opening, options: SurfaceOptions = {}, host?: Place) => {
+  const openEntry = <Value>(opening: Opening, own: SurfaceOptions = {}, host?: Place) => {
     const { surface, props: ownProps } = opening
     if (ssr && !host) return nowhere.open<Value>({ ...opening, ownProps })
+    const defined: SurfaceOptions = surface ? { ...definitionOf(surface).options } : {}
+    const options = { ...defined, ...own }
+    const place = host ?? places.named(surface)
 
     // First of all: a wrong name is an error, and nothing has changed then
-    const presentation = presentationOf(options)
+    const presentation = presentationOf({ ...options, presentationProps: defined.presentationProps }, own.presentationProps, place?.presentationProps)
     const whileLoading = whileLoadingOf(options)
     const { mode, anchor, closeOnNavigation, closeOnBack } = options
 
@@ -94,7 +104,7 @@ const createAppSurfaces = ({ ssr = false, onOpen, onClose, surfaces = {}, ...nam
     const isLost = parent !== undefined && !isOpen(parent)
 
     const entry = stack.open<Value>(
-      { ...opening, name: nameOf(surface), props: { ...(host ?? places.named(surface))?.props, ...ownProps }, ownProps, presentation, closeOnNavigation, closeOnBack, whileLoading },
+      { ...opening, name: nameOf(surface), props: { ...place?.props, ...ownProps }, ownProps, presentation, closeOnNavigation, closeOnBack, whileLoading },
       { mode: hasReplaced ? 'stack' : mode, parent: isLost ? undefined : parent }
     )
     setOpener(entry, opener, isOpen)
@@ -102,10 +112,8 @@ const createAppSurfaces = ({ ssr = false, onOpen, onClose, surfaces = {}, ...nam
     return entry
   }
 
-  const openSurface: AppSurfaces['openSurface'] = <Value>(surface: Surface<any, Value>, props = {}, own?: SurfaceOptions) => {
-    const { component, options } = definitionOf(surface)
-    return openEntry<Value>({ component, props, surface }, { ...options, ...own }).result
-  }
+  const openSurface: AppSurfaces['openSurface'] = <Value>(surface: Surface<any, Value>, props = {}, own?: SurfaceOptions) =>
+    openEntry<Value>({ component: definitionOf(surface).component, props, surface }, own).result
 
   const open = (what: Component | string, props = {}, options?: SurfaceOptions) => {
     if (typeof what !== 'string') return openEntry({ component: what, props }, options).result

@@ -43,8 +43,12 @@ Which host
 - When several hosts name one surface, the one that came last takes it. An open surface stays in its host.
 - `props` are the props for the surface, and those that `open()` gets win. The type of `open()` does not
   know the host, so it still asks for each required prop.
+- `presentation-props` are the props for the window around the surface. From weak to strong: `defineSurface()`, the
+  host, `open()`. They merge one by one, and `undefined` in `open()` takes one away. What `defineSurface()` and
+  `open()` give is read once, when the surface opens. Only the host can change an open window.
 - In the stack and in the hooks, a surface has all the props it opened with, those of its host too. When
-  the host changes them later, the open surface gets the new ones, and the stack keeps the first.
+  the host changes them later, the open surface gets the new ones, and the stack keeps the first. The same holds
+  for the props of its window.
 - When a host unmounts, or `<KeepAlive>` puts its page aside, its open surface is dismissed with the
   reason `unmounted`.
 
@@ -55,7 +59,7 @@ Which host
   comes as the attribute `style`, so a presentation with `inheritAttrs: false` has to put it on its root. When it
   does not, the surface can open and stay hidden. In development the browser warns about that.
 - It joins the stack when it opens, like any other. When its leave transition has ended, it shows the
-  props of its host again.
+  props of its host again. Its window has those of the host too while it is closed, also on the server.
 - When its component fails while it is closed, the error goes to the app. The next `open()` tries a new
   component.
 

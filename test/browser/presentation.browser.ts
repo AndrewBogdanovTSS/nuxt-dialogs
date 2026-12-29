@@ -1,9 +1,9 @@
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, reactive, ref } from 'vue'
 import type { Component } from 'vue'
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
 import { page } from 'vite-plus/test/browser/context'
 import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/index'
-import { app, Ask, isEmpty, root, shows, startWith, transition, until, warnings } from './setup'
+import { app, Ask, isEmpty, rests, root, shows, startWith, transition, until, warnings } from './setup'
 
 const names: (string | null)[] = []
 
@@ -203,5 +203,118 @@ describe('in a `<SurfaceHost>`', () => {
     expect(around('one')).toBe('modal')
     void kept.open({ text: 'two' })
     expect(await first).toEqual({ status: 'dismissed', reason: 'replaced' })
+  })
+})
+
+describe('the props of the window', () => {
+  const panel = defineSurface(Ask, { presentation: 'panel', presentationProps: { title: 'defined', lang: 'en', dir: 'ltr' } })
+  const frame = () => {
+    const element = root.querySelector('article')
+    if (!element) throw new Error('no window')
+    return element
+  }
+  const given = () => ['title', 'lang', 'dir'].map((name) => frame().getAttribute(name))
+
+  it('come from defineSurface, from the host and from open(), and the last one that has a prop wins', async () => {
+    begin({ page: () => h(SurfaceHost, { surface: panel, presentationProps: { lang: 'fr', dir: 'rtl' } }) })
+    void panel.open({}, { presentationProps: { dir: 'auto' } })
+    await shows('ask')
+    expect(given()).toEqual(['defined', 'fr', 'auto'])
+    expect(app.runWithContext(useSurfaces).stack.value[0]?.content.presentation?.props).toEqual({ title: 'defined', lang: 'fr', dir: 'auto' })
+  })
+
+  it('merge without a host too, and `undefined` in open() takes one away', async () => {
+    begin()
+    void panel.open({}, { presentationProps: { lang: 'de', dir: undefined } })
+    await shows('ask')
+    expect(given()).toEqual(['defined', 'de', null])
+  })
+
+  it.each([
+    ['open()', {}, (): void => void panel.open({}, { presentationProps: { dir: 'auto' } }), 'auto'],
+    ['the model', { open: true }, () => {}, 'ltr'],
+    ['open() of a kept one', { keepMounted: true }, (): void => void panel.open({}, { presentationProps: { dir: 'auto' } }), 'auto']
+  ])('follow the host while the window is open through %s, and it stays the same window', async (_name, more, open, dir) => {
+    const lang = ref('fr')
+    begin({ page: () => h(SurfaceHost, { surface: panel, presentationProps: { lang: lang.value }, ...more }) })
+    open()
+    await until(() => expect(panel.isOpen).toBe(true))
+    await rests()
+    const element = frame()
+    element.querySelector('input')!.value = 'typed'
+    lang.value = 'es'
+    await until(() => expect(given()).toEqual(['defined', 'es', dir]))
+    expect(frame()).toBe(element)
+    expect(input().value).toBe('typed')
+    expect(names).toEqual(['panel'])
+  })
+
+  it('go back to those of defineSurface when the host takes its own away', async () => {
+    const isWide = ref(true)
+    begin({ page: () => h(SurfaceHost, { surface: panel, presentationProps: isWide.value ? { lang: 'fr' } : undefined }) })
+    void panel.open()
+    await until(() => expect(given()).toEqual(['defined', 'fr', 'ltr']))
+    isWide.value = false
+    await until(() => expect(given()).toEqual(['defined', 'en', 'ltr']))
+  })
+
+  it.each([['', {}], [' of a kept one', { keepMounted: true }]])('stay as they were until the leave transition%s has ended', async (_name, more) => {
+    const lang = ref<string | undefined>('fr')
+    begin({ page: () => h(SurfaceHost, { surface: panel, presentationProps: lang.value ? { lang: lang.value } : undefined, ...more }) })
+    void panel.open({}, { presentationProps: { dir: 'auto' } })
+    await until(() => expect(panel.isOpen).toBe(true))
+    await rests()
+    const leaves = transition('leave', '.panel')
+    panel.close()
+    lang.value = undefined
+    await leaves
+    expect(given()).toEqual(['defined', 'fr', 'auto'])
+  })
+
+  it('of a closed kept surface are those of its host, before it opens and after it has closed', async () => {
+    const lang = ref('fr')
+    begin({ page: () => h(SurfaceHost, { surface: panel, presentationProps: { lang: lang.value }, keepMounted: true }) })
+    expect(given()).toEqual(['defined', 'fr', 'ltr'])
+    lang.value = 'es'
+    await until(() => expect(given()).toEqual(['defined', 'es', 'ltr']))
+    void panel.open({}, { presentationProps: { lang: 'de' } })
+    await until(() => expect(given()).toEqual(['defined', 'de', 'ltr']))
+    await rests()
+    panel.close()
+    await until(() => expect(given()).toEqual(['defined', 'es', 'ltr']))
+    expect(frame().style.display).toBe('none')
+  })
+
+  it('are read when the surface opens: a later change of the same object does not reach the open window', async () => {
+    const own = reactive({ title: 'first' })
+    const later = defineSurface(Ask, { presentation: 'panel', presentationProps: own })
+    const lang = ref('fr')
+    begin({ page: () => h(SurfaceHost, { surface: later, presentationProps: { lang: lang.value } }) })
+    void later.open()
+    await shows('ask')
+    own.title = 'second'
+    lang.value = 'es'
+    await until(() => expect(frame().lang).toBe('es'))
+    expect(frame().title).toBe('first')
+    later.close()
+    await until(() => expect(root.querySelector('article')).toBeNull())
+    void later.open()
+    await shows('ask')
+    expect(frame().title).toBe('second')
+  })
+
+  it('come from a getter too, which is asked each time the surface opens', async () => {
+    let title = 'first'
+    const configured = defineSurface(Ask, { presentation: 'panel', get presentationProps() { return { title } } })
+    begin({ page: () => h(SurfaceHost, { surface: configured }) })
+    void configured.open()
+    await shows('ask')
+    expect(frame().title).toBe('first')
+    configured.close()
+    await until(() => expect(root.querySelector('article')).toBeNull())
+    title = 'second'
+    void configured.open()
+    await shows('ask')
+    expect(frame().title).toBe('second')
   })
 })

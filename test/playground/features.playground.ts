@@ -68,10 +68,16 @@ it('the page about the stack shows what is open, and closes it in every way', as
 })
 
 it('the page about the host shares its state with a slot, and only a host sees what it provides', async () => {
-  const { page, complaints, open, gone } = await visit('features/host')
+  const { page, complaints, open, gone, label } = await visit('features/host')
   await open()
+  expect(await label()).toBe('Your note')
   await page.fill('[name=note]', 'Ring twice')
   expect(await page.textContent('main strong')).toBe('Ring twice')
+  await expect.poll(label).toBe('Your note: Ring twice')
+  await page.keyboard.press('Escape')
+  await gone()
+  await page.click(button('With a title from open()'))
+  expect(await label()).toBe('For the courier')
   await page.keyboard.press('Escape')
   await gone()
   for (const [text, shop] of [['With a host here', 'this page'], ['Without one', 'nobody']] as const) {

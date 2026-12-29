@@ -59,6 +59,9 @@ export const visit = async (name: string, viewport = NARROW, within: Pick<Browse
   const gone = () => page.waitForSelector(DIALOG, { state: 'detached' })
   const result = async (): Promise<unknown> => JSON.parse(await page.textContent('output') ?? '')
   const focused = () => page.evaluate(() => document.activeElement?.getAttribute('name') ?? document.activeElement?.textContent?.trim())
+  /** The name of the dialog for a screen reader. The native element has it as an attribute, `reka-ui` in an element of its own. */
+  const label = () => page.locator(DIALOG).evaluate((element) =>
+    element.getAttribute('aria-label') ?? document.getElementById(element.getAttribute('aria-labelledby') ?? '')?.textContent?.trim())
   const isInside = () => page.evaluate((dialog) => document.querySelector(dialog)?.contains(document.activeElement), DIALOG)
   /** How far the page goes when somebody turns the wheel. */
   const scrolls = async () => {
@@ -71,5 +74,5 @@ export const visit = async (name: string, viewport = NARROW, within: Pick<Browse
   }
   /** Where the heading of the page begins, which moves when the page gets wider. */
   const heading = async () => (await page.locator('main h1').boundingBox())?.width
-  return { page, complaints, rests, open, box, gone, result, focused, isInside, scrolls, heading }
+  return { page, complaints, rests, open, box, gone, result, focused, label, isInside, scrolls, heading }
 }

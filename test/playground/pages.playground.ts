@@ -46,10 +46,9 @@ it('the browser finds the icon, under the address of the site too', async () => 
 
 describe.each(modals)('the modal of /$name', ({ name, role, first }) => {
   it('has a role and a name, holds the focus and gives it back', async () => {
-    const { page, complaints, open, gone, result, focused, isInside } = await visit(name)
+    const { page, complaints, open, gone, result, focused, isInside, ...dialog } = await visit(name)
     await open()
-    const label = await page.locator(DIALOG).evaluate((element) =>
-      element.getAttribute('aria-label') ?? document.getElementById(element.getAttribute('aria-labelledby') ?? '')?.textContent?.trim())
+    const label = await dialog.label()
     expect(await page.getByRole(role, { name: label ?? 'none', exact: true }).count()).toBe(1)
     expect(await page.textContent(`${DIALOG} h2:not(.sr-only)`)).toContain(label)
     await expect.poll(focused).toBe(first)
