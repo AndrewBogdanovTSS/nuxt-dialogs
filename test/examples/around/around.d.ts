@@ -38,6 +38,12 @@ declare global {
   const isGuest: { value: boolean }
   /** A recipe of the playground. */
   const useSurfaceInUrl: (list: Record<string, () => { open: () => Promise<unknown>, close: () => void } | undefined>) => unknown
+  /** Another recipe of the playground. */
+  const useSurfaceInQuery: <Props extends object>(name: string, read: (value: string) => Props | undefined) => {
+    isOpen: import('vue').Ref<boolean>
+    props: import('vue').Ref<Props | undefined>
+  }
+  const products: { id: string, name: string }[]
   const items: string[]
   const product: string
 

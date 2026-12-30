@@ -131,6 +131,9 @@ Both
   setter then cleans the new query. With it, the surface shows the second product.
 - In an app without pages, a redirect by a middleware does begin a new navigation: the router of Nuxt does
   not say where it came from.
+- The helper that ties a surface to a query parameter is a recipe, `useSurfaceInQuery.ts` in the playground, and no export: the
+  entry imports only `vue` (DEC-0008), so it would have to get the route and the router from the app. The recipe takes one
+  name at a time out of the address, because of two navigations at once the second wins and brings the first name back.
 - `test/server.test.ts` covers the HTML, `test/browser/hydration.browser.ts` how the browser takes it over, and
   `test/nuxt` both in a real app. `test/browser/router.browser.ts` does the same with Vue Router alone, and the
   other files in `test/browser` cover the hosts without a router. `test/navigation.test.ts` covers

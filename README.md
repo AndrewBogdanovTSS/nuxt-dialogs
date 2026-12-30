@@ -401,6 +401,30 @@ const isOpen = computed({
 </template>
 ```
 
+When more than one surface follows the query, or the page has a hash, copy the recipe
+[`useSurfaceInQuery.ts`](playground/base/app/composables/useSurfaceInQuery.ts) in place of the `computed`:
+
+```vue
+<script setup lang="ts">
+const shop = defineSurface(QuickShop, { presentationProps: { title: 'Quick shop' } })
+
+// The value of `?product=1` becomes the props. Without props, as for an unknown product, nothing opens
+const { isOpen, props } = useSurfaceInQuery('product', (id) => {
+  const product = products.find((one) => one.id === id)
+  return product && { product: product.name }
+})
+</script>
+
+<template>
+  <SurfaceHost v-model:open="isOpen" :surface="shop" :props="props" />
+</template>
+```
+
+- **Closing the surface takes only its own name out of the address.** The rest of the query and the hash stay. When `closeAll()`
+  closes several, they clean the address one after the other. By hand, the second would bring back the name of the first.
+- **Together with [a link that names a surface](#by-a-link)** `closeAll()` can leave that name in the address.
+- **Without Nuxt** the file needs its imports from `vue` and `vue-router`.
+
 The event `@result` has the answer of each surface that the host has shown, also when the model has opened it.
 
 `:props` are for the content, and `:presentation-props` for the window around it, such as its size. When they change, an open
