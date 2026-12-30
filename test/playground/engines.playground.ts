@@ -3,12 +3,12 @@ import { firefox, webkit } from 'playwright'
 import type { Browser } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { BUTTON, modals } from './static'
-import { DIALOG, NARROW, visit, WIDE } from './visit'
+import { DIALOG, launch, NARROW, visit, WIDE } from './visit'
 
 describe.each([['Firefox', firefox], ['Safari', webkit]])('in the engine of %s', (_name, engine) => {
   let browser: Browser
   beforeAll(async () => {
-    browser = await engine.launch()
+    browser = await launch(engine)
   })
   afterAll(() => browser.close())
 

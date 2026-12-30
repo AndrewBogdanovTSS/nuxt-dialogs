@@ -3,7 +3,7 @@ import { chromium, firefox, webkit } from 'playwright'
 import type { Browser } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { isNative } from './static'
-import { DIALOG, visit, WIDE } from './visit'
+import { DIALOG, launch, visit, WIDE } from './visit'
 
 const CHAT = '.their-chat'
 /** The chat covers a part of the window here, and stands beside it on the wide screen. */
@@ -13,7 +13,7 @@ const LOW = { width: 400, height: 420 }
 describe.runIf(!isNative).each([['Chromium', chromium], ['Firefox', firefox], ['Safari', webkit]])('a chat above a modal in the engine of %s', (_name, engine) => {
   let browser: Browser
   beforeAll(async () => {
-    browser = await engine.launch()
+    browser = await launch(engine)
   })
   afterAll(() => browser.close())
 
