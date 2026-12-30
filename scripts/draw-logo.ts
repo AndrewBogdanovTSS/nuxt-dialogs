@@ -201,8 +201,27 @@ const HIT_AT = 62
 
 /**
  * The board floats, ducks and shoots ahead. Then it flies in a stream of rays, one of them hits it, and it comes back.
- * The higher the board, the fainter and softer its shadow. The shadow is slower: it falls back under the board when the
- * board shoots ahead, and then catches up.
+ * `ahead` is where it is on its way, `high` how far above its place, `lean` how much its nose goes up in degrees, and
+ * `size` how much bigger it is, because it is closer to the reader.
+ */
+const FRAMES: { at: string, ahead: number, high: number, lean: number, size: number }[] = [
+  { at: '0%,to', ahead: 0, high: 0, lean: 0, size: 1 },
+  { at: '22%', ahead: 0, high: 9, lean: 0, size: 1.01 },
+  { at: '42%', ahead: -6, high: 0, lean: -1.5, size: 0.97 },
+  { at: '55%', ahead: 7, high: 20, lean: 2.5, size: 1.08 },
+  { at: `${HIT_AT}%`, ahead: 8, high: 21, lean: 2.5, size: 1.09 },
+  { at: `${HIT_AT + 1.6}%`, ahead: -2, high: 23, lean: 0.8, size: 1.05 },
+  { at: `${HIT_AT + 9}%`, ahead: 6, high: 21, lean: 2.2, size: 1.08 },
+  { at: '86%', ahead: 5, high: 21, lean: 1.5, size: 1.07 }
+]
+/** From this height on the shadow is as soft and as faint as it gets. */
+const HIGH = 20
+/** How much of its color the shadow has lost then. */
+const FADE = 0.45
+
+/**
+ * The light is above the board. So the shadow goes where the board goes, at the same moment, but it stays on the ground:
+ * the height only makes it fainter and softer.
  */
 const motion = (x: number, y: number, neon: boolean) => {
   const loop = (name: string, frames: string, rest = '') =>
@@ -213,23 +232,18 @@ const motion = (x: number, y: number, neon: boolean) => {
   const [tail, nose] = [place(0, WIDTH / 2), place(LENGTH, WIDTH / 2)]
   const angle = Math.atan2(nose.down - tail.down, nose.right - tail.right)
   const shift = (ahead: number, high: number) => `translate(${round(cos(angle) * ahead)}px,${round(sin(angle) * ahead - high)}px)`
-  const move = (at: string, ahead: number, high: number) => `${at}{transform:${shift(ahead, high)}}`
-  const cast = (at: string, ahead: number, high: number, size: number) => `${at}{transform:${shift(ahead, high)} scale(${size})}`
   const origin = `transform-origin:${round(x)}px ${round(y)}px;`
-  // Closer to the reader the board is bigger
-  const lean = (at: string, degrees: number, size: number) => `${at}{transform:rotate(${degrees}deg) scale(${size})}`
+  const frames = (css: (frame: typeof FRAMES[number]) => string) => FRAMES.map((frame) => `${frame.at}{${css(frame)}}`).join('')
+  const up = (high: number) => Math.min(1, high / HIGH)
   const middle = way(0, 1)
   const dash = (size: number, offset: number) => `${sized(size)};stroke-dashoffset:${round(offset)}px`
   return '<style>'
-    + loop('float', move('0%,to', 0, 0) + move('22%', 0, 9) + move('42%', -6, 0) + move('55%', 7, 20) + move(`${HIT_AT}%`, 8, 21)
-      + move(`${HIT_AT + 1.6}%`, -2, 23) + move(`${HIT_AT + 9}%`, 6, 21) + move('86%', 5, 21))
-    + loop('tilt', lean('0%,to', 0, 1) + lean('22%', 0, 1.01) + lean('42%', -1.5, 0.97) + lean('55%', 2.5, 1.08) + lean(`${HIT_AT}%`, 2.5, 1.09)
-      + lean(`${HIT_AT + 1.6}%`, 0.8, 1.05) + lean(`${HIT_AT + 9}%`, 2.2, 1.08) + lean('86%', 1.5, 1.07), origin)
-    + loop('shadow', '0%,to{opacity:1}22%{opacity:.75}42%{opacity:1}55%{opacity:.72}86%{opacity:.64}')
-    + loop('low', '0%,to{opacity:1}22%{opacity:.35}42%{opacity:1}55%,88%{opacity:0}')
-    + loop('high', '0%,to{opacity:0}22%{opacity:.65}42%{opacity:0}55%,88%{opacity:1}', 'opacity:0;')
-    + loop('cast', cast('0%,to', 0, 0, 1) + cast('22%', 0, 0, 1) + cast('42%', 0, 0, 1) + cast('51%', -24, 8, 0.93) + cast(`${HIT_AT}%`, 8, 2, 0.97)
-      + cast(`${HIT_AT + 4.5}%`, -3, 5, 0.95) + cast(`${HIT_AT + 12}%`, 9, 2, 0.97) + cast('88%', 7, 2, 0.97), origin)
+    + loop('float', frames(({ ahead, high }) => `transform:${shift(ahead, high)}`))
+    + loop('tilt', frames(({ lean, size }) => `transform:rotate(${lean}deg) scale(${size})`), origin)
+    + loop('cast', frames(({ ahead, size }) => `transform:scale(${size}) ${shift(ahead, 0)}`), origin)
+    + loop('shadow', frames(({ high }) => `opacity:${round(1 - FADE * up(high))}`))
+    + loop('low', frames(({ high }) => `opacity:${round(1 - up(high))}`))
+    + loop('high', frames(({ high }) => `opacity:${round(up(high))}`), 'opacity:0;')
     + loop('rays', '0%,45%{opacity:0}51%,86%{opacity:1}94%,to{opacity:0}', 'opacity:0;')
     + loop('flash', `0%,${HIT_AT - 0.3}%{opacity:0}${HIT_AT + 0.6}%{opacity:1}${HIT_AT + 8}%,to{opacity:0}`, 'opacity:0;')
     + loop('hit', `0%,${HIT_AT - 3}%{${dash(NEAR, HIT.long * NEAR)};animation-timing-function:linear}`

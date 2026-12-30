@@ -19,7 +19,7 @@ describe('the logo', () => {
     expect(new Set(shown)).toEqual(new Set(logos))
   })
 
-  it('lets the board float above its shadow, which moves in its own way, and the board is hit once in a loop', () => {
+  it('lets the board float above its shadow, and the board is hit once in a loop', () => {
     for (const path of logos.filter(moving)) {
       const drawing = files[path] ?? ''
       // The hole of the board is around the shadow and does not move with it
@@ -32,6 +32,25 @@ describe('the logo', () => {
       expect(loop('flash')).toBe(loop('float'))
       expect(loop('cast')).toBe(loop('float'))
       expect(/@keyframes hb-flash\{(.*?)\}\}/.exec(drawing)?.[1]?.match(/opacity:1\b/g)).toHaveLength(1)
+    }
+  })
+
+  it('keeps the shadow under the board, and the higher the board, the fainter the shadow', () => {
+    for (const path of logos.filter(moving)) {
+      const framesOf = (name: string, value: RegExp) => {
+        const frames = new RegExp(`@keyframes hb-${name}\\{((?:[^{}]+\\{[^}]*\\})+)\\}`).exec(files[path] ?? '')?.[1] ?? ''
+        return [...frames.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, at, css = '']) => ({ at, values: (value.exec(css) ?? []).slice(1).map(Number) }))
+      }
+      const place = /translate\(([-\d.]+)px,([-\d.]+)px\)/
+      const [board, shadow, light] = [framesOf('float', place), framesOf('cast', place), framesOf('shadow', /opacity:([\d.]+)/)]
+      expect(board.length).toBeGreaterThan(0)
+      // The same moments and the same way ahead: the shadow is never late
+      expect(shadow.map(({ at, values }) => [at, values[0]])).toEqual(board.map(({ at, values }) => [at, values[0]]))
+      expect(light.map(({ at }) => at)).toEqual(board.map(({ at }) => at))
+      const heights = board.map(({ values }, index) => ({ high: (shadow[index]?.values[1] ?? 0) - (values[1] ?? 0), opacity: light[index]?.values[0] ?? 0 }))
+      const faint = heights.sort((one, other) => one.high - other.high).map(({ opacity }) => opacity)
+      expect(faint).toEqual([...faint].sort((one, other) => other - one))
+      expect(faint.at(-1)).toBeLessThan(1)
     }
   })
 
