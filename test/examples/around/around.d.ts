@@ -21,6 +21,8 @@ declare global {
   const SignIn: Form
   const SpringOffer: Form
   const SizeGuide: Form
+  const ToastText: DefineComponent<{ text: string, action?: string }, object, object, object, object, object, object, { resolve: () => void }>
+  const restore: () => void
   const MiniCart: DefineComponent<{ items: string[] }>
   const QuickShop: DefineComponent<{ product: string }>
   const save: (sizes: string[]) => void
@@ -38,8 +40,6 @@ declare global {
   const isGuest: { value: boolean }
   /** A recipe of the playground. */
   const useSurfaceInUrl: (list: Record<string, () => { open: () => Promise<unknown>, close: () => void } | undefined>) => unknown
-  const ToastText: DefineComponent<{ text: string, action?: string }, object, object, object, object, object, object, { resolve: () => void }>
-  const restore: () => void
   const items: string[]
   const product: string
 
