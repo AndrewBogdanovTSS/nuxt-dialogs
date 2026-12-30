@@ -337,6 +337,58 @@ it('the page about the URL opens the product of the address, and closing it clea
   await page.close()
 })
 
+describe('a surface that follows the query', () => {
+  const start = async (address: string) => {
+    const visited = await visit(`features/url${address}`)
+    const shows = (name: string) => visited.page.waitForSelector(`${DIALOG} h2:text-is("${name}")`)
+    const behind = () => visited.page.evaluate(() => location.search + location.hash)
+    return { ...visited, shows, behind }
+  }
+
+  it('leaves the hash of the page where it is', async () => {
+    const { page, complaints, gone, shows, behind } = await start('?product=2&color=red#__nuxt')
+    await shows('Wool socks')
+    await page.keyboard.press('Escape')
+    await gone()
+    await expect.poll(behind).toBe('?color=red#__nuxt')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('closes together with another one, and neither comes back', async () => {
+    const { page, complaints, gone, shows, behind } = await start('?product=2&help=1&color=red')
+    await shows('Wool socks')
+    await shows('Help')
+    // The windows cover the button, and the page does not hear the mouse
+    await page.dispatchEvent(button('Close all'), 'click')
+    await gone()
+    await expect.poll(behind).toBe('?color=red')
+    await page.waitForTimeout(200)
+    expect(await behind()).toBe('?color=red')
+    expect(await page.locator(DIALOG).count()).toBe(0)
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it.each(['?product=9', '?product', '?product=', '?product=constructor'])('stays closed for `%s`', async (query) => {
+    const { page, complaints } = await start(query)
+    await page.waitForTimeout(200)
+    expect(await page.locator(DIALOG).count()).toBe(0)
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('takes the first of two values, and closing it takes both away', async () => {
+    const { page, complaints, gone, shows, behind } = await start('?product=3&product=1')
+    await shows('Rain jacket')
+    await page.keyboard.press('Escape')
+    await gone()
+    await expect.poll(behind).toBe('')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+})
+
 describe('a link that names a surface', () => {
   const start = async (hash = '', query = '?color=red') => {
     const visited = await visit(`features/url${query}${hash}`)
