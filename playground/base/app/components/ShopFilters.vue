@@ -6,11 +6,8 @@ const chosen = ref([...props.sizes ?? []])
 </script>
 
 <template>
-  <form class="h-full flex flex-col p-6" @submit.prevent="$emit('resolve', chosen)">
-    <h2 class="text-xl font-semibold">
-      Filters
-    </h2>
-    <fieldset class="mt-4 grow space-y-2">
+  <form class="min-h-full flex flex-col" @submit.prevent="$emit('resolve', chosen)">
+    <fieldset class="mx-6 my-5 grow space-y-2">
       <legend class="font-medium">
         Size
       </legend>
@@ -19,13 +16,13 @@ const chosen = ref([...props.sizes ?? []])
         {{ size }}
       </label>
     </fieldset>
-    <div class="mt-6 flex justify-end gap-3">
+    <footer class="flex justify-end gap-3 px-6 py-4">
       <button class="button" type="button" @click="$emit('dismiss')">
         Cancel
       </button>
       <button class="button-main">
         Show the clothes
       </button>
-    </div>
+    </footer>
   </form>
 </template>

@@ -67,17 +67,28 @@ it('the page about the stack shows what is open, and closes it in every way', as
   await page.close()
 })
 
-it('the page about the host shares its state with a slot, and only a host sees what it provides', async () => {
-  const { page, complaints, open, gone, label } = await visit('features/host')
+it('the page about the host has filters in a slot that change its list at once, and only a host sees what it provides', async () => {
+  const { page, complaints, open, gone, result, label } = await visit('features/host')
+  const clothes = () => page.locator('main ul li strong').allTextContents()
+  const all = ['Linen shirt', 'Wool socks', 'Rain jacket', 'Cotton dress']
+  expect(await clothes()).toEqual(all)
   await open()
-  expect(await label()).toBe('Your note')
-  await page.fill('[name=note]', 'Ring twice')
-  expect(await page.textContent('main strong')).toBe('Ring twice')
-  await expect.poll(label).toBe('Your note: Ring twice')
-  await page.keyboard.press('Escape')
+  expect(await label()).toBe('Filters')
+  await page.check('[name=size][value=XL]')
+  expect(await clothes()).toEqual(['Rain jacket'])
+  await expect.poll(label).toBe('Filters: XL')
+  await page.check('[name=size][value=S]')
+  expect(await clothes()).toEqual(['Linen shirt', 'Rain jacket', 'Cotton dress'])
+  expect((await page.textContent(`${DIALOG} footer .button-main`))?.trim()).toBe('Show 3')
+  await page.click(`${DIALOG} footer .button-main`)
   await gone()
+  expect(await result()).toEqual({ status: 'dismissed', reason: 'close' })
+  // The page has the choice, so it is still there the next time
   await page.click(button('With a title from open()'))
-  expect(await label()).toBe('For the courier')
+  expect(await label()).toBe('What fits you?')
+  expect(await page.isChecked('[name=size][value=XL]')).toBe(true)
+  await page.click(`${DIALOG} button:text-is("Reset")`)
+  expect(await clothes()).toEqual(all)
   await page.keyboard.press('Escape')
   await gone()
   for (const [text, shop] of [['With a host here', 'this page'], ['Without one', 'nobody']] as const) {

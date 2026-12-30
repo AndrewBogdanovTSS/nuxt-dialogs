@@ -4,9 +4,9 @@ defineEmits<{ dismiss: [] }>()
 
 <template>
   <div class="p-6">
-    <h2 class="text-xl font-semibold">
+    <ContentTitle>
       Help
-    </h2>
+    </ContentTitle>
     <p class="mt-4">
       The postcode decides which day we can deliver. In Vienna it begins with 1, and the two digits in the middle are the district.
     </p>

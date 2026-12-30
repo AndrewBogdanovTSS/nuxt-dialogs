@@ -7,9 +7,9 @@ const address = reactive({ name: '', street: '', city: props.city ?? '' })
 
 <template>
   <form class="p-6 lg:p-8" @submit.prevent="$emit('resolve', { ...address })">
-    <h2 class="text-xl font-semibold">
+    <ContentTitle>
       Delivery address
-    </h2>
+    </ContentTitle>
     <!-- One column on a narrow screen, two on a wide one -->
     <div class="mt-4 grid gap-4 lg:grid-cols-2">
       <label class="lg:col-span-2">
