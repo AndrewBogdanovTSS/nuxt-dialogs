@@ -25,7 +25,7 @@ const copy = async () => {
         Every surface<br><span class="text-primary">above your page</span>
       </h1>
       <p class="max-w-155 text-balance text-lg text-dim">
-        Modals, panels, banners, popovers, menus and tooltips. <code>open()</code> returns a promise with the answer,
+        Modals, panels, banners, toasts, popovers, menus and tooltips. <code>open()</code> returns a promise with the answer,
         and your own components decide how it looks.
       </p>
       <div class="flex flex-wrap justify-center gap-3">

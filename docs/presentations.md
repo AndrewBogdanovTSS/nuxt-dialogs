@@ -16,6 +16,7 @@ one can leave them out.
 | [Panel](#panel)                   | Something long, such as filters on a phone | `dialog`        |
 | [Side panel](#side-panel)         | Something to read beside the page          | `dialog`        |
 | [Banner](#banner)                 | A message that can wait                    | `complementary` |
+| [Toast](#toast)                   | A message that leaves by itself            | `log`           |
 | [Popover dialog](#popover-dialog) | Something at an element, such as a cart    | `dialog`        |
 | [Mega menu](#mega-menu)           | The navigation of a shop                   | `navigation`    |
 | [Tooltip](#tooltip)               | A hint for a control                       | `tooltip`       |
@@ -40,6 +41,7 @@ export default defineNuxtConfig({
       panel: 'AppPanel',
       sidePanel: 'AppSidePanel',
       banner: 'AppBanner',
+      toast: 'AppToast',
       popover: 'AppPopover',
       megaMenu: 'AppMegaMenu',
       tooltip: 'AppTooltip'
@@ -467,6 +469,139 @@ const { level } = useSurfaceContext()
   .surface-enter-active, .surface-leave-active { transition-duration: 1ms; }
 }
 </style>
+```
+
+## Toast
+
+A message that nobody has to answer, such as "Your changes are saved". Several share one place and leave by themselves.
+
+| Element                                        | Role  | Focus             | Keys |
+|------------------------------------------------|-------|-------------------|------|
+| `<div>` in a region that is always in the page | `log` | Stays on the page | None |
+
+It is one surface with a name, and any code of the app opens it:
+
+```ts
+// In surfaces.ts. Not lazy: a message about a lost connection could not load its code
+export const toast = defineSurface(ToastText, { presentation: 'toast', mode: 'detached', closeOnNavigation: false })
+
+void toast.open({ text: 'Your changes are saved' })
+
+const { status } = await toast.open({ text: 'Invoice is deleted', action: 'Undo' }, { presentationProps: { seconds: 10 } })
+if (status === 'resolved') restore()
+```
+
+- **Three stand there at once.** The next ones wait until a place is free.
+- **The time stops** while the mouse or the focus is on the toast, while the tab is in the background, and while a modal dialog
+  is open. After that the toast gets its whole time again. With `seconds: 0` it stays until somebody closes it.
+- **Behind a modal dialog it waits,** because nobody could hear it there. What happens in a dialog has to be said in it.
+- **The end of the time is `dismissed`,** the same as a click on "Close". Only the button of the toast gives `resolved`.
+- **An error that somebody has to deal with is no toast.** It would be gone before they have read it.
+
+Why it is made like that is in [DEC-0012](decisions/0012-toasts.md).
+
+[`AppToast.vue`](../playground/base/app/components/AppToast.vue)
+
+```vue
+<script setup lang="ts">
+/** A message that leaves by itself. It waits for its turn and until somebody can hear it, and only then its time begins. */
+const { seconds = 6 } = defineProps<{
+  /** How long it stays. With 0 it stays until somebody closes it. */
+  seconds?: number
+}>()
+const emit = defineEmits<{ dismiss: [] }>()
+const { open, opener } = useSurfaceContext()
+const toast = useTemplateRef('toast')
+/** Text that comes into the live region is read out, so it comes when its turn does, and not before. */
+const isSaid = ref(false)
+
+/** How many stand there at once. */
+const PLACES = 3
+const STEP = 200
+let left = 0
+const tick = () => {
+  const element = toast.value
+  if (!element || !open.value) return
+  // Nobody hears the page behind a modal dialog, and nobody sees a tab in the background
+  const isNoticed = !document.hidden && !document.querySelector(':modal') && !element.closest('[inert]')
+  // Whoever reads it or is on its button gets the whole time again
+  left = isSaid.value && isNoticed && !element.matches(':hover, :focus-within') ? left - STEP : seconds * 1000
+  if (!isSaid.value) isSaid.value = isNoticed && [...element.parentElement?.children ?? []].indexOf(element) < PLACES
+  if (seconds > 0 && left <= 0) emit('dismiss')
+}
+let timer: ReturnType<typeof setInterval> | undefined
+onMounted(() => {
+  tick()
+  timer = setInterval(tick, STEP)
+})
+onBeforeUnmount(() => clearInterval(timer))
+
+// It never takes the focus. Whoever has gone to its button goes back to where they were.
+watch(open, (isOpen) => {
+  if (!isOpen && toast.value?.contains(document.activeElement) && opener.value instanceof HTMLElement) opener.value.focus()
+}, { flush: 'post' })
+</script>
+
+<template>
+  <div ref="toast" class="empty:hidden">
+    <div v-if="isSaid" class="toast pointer-events-auto rounded-lg bg-neutral-900 text-white shadow-xl dark:bg-neutral-100 dark:text-neutral-900">
+      <slot />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+/* It comes in later than its surface, so the enter classes of the surface are too early for it */
+.toast { animation: come 200ms; }
+@keyframes come { from { opacity: 0; translate: 0 1rem; } }
+.surface-leave-active { transition: opacity 200ms; }
+.surface-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+  .surface-leave-active { transition-duration: 1ms; }
+}
+</style>
+```
+
+The place stands once in the app, such as in `app.vue`, outside of the page. A screen reader reads out what comes into a region
+that it knows already, so the region is there before the first message:
+
+[`AppToasts.vue`](../playground/base/app/components/AppToasts.vue)
+
+```vue
+<template>
+  <!-- Always in the page: a screen reader reads out what comes into a region that it knows already -->
+  <div role="log" aria-live="polite" aria-label="Messages" class="pointer-events-none fixed bottom-4 right-4 z-100 max-w-[calc(100vw-2rem)] w-88 flex flex-col gap-2">
+    <SurfaceHost :surface="toast" />
+  </div>
+</template>
+```
+
+[`ToastText.vue`](../playground/base/app/components/ToastText.vue)
+
+```vue
+<script setup lang="ts">
+defineProps<{
+  text: string
+  /** A button that answers, such as "Undo". */
+  action?: string
+}>()
+defineEmits<{ resolve: [], dismiss: [] }>()
+</script>
+
+<template>
+  <div class="flex items-center gap-4 py-2 pl-4 pr-2">
+    <p class="grow py-1">
+      {{ text }}
+    </p>
+    <button v-if="action" class="cursor-pointer rounded px-2 py-1 font-medium underline" type="button" @click="$emit('resolve')">
+      {{ action }}
+    </button>
+    <button class="cursor-pointer rounded px-2 py-1" type="button" aria-label="Close the message" @click="$emit('dismiss')">
+      ✕
+    </button>
+  </div>
+</template>
 ```
 
 ## What those at an element share

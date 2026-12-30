@@ -14,6 +14,7 @@ export default defineNuxtConfig({
       panel: 'AppPanel',
       sidePanel: 'AppSidePanel',
       banner: 'AppBanner',
+      toast: 'AppToast',
       popover: 'AppPopover',
       megaMenu: 'AppMegaMenu',
       tooltip: 'AppTooltip'

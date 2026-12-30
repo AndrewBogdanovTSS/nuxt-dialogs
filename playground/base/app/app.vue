@@ -35,6 +35,7 @@ const groups = {
     { to: '/presentations/panel', title: 'Panel' },
     { to: '/presentations/side-panel', title: 'Side panel' },
     { to: '/presentations/banner', title: 'Banner' },
+    { to: '/presentations/toast', title: 'Toast' },
     { to: '/presentations/popover', title: 'Popover dialog' },
     { to: '/presentations/mega-menu', title: 'Mega menu' },
     { to: '/presentations/tooltip', title: 'Tooltip' },
@@ -110,5 +111,6 @@ const active = 'bg-primary/10 font-medium text-primary!'
       </nav>
       <NuxtPage />
     </div>
+    <AppToasts />
   </div>
 </template>

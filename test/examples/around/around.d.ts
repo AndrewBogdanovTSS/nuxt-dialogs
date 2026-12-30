@@ -21,6 +21,8 @@ declare global {
   const SignIn: Form
   const SpringOffer: Form
   const SizeGuide: Form
+  const ToastText: DefineComponent<{ text: string, action?: string }, object, object, object, object, object, object, { resolve: () => void }>
+  const restore: () => void
   const MiniCart: DefineComponent<{ items: string[] }>
   const QuickShop: DefineComponent<{ product: string }>
   const save: (sizes: string[]) => void
@@ -65,5 +67,5 @@ declare module 'vue' {
 
 // `modal`, `panel` and `lg` are not here: the README declares them in an example of its own
 declare module 'vue-hoverboard' {
-  interface SurfacePresentations { popover: Window, banner: Window }
+  interface SurfacePresentations { popover: Window, banner: Window, toast: DefineComponent<{ seconds?: number }> }
 }
