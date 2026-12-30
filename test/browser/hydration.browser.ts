@@ -1,4 +1,4 @@
-import { defineAsyncComponent, defineComponent, h, ref } from 'vue'
+import { defineAsyncComponent, defineComponent, h, ref, watch } from 'vue'
 import type { Component } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { defineSurface, SurfaceHost, useSurfaceContext } from '../../src/index'
@@ -62,6 +62,46 @@ describe.each<[string, Component | undefined]>([['without a presentation', undef
     await until(() => expect(nav()?.textContent).toBe('/sale'))
     expect(nav()).toBe(element)
     expect(setups).toHaveBeenCalledOnce()
+  })
+
+  it('a part of a kept surface can wait with its hydration until the surface opens', async () => {
+    const itemsProp = { items: { type: Array as () => string[], required: true } } as const
+    const Links = defineComponent({
+      props: itemsProp,
+      emits: ['resolve'],
+      setup(props, { emit }) {
+        setups()
+        return () => h('nav', props.items.map((item) => h('a', { onClick: () => emit('resolve', item) }, item)))
+      }
+    })
+    const large = defineSurface(defineComponent({
+      props: itemsProp,
+      emits: ['resolve'],
+      setup(props, { emit }) {
+        const { open } = useSurfaceContext()
+        const hasOpened = new Promise<void>((resolve) => watch(open, (isOpen) => { if (isOpen) resolve() }, { immediate: true }))
+        const Later = defineAsyncComponent({ loader: () => Promise.resolve(Links), hydrate: (hydrate) => { void hasOpened.then(hydrate) } })
+        // The same function each time, as in a template. A new one would be a change, and that ends the waiting.
+        const onResolve = (item: string) => emit('resolve', item)
+        const later = () => h(Later, { items: props.items, onResolve })
+        // Without a presentation the root of the content has the transition, and that is a change too
+        return adaptive ? later : () => h('section', [later()])
+      }
+    }))
+    const start = await serve(() => h(SurfaceHost, { surface: large, props: { items }, keepMounted: true }), names)
+    const element = nav()
+    setups.mockClear()
+    start()
+    await frame()
+    await frame()
+    expect(setups).not.toHaveBeenCalled()
+    expect(nav()).toBe(element)
+    const answer = large.open({ items })
+    await until(() => expect(setups).toHaveBeenCalled())
+    click('a')
+    expect(await answer).toEqual({ status: 'resolved', value: '/shoes' })
+    expect(setups).toHaveBeenCalledOnce()
+    expect(nav()).toBe(element)
   })
 
   it.each([['', {}], [' and is kept', { keepMounted: true }]])('a surface that is open%s stays as it is, and leaves with its transition', async (_kept, more) => {

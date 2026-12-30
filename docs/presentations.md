@@ -645,8 +645,160 @@ useFocusReturn(nav)
 <style scoped>
 .surface-enter-active, .surface-leave-active { transition: opacity 150ms; }
 .surface-enter-from, .surface-leave-to { opacity: 0; }
+/* When the next menu comes, this one stays below it until that one covers it. So there is no empty moment between them. */
+body:has(nav.surface-enter-active) .surface-leave-active { z-index: 9; transition: opacity 0s 150ms; }
 </style>
 ```
+
+### A row of entries
+
+In the header of a shop each entry is a link to its category, and the mouse opens its menu when it stands over it. A finger and the
+keyboard cannot do that, so a button next to the link opens the menu too.
+
+[`ShopHeaderEntry.vue`](../playground/base/app/components/ShopHeaderEntry.vue)
+
+```vue
+<script setup lang="ts">
+/** One entry of the navigation: a link to its category, and a button next to it that opens the menu. The mouse opens it too. */
+import { CategoryMenu } from '#components'
+import type { SurfaceResult } from 'vue-hoverboard'
+import type { Category } from '../categories'
+
+const { category } = defineProps<{ category: Category }>()
+defineEmits<{ result: [result: SurfaceResult] }>()
+const isOpen = defineModel<boolean>('open', { required: true })
+const id = useId()
+const button = useTemplateRef('button')
+const menu = defineSurface(CategoryMenu, { presentation: 'megaMenu', presentationProps: { title: category.title, id }, anchor: button })
+
+let timer: ReturnType<typeof setTimeout> | undefined
+/** What the user does next takes the place of what has not happened yet. */
+const set = (value: boolean, delay = 0) => {
+  clearTimeout(timer)
+  if (delay === 0) isOpen.value = value
+  else timer = setTimeout(() => { isOpen.value = value }, delay)
+}
+onBeforeUnmount(() => clearTimeout(timer))
+
+/** A finger has no way to stand over something, but it causes the same events. */
+let isMouseOver = false
+const onPointer = ({ type, pointerType }: PointerEvent) => {
+  if (pointerType !== 'mouse') return
+  isMouseOver = type === 'pointerenter'
+  // The next entry opens before this one closes, so there is always a menu on the way to it
+  set(isMouseOver, isMouseOver ? 100 : 200)
+}
+/** The mouse has opened it on its way to the button, so a click does not close it again. A key has no `detail`. */
+const onClick = ({ detail }: MouseEvent) => set(detail > 0 && isMouseOver ? true : !isOpen.value)
+/** The menu would cover what has the focus. */
+const onFocusout = ({ currentTarget, relatedTarget }: FocusEvent) => {
+  if (relatedTarget instanceof Node && currentTarget instanceof Node && !currentTarget.contains(relatedTarget)) set(false)
+}
+</script>
+
+<template>
+  <!-- The menu is inside of this element, so the mouse does not leave it on the way from the entry to the menu -->
+  <li class="flex items-center px-3" @pointerenter="onPointer" @pointerleave="onPointer" @focusout="onFocusout">
+    <NuxtLink :to="category.to" class="py-4 font-medium" @click.exact="set(false)">
+      {{ category.title }}
+    </NuxtLink>
+    <button
+      ref="button" type="button" :aria-label="`More for ${category.title}`" :aria-expanded="isOpen" :aria-controls="id"
+      class="size-8 grid cursor-pointer place-items-center" @click="onClick"
+    >
+      <PageIcon name="open" class="rotate-90" />
+    </button>
+    <SurfaceHost v-model:open="isOpen" :surface="menu" :props="{ category }" keep-mounted @result="$emit('result', $event)" />
+  </li>
+</template>
+```
+
+- **The menu is inside of the entry,** so the mouse does not leave the entry on the way to the menu.
+- **It opens after 100 ms,** so a mouse that only passes by opens nothing. **It closes after 200 ms,** and until then the next entry
+  has opened. The old menu stays below the new one until that covers it, so there is no empty moment.
+- **A link closes the menu itself,** with the event `resolve`. `closeOnNavigation` looks at the path only, so a link with another query
+  would leave the menu open.
+- **When the focus leaves the entry,** the menu closes. It would cover what has the focus then.
+
+The header has the name of the open menu. That is one name, so there is one menu, and the header can have a background while there is one.
+On a narrow screen the same links are in a modal panel, which is a second surface.
+
+[`ShopHeader.vue`](../playground/base/app/components/ShopHeader.vue)
+
+```vue
+<script setup lang="ts">
+/** The header of a shop: a row of entries, and on a narrow screen one button for all of them. */
+import { LazyShopMenu } from '#components'
+import type { SurfaceResult } from 'vue-hoverboard'
+import type { Category } from '../categories'
+
+defineProps<{ categories: Category[] }>()
+defineEmits<{ result: [result: SurfaceResult] }>()
+/** The entry whose menu is open. There is one name, so there is one menu. */
+const current = ref<string>()
+const setOpen = (title: string, isOpen: boolean) => {
+  if (isOpen) current.value = title
+  // Another one can be open already
+  else if (current.value === title) current.value = undefined
+}
+// A modal holds the focus and a menu does not, so these are two surfaces
+const all = defineSurface(LazyShopMenu, { presentation: 'panel', presentationProps: { title: 'Menu', position: 'left' } })
+</script>
+
+<template>
+  <header class="relative flex items-center rounded-t-md px-3 transition-colors" :class="current ? 'bg-page text-strong' : 'text-white'">
+    <strong class="px-3 py-4 text-inherit">Shop</strong>
+    <nav aria-label="Shop" class="hidden lg:block">
+      <ul class="flex">
+        <ShopHeaderEntry
+          v-for="category in categories" :key="category.title" :category :open="current === category.title"
+          @update:open="setOpen(category.title, $event)" @result="$emit('result', $event)"
+        />
+      </ul>
+    </nav>
+    <button type="button" class="ml-auto cursor-pointer p-3 lg:hidden" aria-haspopup="dialog" @click="all.open({ categories })">
+      Menu
+    </button>
+    <SurfaceHost :surface="all" @result="$emit('result', $event)" />
+  </header>
+</template>
+```
+
+### A large menu
+
+A kept menu is in the HTML of each page, and it hydrates together with the page. Its links can wait until the menu opens. A click that
+comes before their code is one on a plain link, which loads the page.
+
+[`CategoryMenu.vue`](../playground/base/app/components/CategoryMenu.vue)
+
+```vue
+<script setup lang="ts">
+/** The links are in the HTML of the server. Their code and their hydration wait until the menu opens. */
+import { LazyCategoryLinks } from '#components'
+import type { Category } from '../categories'
+
+defineProps<{ category: Category }>()
+defineEmits<{ resolve: [title: string], dismiss: [] }>()
+const { open } = useSurfaceContext()
+// Not `open` itself in `hydrate`: Vue would update the links with it, and that ends the waiting
+const hasOpened = new Promise<void>((resolve) => watch(open, (isOpen) => { if (isOpen) resolve() }, { immediate: true }))
+const CategoryLinks = defineAsyncComponent({
+  loader: () => Promise.resolve(LazyCategoryLinks),
+  hydrate: (hydrate) => { hasOpened.then(hydrate) }
+})
+</script>
+
+<template>
+  <CategoryLinks :category @resolve="$emit('resolve', $event)" />
+</template>
+```
+
+- **What waits has to be inside of the content,** as here. A component that `defineSurface()` gets itself hydrates with the page, also when
+  it asks for something else. With `presentation: false` it needs an element around it too.
+- **New props end the waiting,** and Vue makes the links anew. So give it the same object each time, and not one that the template makes.
+- **Do not wait until somebody touches a link,** as `hydrate-on-interaction` of Nuxt does. A finger touches a link and clicks it at once, so
+  its first click loads the page. `hydrate-when` of Nuxt takes the links out of the page until their code is there.
+- **Without Nuxt,** take `defineAsyncComponent(() => import('./CategoryLinks.vue'))` in place of `LazyCategoryLinks`.
 
 ## Tooltip
 
