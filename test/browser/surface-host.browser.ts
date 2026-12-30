@@ -120,15 +120,16 @@ it('gives a component in its slot a real context, as a story or a test needs it'
 
 it('a test answers for the user through the stack, before the content is there', async () => {
   start()
-  const Never = defineAsyncComponent(() => new Promise<typeof Ask>(() => {}))
+  const Filters = defineComponent({ emits: { resolve: (_sizes: string[]) => true } })
+  const Never = defineAsyncComponent(() => new Promise<typeof Filters>(() => {}))
   const Page = defineComponent({
     setup() {
-      const name = ref('Home')
-      const rename = async () => {
-        const answer = await defineSurface(Never).open()
-        if (answer.status === 'resolved') name.value = answer.value
+      const sizes = ref<string[]>([])
+      const choose = async () => {
+        const selection = await defineSurface(Never).open()
+        if (selection.status === 'resolved') sizes.value = selection.value
       }
-      return () => h('button', { onClick: rename }, `Rename ${name.value}`)
+      return () => h('button', { onClick: choose }, `Filters (${sizes.value.length})`)
     }
   })
   // As in `docs/testing.md`
@@ -137,8 +138,8 @@ it('a test answers for the user through the stack, before the content is there',
   own.mount(page)
   const button = page.querySelector('button')
   button?.click()
-  useSurfaces().stack.value.at(-1)?.resolve('Office')
-  await expect.poll(() => button?.textContent).toBe('Rename Office')
+  useSurfaces().stack.value.at(-1)?.resolve(['S', 'M'])
+  await expect.poll(() => button?.textContent).toBe('Filters (2)')
   own.unmount()
 })
 

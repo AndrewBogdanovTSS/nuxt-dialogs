@@ -60,7 +60,7 @@ export const InAModal = {
 ## A page that opens a surface
 
 The test clicks, and the real surface opens. Then it answers for the user: `stack` has every open surface, and the last one is
-on top. This one is for the page [with the button "Rename"](../README.md#the-first-surface):
+on top. This one is for the page [with the button "Filters"](../README.md#the-first-surface):
 
 ```ts
 import { expect, it } from 'vitest'
@@ -68,14 +68,14 @@ import { createApp } from 'vue'
 import { createHoverboard, useSurfaces } from 'vue-hoverboard'
 import App from './App.vue'
 
-it('shows the new name', async () => {
+it('shows how many sizes are chosen', async () => {
   const page = document.createElement('div')
   createApp(App).use(createHoverboard()).mount(page)
   const button = page.querySelector('button')
 
   button?.click()
-  useSurfaces().stack.value.at(-1)?.resolve('Office')
-  await expect.poll(() => button?.textContent).toBe('Rename Office')
+  useSurfaces().stack.value.at(-1)?.resolve(['S', 'M'])
+  await expect.poll(() => button?.textContent).toBe('Filters (2)')
 })
 ```
 

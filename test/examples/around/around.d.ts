@@ -15,15 +15,14 @@ declare global {
   const ref: typeof import('vue').ref
   const useTemplateRef: typeof import('vue').useTemplateRef
 
-  const RenameForm: typeof import('../generated/RenameForm.vue').default
+  const Filters: typeof import('../generated/Filters.vue').default
   const AddressForm: Form
   const SignIn: Form
   const SpringOffer: Form
   const SizeGuide: Form
-  const ShopFilters: Form
   const MiniCart: DefineComponent<{ items: string[] }>
   const QuickShop: DefineComponent<{ product: string }>
-  const save: (name: string) => void
+  const save: (sizes: string[]) => void
   /** With an event and a `v-model`. */
   const ReviewForm: DefineComponent<{ modelValue: string }, object, object, object, object, object, object, {
     'flagged': (reason: string) => void
