@@ -16,6 +16,7 @@ declare global {
   const useTemplateRef: typeof import('vue').useTemplateRef
 
   const Filters: typeof import('../generated/Filters.vue').default
+  const ConfirmDelete: typeof import('../generated/ConfirmDelete.vue').default
   const AddressForm: Form
   const SignIn: Form
   const SpringOffer: Form
@@ -23,6 +24,7 @@ declare global {
   const MiniCart: DefineComponent<{ items: string[] }>
   const QuickShop: DefineComponent<{ product: string }>
   const save: (sizes: string[]) => void
+  const remove: (name: string) => void
   /** With an event and a `v-model`. */
   const ReviewForm: DefineComponent<{ modelValue: string }, object, object, object, object, object, object, {
     'flagged': (reason: string) => void

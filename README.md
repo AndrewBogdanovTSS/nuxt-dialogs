@@ -433,6 +433,11 @@ createHoverboard({
 Neither needs a mock. [docs/testing.md](docs/testing.md) shows how a story gives a component its real surface, and how a test
 answers for the user.
 
+## From `createTemplatePromise`
+
+An app whose dialogs stand on that function of VueUse can move file by file. [docs/migration.md](docs/migration.md) has an adapter
+that keeps the old calls, and a table of what becomes what.
+
 ## The router
 
 A surface closes with the reason `navigation` when the path changes, but not for a new query or hash. The Nuxt module connects

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite-plus'
 import { playwright } from 'vite-plus/test/browser-playwright'
 
@@ -8,6 +9,10 @@ export default defineConfig({
     __VUE_OPTIONS_API__: true,
     __VUE_PROD_DEVTOOLS__: false,
     __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false
+  },
+  // For a file that people copy from the documentation: it imports the package by its name
+  resolve: {
+    alias: { 'vue-hoverboard': fileURLToPath(new URL('src/index.ts', import.meta.url)) }
   },
   // Vite would find these only while a test runs, and then reload the page in the middle of it
   optimizeDeps: {
