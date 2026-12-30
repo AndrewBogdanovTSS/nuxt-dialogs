@@ -81,5 +81,7 @@ them are, and the types too.
   0.1.0 used that name for the types of the presentations, and now it says `hoverboard.d.ts`.
 - In development, Nuxt starts again when such a file comes or goes.
 - Without Nuxt, to close a surface by its name, an app looks for it in `stack`. A function for that can come when somebody needs it.
+- A link opens a surface by its name with a recipe and without a function of the package
+  ([how](../../README.md#by-a-link)). The app lists the names that a link can open, because anybody can write one.
 - The names of the exports are in the whole app now. A short one, such as `menu`, can meet a variable that somebody forgot to
   declare. That is the same with every composable.

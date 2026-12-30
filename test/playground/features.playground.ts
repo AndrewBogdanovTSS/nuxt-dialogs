@@ -261,6 +261,128 @@ it('the page about the URL opens the product of the address, and closing it clea
   await page.close()
 })
 
+describe('a link that names a surface', () => {
+  const start = async (hash = '', query = '?color=red') => {
+    const visited = await visit(`features/url${query}${hash}`)
+    const { page } = visited
+    const shows = (text: string) => page.waitForSelector(`${DIALOG} :text-is("${text}")`)
+    const follow = (text: string) => page.click(`main a:text-is("${text}")`)
+    /** What the address has behind its path. */
+    const address = () => page.evaluate(() => location.search + location.hash)
+    return { ...visited, shows, follow, address }
+  }
+
+  it('opens it, and closing it takes the name out of the address and nothing else', async () => {
+    const { page, complaints, gone, result, focused, shows, follow, address } = await start()
+    // Nuxt goes to the top of a page whose hash is gone
+    await page.setViewportSize({ width: 400, height: 300 })
+    await page.locator('main a:text-is("Size guide")').scrollIntoViewIfNeeded()
+    const top = await page.evaluate(() => scrollY)
+    expect(top).toBeGreaterThan(0)
+    await follow('Size guide')
+    await shows('Size guide')
+    expect(await address()).toBe('?color=red#modal=sizeGuide')
+    const steps = await page.evaluate(() => history.length)
+    await page.keyboard.press('Escape')
+    await gone()
+    await expect.poll(address).toBe('?color=red')
+    expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
+    expect(await focused()).toBe('Size guide')
+    expect(await page.evaluate(() => [history.length, scrollY])).toEqual([steps, top])
+    // The same link once more
+    await follow('Size guide')
+    await shows('Size guide')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('opens it after a reload and with the buttons of the browser', async () => {
+    const { page, complaints, gone, result, shows, follow, address } = await start()
+    await follow('Delivery')
+    await shows('Help')
+    await page.goBack()
+    await gone()
+    expect(await address()).toBe('?color=red')
+    expect(await result()).toEqual({ status: 'dismissed', reason: 'close' })
+    await page.goForward()
+    await shows('Help')
+    expect(await address()).toBe('?color=red#modal=deliveryHelp')
+    await page.reload()
+    await shows('Help')
+    await page.goBack()
+    await gone()
+    expect(await address()).toBe('?color=red')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('goes from one to the next, and stands above the one of the query', async () => {
+    const { page, complaints, gone, shows, address } = await start('#modal=sizeGuide', '?product=2')
+    await shows('Wool socks')
+    await shows('Size guide')
+    await page.evaluate(() => { location.hash = '#modal=deliveryHelp' })
+    await shows('Help')
+    await page.waitForSelector(`${DIALOG} :text-is("Size guide")`, { state: 'detached' })
+    expect(await address()).toBe('?product=2#modal=deliveryHelp')
+    await page.keyboard.press('Escape')
+    await expect.poll(address).toBe('?product=2')
+    // Until it has gone, it is the one that hears the key
+    await page.waitForSelector(`${DIALOG} :text-is("Help")`, { state: 'detached' })
+    await page.keyboard.press('Escape')
+    await gone()
+    await expect.poll(address).toBe('')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it.each(['colors', 'constructor', '__proto__', 'nothing'])('opens nothing for `%s`, which is not in the list', async (name) => {
+    const { page, complaints, address } = await start(`#modal=${name}`)
+    await expect.poll(address).toBe('?color=red')
+    expect(await page.locator(DIALOG).count()).toBe(0)
+    expect(await page.textContent('output')).toBe('Nobody has opened it yet')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('asks the app first, and leaves the other places of the page alone', async () => {
+    const { page, complaints, gone, result, shows, follow, address } = await start('#source')
+    expect(await address()).toBe('?color=red#source')
+    await follow('Voucher for guests')
+    await shows('Use it')
+    await page.click(`${DIALOG} button:text-is("Use it")`)
+    await gone()
+    expect(await result()).toEqual({ status: 'resolved', value: 'SPRING' })
+    await page.uncheck('[name=guest]')
+    await follow('Voucher for guests')
+    await expect.poll(address).toBe('?color=red')
+    expect(await page.locator(DIALOG).count()).toBe(0)
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('stays open when the query changes, and leaves the address of the next page alone', async () => {
+    const { page, complaints, gone, shows, address } = await start('#modal=deliveryHelp')
+    const go = (to: string) => page.evaluate(async (to) => {
+      await (window as unknown as { useNuxtApp: () => { $router: { push: (to: string) => Promise<unknown> } } }).useNuxtApp().$router.push(to)
+    }, to)
+    await shows('Help')
+    const dialog = await page.waitForSelector(DIALOG)
+    // The static host has added a slash to the path, and the router takes it away here
+    expect(new URL(page.url()).pathname).toMatch(/\/$/)
+    await go('/features/url?size=m#modal=deliveryHelp')
+    expect(new URL(page.url()).pathname).toMatch(/url$/)
+    await page.waitForTimeout(400)
+    expect(await dialog.isVisible()).toBe(true)
+    await go('/features/names?size=m#modal=sizeGuide')
+    await page.waitForSelector('h1:text-is("Names")')
+    await gone()
+    await page.waitForTimeout(200)
+    expect(await address()).toBe('?size=m#modal=sizeGuide')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+})
+
 it('the page about the server has the closed menu and the open banner in its HTML', async () => {
   const html = await (await fetch(address('features/server'))).text()
   expect(/<nav[^>]*aria-label="Shop"[^>]*>/.exec(html)?.[0]).toContain('display:none')

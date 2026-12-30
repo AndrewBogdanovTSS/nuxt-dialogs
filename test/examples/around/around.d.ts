@@ -33,6 +33,11 @@ declare global {
   const config: { isCompact: boolean }
   const track: (...facts: (string | undefined)[]) => void
   const cartButton: HTMLElement
+  const sizeGuide: Surface<object>
+  const voucher: Surface<object, string>
+  const isGuest: { value: boolean }
+  /** A recipe of the playground. */
+  const useSurfaceInUrl: (list: Record<string, () => { open: () => Promise<unknown>, close: () => void } | undefined>) => unknown
   const items: string[]
   const product: string
 

@@ -341,6 +341,29 @@ layers have the name, it is the surface of the highest one, in the components of
   name it opens all the same.
 - **A composable with the same name** stays the auto-import, and Nuxt warns. The surface opens by its name all the same.
 
+### By a link
+
+A link such as `/shop#modal=sizeGuide` can open a surface on any page, and the page has nothing for it. That is a recipe to copy:
+[`useSurfaceInUrl.ts`](playground/base/app/composables/useSurfaceInUrl.ts). An app calls it once.
+
+```ts
+// In the `setup` of app.vue
+useSurfaceInUrl({
+  sizeGuide: () => sizeGuide,
+  voucher: () => isGuest.value ? voucher : undefined
+})
+```
+
+- **Anybody can write a link,** so only the names in this list open. Each one can still say no, as `voucher` does here. Then
+  nothing opens, the user stays on the page, and the name goes out of the address.
+- **Closing the surface takes the name out of the address** and keeps the query. The Back button closes it too, so it needs no
+  `closeOnBack`.
+- **A link has no props.** TypeScript refuses a surface that needs some. For that one, take the query and a
+  [`<SurfaceHost>`](#in-the-page).
+- **For a router a hash is a place in the page.** Nuxt goes to the top when it is gone, and the recipe prevents that. In development
+  the router still warns when such a link loads the page, because no element has that place.
+- **Without Nuxt** the file needs its imports from `vue` and `vue-router`.
+
 ## In the page
 
 A surface needs no place in a template. A `<SurfaceHost>` gives it one, for three things: slots, content in the HTML of the
