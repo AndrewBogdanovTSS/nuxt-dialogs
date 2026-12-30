@@ -360,6 +360,31 @@ describe('a link that names a surface', () => {
     await page.close()
   })
 
+  it('opens another surface when the app gives that one for the name', async () => {
+    const { page, complaints, gone, result, shows, follow, address } = await start()
+    await page.uncheck('[name=guest]')
+    await follow('Welcome')
+    await shows('Help')
+    expect(await page.locator(`${DIALOG} [name=voucher]`).count()).toBe(0)
+    expect(await address()).toBe('?color=red#modal=welcome')
+    await page.keyboard.press('Escape')
+    await gone()
+    await expect.poll(address).toBe('?color=red')
+    expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
+    // The Back button closes that one too
+    await follow('Welcome')
+    await shows('Help')
+    await page.goBack()
+    await gone()
+    expect(await address()).toBe('?color=red')
+    expect(await result()).toEqual({ status: 'dismissed', reason: 'close' })
+    await page.check('[name=guest]')
+    await follow('Welcome')
+    await page.waitForSelector(`${DIALOG} [name=voucher]`)
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
   it('stays open when the query changes, and leaves the address of the next page alone', async () => {
     const { page, complaints, gone, shows, address } = await start('#modal=deliveryHelp')
     const go = (to: string) => page.evaluate(async (to) => {

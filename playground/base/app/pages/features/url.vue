@@ -16,14 +16,15 @@ const isOpen = computed({
   set: () => void router.replace({ query: { ...route.query, product: undefined } })
 })
 
-// These have no place in the page. Only what stands here opens, and the voucher only for a guest.
+// These have no place in the page. Only what stands here opens. The voucher is for guests, and the welcome of the others is another one.
 const isGuest = ref(true)
 const result = useSurfaceInUrl({
   sizeGuide: () => sizeGuide,
   deliveryHelp: () => deliveryHelp,
-  voucher: () => isGuest.value ? voucher : undefined
+  voucher: () => isGuest.value ? voucher : undefined,
+  welcome: () => isGuest.value ? voucher : deliveryHelp
 })
-const links = { sizeGuide: 'Size guide', deliveryHelp: 'Delivery', voucher: 'Voucher for guests', colors: 'Not in the list' }
+const links = { sizeGuide: 'Size guide', deliveryHelp: 'Delivery', voucher: 'Voucher for guests', welcome: 'Welcome', colors: 'Not in the list' }
 </script>
 
 <template>

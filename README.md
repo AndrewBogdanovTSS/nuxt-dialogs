@@ -355,7 +355,8 @@ useSurfaceInUrl({
 ```
 
 - **Anybody can write a link,** so only the names in this list open. Each one can still say no, as `voucher` does here. Then
-  nothing opens, the user stays on the page, and the name goes out of the address.
+  nothing opens, the user stays on the page, and the name goes out of the address. It can also give another surface, which opens
+  in its place.
 - **Closing the surface takes the name out of the address** and keeps the query. The Back button closes it too, so it needs no
   `closeOnBack`.
 - **A link has no props.** TypeScript refuses a surface that needs some. For that one, take the query and a

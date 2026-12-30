@@ -17,11 +17,10 @@ const withoutName = <Route extends { hash: string }>(route: Route): Route => nam
  */
 export const useSurfaceInUrl = (list: Record<string, () => Linked | undefined>) => {
   const router = useRouter()
-  const { currentRoute, options } = router
   const result = shallowRef<SurfaceResult>()
 
   // The server never hears of a hash, so it opens when the page has mounted
-  onMounted(() => watch([() => withoutSlash(currentRoute.value.path), () => nameIn(currentRoute.value.hash)], async ([, name], _before, onCleanup) => {
+  onMounted(() => watch([() => withoutSlash(router.currentRoute.value.path), () => nameIn(router.currentRoute.value.hash)], async ([, name], _before, onCleanup) => {
     if (!name) return
     // Not `list[name]` alone: every object has a `constructor`
     const surface = Object.hasOwn(list, name) ? list[name]?.() : undefined
@@ -34,14 +33,14 @@ export const useSurfaceInUrl = (list: Record<string, () => Linked | undefined>) 
     if (surface) result.value = await surface.open()
     if (!isNamed) return
     isNamed = false
-    await router.replace({ query: currentRoute.value.query, hash: '' })
+    await router.replace({ query: router.currentRoute.value.query, hash: '' })
   }, { immediate: true }))
 
-  // A hash is a place in the page for the router, and Nuxt goes to the top when it is gone. This one is no place.
-  const { scrollBehavior } = options
+  // For the router a hash is a place in the page, and Nuxt goes to the top when it is gone. This one is no place.
+  const { scrollBehavior } = router.options
   if (scrollBehavior) {
-    options.scrollBehavior = (to, from, saved) => scrollBehavior(withoutName(to), withoutName(from), saved)
-    onScopeDispose(() => { options.scrollBehavior = scrollBehavior })
+    router.options.scrollBehavior = (to, from, saved) => scrollBehavior(withoutName(to), withoutName(from), saved)
+    onScopeDispose(() => { router.options.scrollBehavior = scrollBehavior })
   }
   return result
 }
