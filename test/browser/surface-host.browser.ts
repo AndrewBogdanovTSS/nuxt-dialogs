@@ -1,7 +1,7 @@
-import { computed, defineComponent, h, inject, KeepAlive, provide, ref, shallowRef } from 'vue'
-import { describe, expect, it } from 'vite-plus/test'
-import { defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/index'
-import { app, Ask, click, isEmpty, root, shows, start, texts, until } from './setup'
+import { computed, createApp, defineAsyncComponent, defineComponent, h, inject, KeepAlive, provide, ref, shallowRef } from 'vue'
+import { describe, expect, it, vi } from 'vite-plus/test'
+import { createHoverboard, defineSurface, SurfaceHost, useSurfaceContext, useSurfaces } from '../../src/index'
+import { app, Ask, click, isEmpty, Modal, root, shows, start, startWith, texts, until } from './setup'
 
 const ask = defineSurface(Ask)
 
@@ -58,6 +58,88 @@ it('gives the surface the props of the host, and those of open() win', async () 
   await shows('open host')
   b.value = 'later'
   await shows('open later')
+})
+
+it('gives the surface its events and its `v-model` through the props, and not from the host itself', async () => {
+  const Review = defineComponent({
+    props: { modelValue: { type: String, required: true } },
+    emits: { 'update:modelValue': (_text: string) => true, flagged: (_reason: string) => true },
+    setup: (props, { emit }) => () => h('section', [
+      h('b', props.modelValue),
+      h('i', { onClick: () => { emit('update:modelValue', 'changed'); emit('flagged', 'spam') } })
+    ])
+  })
+  const review = defineSurface(Review)
+  const text = ref('typed')
+  const [onFlagged, onHost] = [vi.fn(), vi.fn()]
+  const onText = (value: string) => { text.value = value }
+  start(undefined, {
+    page: () => h(SurfaceHost, {
+      surface: review, open: true, onFlagged: onHost, props: { modelValue: text.value, 'onUpdate:modelValue': onText, onFlagged }
+    })
+  })
+  await shows('typed')
+  root.querySelector('i')?.click()
+  await shows('changed')
+  expect(onFlagged.mock.calls).toEqual([['spam']])
+  expect(onHost).not.toHaveBeenCalled()
+})
+
+it('reads a getter in the options each time the surface opens', async () => {
+  let presentation: 'modal' | false = 'modal'
+  const card = defineSurface(Ask, {
+    get presentation() {
+      return presentation
+    }
+  })
+  const isOpen = ref(true)
+  startWith({ presentations: { modal: Modal } }, { page: () => h(SurfaceHost, { surface: card, open: isOpen.value }) })
+  await until(() => expect(root.querySelector('main article section')).not.toBeNull())
+  isOpen.value = false
+  await until(() => expect(root.querySelector('main section')).toBeNull())
+  presentation = false
+  isOpen.value = true
+  await until(() => expect(root.querySelector('main section')).not.toBeNull())
+  expect(root.querySelector('main article')).toBeNull()
+})
+
+it('gives a component in its slot a real context, as a story or a test needs it', async () => {
+  const Button = defineComponent({
+    setup() {
+      const { resolve, presentation } = useSurfaceContext()
+      return () => h('button', { class: 'order', onClick: () => resolve(4711) }, String(presentation.value))
+    }
+  })
+  const frame = defineSurface(defineComponent({ setup: (_, { slots }) => () => h('div', slots.default?.()) }), { presentation: 'modal' })
+  const onResult = vi.fn()
+  startWith({ presentations: { modal: Modal } }, { page: () => h(SurfaceHost, { surface: frame, open: true, onResult }, () => h(Button)) })
+  await until(() => expect(root.querySelector('article .order')?.textContent).toBe('modal'))
+  root.querySelector<HTMLElement>('.order')?.click()
+  expect(onResult.mock.calls).toEqual([[{ status: 'resolved', value: 4711 }]])
+})
+
+it('a test answers for the user through the stack, before the content is there', async () => {
+  start()
+  const Never = defineAsyncComponent(() => new Promise<typeof Ask>(() => {}))
+  const Page = defineComponent({
+    setup() {
+      const name = ref('Home')
+      const rename = async () => {
+        const answer = await defineSurface(Never).open()
+        if (answer.status === 'resolved') name.value = answer.value
+      }
+      return () => h('button', { onClick: rename }, `Rename ${name.value}`)
+    }
+  })
+  // As in `docs/testing.md`
+  const page = document.createElement('div')
+  const own = createApp(Page).use(createHoverboard())
+  own.mount(page)
+  const button = page.querySelector('button')
+  button?.click()
+  useSurfaces().stack.value.at(-1)?.resolve('Office')
+  await expect.poll(() => button?.textContent).toBe('Rename Office')
+  own.unmount()
 })
 
 describe('with slots', () => {

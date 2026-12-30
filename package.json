@@ -114,7 +114,7 @@
         "kind": "types",
         "command": "pnpm test:examples",
         "timeoutMs": 60000,
-        "why": "An example that no longer compiles is worse than none. The code of README.md and docs/presentations.md, read with the types from dist/."
+        "why": "An example that no longer compiles is worse than none. The code of README.md, docs/presentations.md and docs/testing.md, read with the types from dist/."
       },
       {
         "name": "shown",

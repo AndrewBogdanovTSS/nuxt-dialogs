@@ -746,6 +746,8 @@ What to look at when you build one on a library of your own:
 - Give the focus back to `opener` from `useSurfaceContext()`. The library knows only the element that had the focus
   before, and that is gone when one surface has replaced another.
 - Keep one root element. A `<Teleport>` as the root has no leave transition.
+- Give that element the `transition-duration` of the longest transition, also when only elements inside it move, such as a
+  panel over a backdrop. Vue looks at the root to know when the surface has left. Without a duration there, it goes at once.
 - With `inheritAttrs: false`, put the attribute `style` on the root. The server hides a closed `keep-mounted` surface with
   it, and on another element it would stay there: the surface would never show. In development the browser warns about it.
 

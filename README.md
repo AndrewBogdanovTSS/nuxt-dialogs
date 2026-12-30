@@ -173,6 +173,17 @@ They go to `defineSurface()`, and `open()` takes them too. There they win.
 | `once` | `true`: an `open()` while it is open [opens no second one](#a-second-click) | `false` |
 | `whileLoading` | [What shows while the content loads](#slow-content) | `'hide'` |
 
+An option can be a getter, which is read each time the surface opens. So it can come from a configuration that is not there yet
+when the file with your surfaces loads:
+
+```ts
+const address = defineSurface(AddressForm, {
+  get presentation() {
+    return config.isCompact ? 'panel' : 'modal'
+  }
+})
+```
+
 A surface also has `close()`, and `isOpen` and `isLoading`, which are reactive. `useSurfaces()` is for all of them: `open()` for
 [a name](#by-name) or for a component without `defineSurface()`, `closeTop()`, `closeAll()`, and `stack` with everything that is open.
 
@@ -368,6 +379,24 @@ surface changes too:
 <SurfaceHost :surface="cart" :presentation-props="{ size: isWide ? 'lg' : 'md' }" />
 ```
 
+The events of the content are props too, as everywhere in Vue: `flagged` is `onFlagged`, and `v-model` is a value and a listener.
+An `@flagged` on the `<SurfaceHost>` itself does not reach the content.
+
+```vue
+<script setup lang="ts">
+const review = defineSurface(ReviewForm)
+const text = ref('')
+const onFlagged = (reason: string) => track('flagged', reason)
+</script>
+
+<template>
+  <SurfaceHost
+    :surface="review"
+    :props="{ onFlagged, 'modelValue': text, 'onUpdate:modelValue': (value) => { text = value } }"
+  />
+</template>
+```
+
 The props of the window come from three places: `defineSurface()`, the host and `open()`. They merge, and for each prop the last
 of the three that has it wins. `undefined` in `open()` takes one away.
 
@@ -395,6 +424,11 @@ createHoverboard({
 ```
 
 `content.name` is [the name](#by-name) of the surface, if it has one. It is there however the surface was opened.
+
+## Stories and tests
+
+Neither needs a mock. [docs/testing.md](docs/testing.md) shows how a story gives a component its real surface, and how a test
+answers for the user.
 
 ## The router
 
