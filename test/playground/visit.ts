@@ -1,7 +1,7 @@
 /** Opens a page of the playground in Chromium, with what the tests ask it again and again. */
 import process from 'node:process'
 import { chromium } from 'playwright'
-import type { Browser, BrowserContextOptions } from 'playwright'
+import type { Browser, BrowserContextOptions, BrowserType } from 'playwright'
 import { afterAll, beforeAll } from 'vite-plus/test'
 import { BASE, BUTTON } from './static'
 
@@ -9,17 +9,30 @@ export const NARROW = { width: 400, height: 760 }
 export const WIDE = { width: 1280, height: 760 }
 export const DIALOG = ':is([role=dialog], [role=alertdialog], dialog)'
 
+/** `build.ts` has built the playground once for all files, and serves it. */
+export const address = (page: string) => `${process.env.PLAYGROUND_ADDRESS}${page}`
+
+/**
+ * Starts a browser and opens one page in it. In CI on Windows, Firefox takes up to six seconds for its first page. That
+ * belongs to the start of the browser, and not to the five seconds that a test gives a page.
+ */
+export const launch = async (engine: BrowserType) => {
+  const started = await engine.launch()
+  const page = await started.newPage()
+  await page.goto(address(''), { timeout: 60_000 })
+  await page.close()
+  return started
+}
+
 let browser: Browser
 
 beforeAll(async () => {
-  browser = await chromium.launch()
+  browser = await launch(chromium)
 })
 afterAll(() => browser.close())
 
 export const newPage = (options?: BrowserContextOptions) => browser.newPage(options)
 
-/** `build.ts` has built the playground once for all files, and serves it. */
-export const address = (page: string) => `${process.env.PLAYGROUND_ADDRESS}${page}`
 /** The attribute of a link to a page. */
 export const href = (page: string) => `href="${BASE}${page}"`
 
