@@ -1,10 +1,17 @@
 /*
- * The colors and the fonts of the pages: neutral surfaces, one green, Outfit for headings and Inter for text.
- * `uno.config.ts` makes classes of the colors, such as `bg-muted` and `text-dim`. The presentations do not use them:
- * people copy those into apps that have other names.
+ * The colors, the fonts and the motion of the pages: navy or white, one green, Outfit for the text and Bruno Ace for the
+ * titles. `uno.config.ts` makes classes of the colors, such as `bg-muted` and `text-dim`. The presentations do not use
+ * them: people copy those into apps that have other names.
  */
-@import '@fontsource-variable/inter';
 @import '@fontsource-variable/outfit';
+@import '@fontsource/bruno-ace';
+
+/* A font of the system with the height of Outfit, so that no line moves when Outfit has loaded */
+@font-face {
+  font-family: 'Outfit Fallback';
+  src: local('Segoe UI'), local('Helvetica Neue'), local('Arial'), local('Noto Sans'), local('Liberation Sans');
+  ascent-override: 100%; descent-override: 26%; line-gap-override: 0%;
+}
 
 /* `app.vue` sets the class before the first paint */
 :root { color-scheme: light; }
@@ -12,23 +19,43 @@
 
 :root {
   scrollbar-color: var(--accented) transparent;
-  --page: light-dark(#fff, #0a0a0a);
-  --muted: light-dark(#fafafa, #141414);
-  --accented: light-dark(#e5e5e5, #262626);
-  --line: light-dark(#e5e5e5, #262626);
-  --fg: light-dark(#404040, #d4d4d4);
-  --strong: light-dark(#171717, #fff);
-  --dim: light-dark(#636363, #a3a3a3);
+  accent-color: var(--primary);
+  --page: light-dark(#fff, #020420);
+  --muted: light-dark(#f5f8f6, #0a0f2c);
+  --accented: light-dark(#e1e7e4, #1b2244);
+  --line: light-dark(#e1e7e4, #1b2244);
+  --fg: light-dark(#363e54, #c5d0cb);
+  --strong: light-dark(#020420, #e6efea);
+  --dim: light-dark(#586174, #93a19c);
   --primary: light-dark(#007f45, #00dc82);
-  --on-primary: light-dark(#fff, #0a0a0a);
+  --on-primary: light-dark(#fff, #020420);
+  /* For lines and lights, which nobody has to read. Text on a light page needs the darker `--primary`. */
+  --glow: #00dc82;
+  /* The header, which covers the top of the page */
+  --top: 53px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* With `body` they win over the reset of UnoCSS, and every class wins over them */
 body { background-color: var(--page); color: var(--fg); -webkit-font-smoothing: antialiased; }
-body :is(h1, h2) { color: var(--strong); font-family: 'Outfit Variable', system-ui, sans-serif; }
+body :is(h1, h2, h3) { color: var(--strong); }
 body strong { color: var(--strong); }
 body :is(code, kbd) {
   padding: 1px 5px; border-radius: 4px; background-color: color-mix(in srgb, var(--accented) 60%, transparent);
   color: var(--strong); font-size: 0.875em;
 }
 body :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/*
+ * What `v-reveal` stands on rises when somebody gets to it, and `--i` is its turn. Without a script it does so when the
+ * page loads. No `forwards` here: the animation has to be over, because a transform holds everything that is `fixed`.
+ */
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-reveal] { animation: var(--reveal, rise) 700ms var(--ease) calc(var(--i, 0) * 110ms) backwards; }
+  [data-reveal='below'] { animation: none; opacity: 0; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(26px); } }
+@keyframes appear { from { opacity: 0; } }
+
+/* `switchTheme` in `app.vue` lets the new theme spread from its button as a circle */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }

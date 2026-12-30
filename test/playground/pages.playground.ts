@@ -28,11 +28,44 @@ it('the source has colors, and others on a dark page', async () => {
   const light = await colors()
   expect(light.length).toBeGreaterThan(3)
   await page.click('header button')
+  // The browser takes a picture of the light page first
+  await page.waitForSelector('html.dark')
   const dark = await colors()
   expect(dark.length).toBeGreaterThan(3)
   expect(dark.filter((color) => light.includes(color))).toEqual([])
   expect(complaints).toEqual([])
   await page.close()
+})
+
+describe('the first page', () => {
+  const cards = (page: Page) => page.locator('main nav a').evaluateAll((links) => links.map((link) => link.getAttribute('href')))
+  const hidden = (page: Page) => page.evaluate(() => [...document.querySelectorAll('main [data-reveal]')].filter((element) => getComputedStyle(element).opacity === '0').length)
+
+  it('has one link to every example, and shows each when somebody gets to it', async () => {
+    const { page, complaints } = await visit('', WIDE)
+    const links = await cards(page)
+    expect(new Set(links)).toEqual(new Set(pages.filter((name) => name !== '').map((name) => `${BASE}${name}`)))
+    expect(links).toHaveLength(pages.length - 1)
+    await expect.poll(() => hidden(page)).toBeGreaterThan(20)
+    for (const chapter of ['strategies', 'presentations', 'features']) {
+      await page.click(`header a[${href(`#${chapter}`)}]`)
+      // The header covers the top of the page, so the chapter begins below it
+      await expect.poll(async () => Math.round((await page.locator(`#${chapter}`).boundingBox())?.y ?? -1), { timeout: 5000 }).toBe(53)
+      expect(await page.locator('header nav [aria-current]').allTextContents()).toEqual([expect.stringMatching(new RegExp(chapter, 'i'))])
+    }
+    await page.locator('main nav a').last().scrollIntoViewIfNeeded()
+    await expect.poll(() => hidden(page)).toBe(0)
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it.each([['without a script', { javaScriptEnabled: false }], ['for whoever asks for less motion', { reducedMotion: 'reduce' }]] as const)('shows everything %s', async (_name, options) => {
+    const page = await newPage({ viewport: WIDE, ...options })
+    await page.goto(address(''))
+    await expect.poll(() => hidden(page)).toBe(0)
+    expect(await page.getByRole('heading', { level: 1 }).ariaSnapshot()).toContain(isNative ? 'Every surface above your page' : 'vue-hoverboard with reka-ui')
+    await page.close()
+  })
 })
 
 it('the browser finds the icon, under the address of the site too', async () => {
