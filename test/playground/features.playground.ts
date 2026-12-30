@@ -41,30 +41,95 @@ describe('the page about the result', () => {
   })
 })
 
-it('the page about the stack shows what is open, and closes it in every way', async () => {
-  const { page, complaints, open, gone, result } = await visit('features/stack')
-  const listed = async () => (await page.locator('main ol li').allTextContents()).map((text) => text.trim())
-  /** The button in the dialog on top. */
-  const press = (depth: number, text: string) => page.click(`${DIALOG}:has(h2:text-is("Dialog ${depth}")) button:text-is("${text}")`)
-  const shows = (depth: number) => page.waitForSelector(`${DIALOG} h2:text-is("Dialog ${depth}")`)
-  expect(await listed()).toEqual(['Nothing'])
-  await open()
-  await press(1, 'Open another')
-  await shows(2)
-  await press(2, 'Open another')
-  await shows(3)
-  expect(await listed()).toEqual(['Dialog 1, level 1', 'Dialog 2, level 2', 'Dialog 3, level 3, the top one'])
-  await press(3, 'Close the top one')
-  await expect.poll(listed).toEqual(['Dialog 1, level 1', 'Dialog 2, level 2, the top one'])
-  await press(2, 'Open one in place of this')
-  await shows(3)
-  await expect.poll(listed).toEqual(['Dialog 1, level 1', 'Dialog 3, level 2, the top one'])
-  await press(3, 'Close all')
-  await gone()
-  expect(await listed()).toEqual(['Nothing'])
-  expect(await result()).toEqual({ status: 'dismissed', reason: 'close' })
-  expect(complaints).toEqual([])
-  await page.close()
+describe('the page about the stack', () => {
+  const start = async () => {
+    const visited = await visit('features/stack')
+    const { page, open } = visited
+    const within = (title: string) => `${DIALOG}:has(h2:text-is("${title}"))`
+    const listed = async () => (await page.locator('main ol li').allTextContents()).map((text) => text.trim())
+    /** The quick shop asks who the guest is, after they have chosen a size. */
+    const ask = async () => {
+      await page.click(`${within('Linen shirt')} .button-main`)
+      await page.waitForSelector(within('Sign in'))
+    }
+    const register = async () => {
+      await page.click(`${within('Sign in')} button:text-is("New here?")`)
+      await page.waitForSelector(within('New account'))
+      await page.waitForSelector(within('Sign in'), { state: 'detached' })
+    }
+    /** The guest is in the quick shop again, with what they chose, and has bought nothing. */
+    const isBack = async () => {
+      await expect.poll(() => page.locator(DIALOG).count()).toBe(1)
+      expect(await listed()).toEqual(['Quick shop, level 1, the top one'])
+      expect(await page.inputValue('[name=size]')).toBe('L')
+      expect(await visited.focused()).toBe('Add for €49')
+      expect(await page.textContent('output')).toBe('It is open')
+    }
+    expect(await listed()).toEqual(['Nothing'])
+    await open()
+    await page.selectOption('[name=size]', 'L')
+    await ask()
+    return { ...visited, within, listed, ask, register, isBack }
+  }
+  const order = { name: 'Linen shirt', size: 'L', account: 'ada@example.com' }
+
+  it('signing in stands on the quick shop, and then the purchase goes on with what was chosen', async () => {
+    const { page, complaints, open, gone, result, within, listed } = await start()
+    expect(await listed()).toEqual(['Quick shop, level 1', 'Sign in, level 2, the top one'])
+    await page.fill('[name=email]', order.account)
+    await page.click(`${within('Sign in')} .button-main`)
+    await gone()
+    expect(await result()).toEqual({ status: 'resolved', value: order })
+    expect(await listed()).toEqual(['Nothing'])
+    // Nobody asks somebody who has signed in
+    await open()
+    await page.click(`${within('Linen shirt')} .button-main`)
+    await gone()
+    expect(await result()).toEqual({ status: 'resolved', value: { ...order, size: 'M' } })
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('a new account takes the place of signing in, and then the purchase goes on too', async () => {
+    const { page, complaints, gone, result, within, listed, register } = await start()
+    await page.fill('[name=email]', order.account)
+    await register()
+    expect(await listed()).toEqual(['Quick shop, level 1', 'New account, level 2, the top one'])
+    expect(await page.inputValue('[name=email]')).toBe(order.account)
+    await page.fill('[name=name]', 'Ada')
+    await page.click(`${within('New account')} .button-main`)
+    await gone()
+    expect(await result()).toEqual({ status: 'resolved', value: order })
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('whoever gives up is back in the quick shop, from both of them, and buys nothing', async () => {
+    const { page, complaints, gone, result, ask, register, isBack } = await start()
+    await page.keyboard.press('Escape')
+    await isBack()
+    await ask()
+    await register()
+    await page.keyboard.press('Escape')
+    await isBack()
+    await page.keyboard.press('Escape')
+    await gone()
+    expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
+    expect(await page.textContent('main strong')).toBe('a guest')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('one button closes everything', async () => {
+    const { page, complaints, gone, result, listed, register } = await start()
+    await register()
+    await page.click(`${DIALOG} button:text-is("Leave the shop")`)
+    await gone()
+    expect(await listed()).toEqual(['Nothing'])
+    expect(await result()).toEqual({ status: 'dismissed', reason: 'close' })
+    expect(complaints).toEqual([])
+    await page.close()
+  })
 })
 
 it('the page about the host has filters in a slot that change its list at once, and only a host sees what it provides', async () => {
