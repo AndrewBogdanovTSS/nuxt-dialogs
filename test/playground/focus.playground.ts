@@ -1,7 +1,7 @@
 import { chromium, webkit } from 'playwright'
 import type { Browser } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
-import { DIALOG, NARROW, visit } from './visit'
+import { DIALOG, launch, NARROW, visit } from './visit'
 
 let browser: Browser
 
@@ -36,7 +36,7 @@ const OUTSIDE = ['In a modal', 'In a side panel', 'Write a note', 'Clear the not
 // Safari is the one that treats the focus in its own way. `engines.playground.ts` has the main cases in Firefox.
 describe.each([['Chromium', chromium], ['Safari', webkit]])('the page about the focus in the engine of %s', (name, engine) => {
   beforeAll(async () => {
-    browser = await engine.launch()
+    browser = await launch(engine)
   })
   afterAll(() => browser.close())
 
