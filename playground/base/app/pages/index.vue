@@ -1,5 +1,7 @@
 <script setup lang="ts">
 const INSTALL = 'npm install vue-hoverboard'
+/** The time of the roll is the same for any number of words, so more of them roll faster. */
+const WORDS = ['modal', 'sheet', 'panel', 'alert', 'banner', 'toast', 'drawer', 'popover', 'menu', 'dialog', 'tooltip', 'surface']
 const isCopied = ref(false)
 const copy = async () => {
   await navigator.clipboard.writeText(INSTALL)
@@ -14,7 +16,7 @@ const copy = async () => {
   <ChapterReader>
     <PageHero kicker="Vue · Nuxt · Headless · Typed">
       <template #title>
-        Every <RollingWord :words="['modal', 'panel', 'banner', 'toast', 'popover', 'menu', 'tooltip', 'surface']" /><br>above your page
+        Every <RollingWord :words="WORDS" /><br>above your page
       </template>
       <p>
         Modals, panels, banners, toasts, popovers, menus and tooltips. <code>open()</code> returns a promise with the answer,

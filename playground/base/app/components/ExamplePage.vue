@@ -11,7 +11,9 @@ const { result } = defineProps<{
   sources: Record<string, string>
 }>()
 
-const place = useChapters().placeOf(useRoute().path)
+const path = plainPath(useRoute().path)
+const chapter = useChapters().chapterOf(path)
+const { styleOf } = useGrowing()
 /** An error has nothing that JSON shows. */
 const textOf = (value: unknown) => JSON.stringify(value, (_key, part: unknown) => part instanceof Error ? part.message : part, 2)
 const shown = computed(() => result === undefined ? 'Nobody has opened it yet' : result === 'waiting' ? 'It is open' : textOf(result))
@@ -19,7 +21,7 @@ const shown = computed(() => result === undefined ? 'Nobody has opened it yet' :
 
 <template>
   <main class="min-w-0 py-8 lg:py-12">
-    <ChapterHead level="h1" :number="place?.number ?? 0" :kicker="place?.chapter.name ?? 'Example'">
+    <ChapterHead level="h1" :kicker="chapter?.name ?? 'Example'" :title-style="styleOf(path)">
       {{ title }}
     </ChapterHead>
     <!-- It only appears and does not rise: a surface can stand in it, and that must not move with it -->

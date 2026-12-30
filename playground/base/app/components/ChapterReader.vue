@@ -20,6 +20,7 @@ onMounted(() => {
 
 <style scoped>
 @media (prefers-reduced-motion: no-preference) {
-  :global(html:has(#overview)) { scroll-behavior: smooth; }
+  /* Not on the way from another page: there the place has to be right at once, because the name of an example flies to it */
+  :global(html:has(#overview):not(:active-view-transition)) { scroll-behavior: smooth; }
 }
 </style>

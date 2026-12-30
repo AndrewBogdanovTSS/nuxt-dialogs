@@ -9,7 +9,7 @@ defineEmits<{ resolve: [title: string], dismiss: [] }>()
 <template>
   <nav aria-label="Shop" class="divide-y divide-line">
     <details v-for="category in categories" :key="category.title" name="category">
-      <summary class="cursor-pointer px-6 py-4 font-medium">
+      <summary class="cursor-pointer px-6 py-4 font-medium focus-visible:-outline-offset-2">
         {{ category.title }}
       </summary>
       <NuxtLink :to="category.to" class="link px-6" @click.exact="$emit('resolve', category.title)">

@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** The first screen: the whole logo behind the title. It gets smaller and bigger slowly, and sinks when the page scrolls. */
+/**
+ * The first screen. The whole logo is its background: far away, so it is small, high and dim, and its lower part goes
+ * under the text. It breathes slowly, and sinks when the page scrolls.
+ */
 defineProps<{ kicker: string }>()
 </script>
 
@@ -12,13 +15,13 @@ defineProps<{ kicker: string }>()
       </div>
     </div>
     <div class="column flex flex-col gap-5">
-      <div v-reveal class="kicker">
+      <div v-reveal class="kicker text-fg!">
         {{ kicker }}
       </div>
       <h1 v-reveal class="text-[clamp(2.1rem,4.5vw,4rem)] font-normal font-heading leading-[1.16]" style="--i: 1">
         <slot name="title" />
       </h1>
-      <div v-reveal class="max-w-140 text-[clamp(1.05rem,2.2vw,1.3rem)] text-dim leading-normal space-y-4" style="--i: 2">
+      <div v-reveal class="max-w-140 text-[clamp(1.05rem,2.2vw,1.3rem)] leading-normal space-y-4" style="--i: 2">
         <slot />
       </div>
       <div v-if="$slots.actions" v-reveal class="flex flex-wrap gap-3" style="--i: 3">
@@ -32,26 +35,22 @@ defineProps<{ kicker: string }>()
 /* It begins under the header, which is a glass */
 .hero {
   position: relative; isolation: isolate; view-timeline: --hero block;
-  display: flex; flex-direction: column; justify-content: center;
-  min-height: min(86vh, 780px); margin-top: calc(-1 * var(--top)); padding: calc(var(--top) + 40px) 0 40px;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  min-height: min(86vh, 780px); margin-top: calc(-1 * var(--top)); padding-block: calc(var(--top) + 162px) clamp(48px, 9vh, 88px);
 }
-.sky { position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none; }
-/* A light in the corner, a veil for the text, and the page again at the bottom */
-.sky::before, .sky::after { content: ''; position: absolute; inset: 0; }
-.sky::before { background: radial-gradient(70% 60% at 82% 18%, color-mix(in srgb, var(--glow) 14%, transparent), transparent 70%); }
-.sky::after {
-  background:
-    linear-gradient(transparent 70%, var(--page)),
-    linear-gradient(90deg, color-mix(in srgb, var(--page) 80%, transparent) 40%, transparent 60%);
+/* A light in the corner */
+.sky {
+  position: absolute; inset: 0; z-index: -1; overflow: clip; pointer-events: none;
+  background: radial-gradient(70% 60% at 82% 18%, color-mix(in srgb, var(--glow) 14%, transparent), transparent 70%);
 }
-.logo { position: absolute; inset-block: 0; right: max(-9vw, 50vw - 930px); width: min(66vw, 1000px); display: grid; align-items: center; transform-origin: 60% 50%; }
-.logo img { width: 100%; }
-/* On a narrow screen the logo stands above the text, and nothing covers it */
-@media (max-width: 1023px) {
-  .hero { justify-content: flex-end; padding-top: calc(var(--top) + min(66vw, 460px)); }
-  .logo { inset-block: calc(var(--top) + 8px) auto; right: 0; left: 0; width: min(100%, 700px); margin-inline: auto; }
-  .sky::after { background: none; }
+/* The logo goes into the page over the whole height, so nobody sees where that begins, and the text has a quiet ground */
+.sky::after { content: ''; position: absolute; inset: var(--top) 0 0; background: linear-gradient(transparent, var(--page)); }
+/* The nose of the board is near the right edge of the column. The picture goes on after it, for the light. */
+.logo {
+  --width: clamp(440px, 68vw, 880px);
+  position: absolute; top: calc(var(--top) + var(--width) / 32); right: calc(max(4vw, 50% - 550px) - var(--width) / 8); width: var(--width);
 }
+.logo img { width: 100%; opacity: 0.6; }
 @media (prefers-reduced-motion: no-preference) {
   .sky { animation: appear 1.2s var(--ease) backwards; }
   .logo { animation: breathe 36s ease-in-out infinite alternate; }

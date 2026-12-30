@@ -3,11 +3,11 @@ import './assets/theme.css'
 
 // The site is in a folder of its domain, and only the app knows which one
 const { app } = useRuntimeConfig()
-const { chapters, reading, placeOf } = useChapters()
+const { chapters, reading, chapterOf } = useChapters()
 const route = useRoute()
 /** The first page has the chapters themselves, so it needs no list of them beside it. */
 const isFirst = computed(() => route.path === '/')
-const current = computed(() => isFirst.value ? reading.value : placeOf(route.path)?.chapter.id)
+const current = computed(() => isFirst.value ? reading.value : chapterOf(route.path)?.id)
 const icon = `${app.baseURL}icon.svg`
 /** The other sites of the domain have a key of their own. */
 const THEME = 'vue-hoverboard-theme'
@@ -34,21 +34,32 @@ const switchTheme = ({ currentTarget }: MouseEvent) => {
   const { left, top, width, height } = currentTarget.getBoundingClientRect()
   const [x, y] = [left + width / 2, top + height / 2]
   const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
-  document.startViewTransition(apply).ready.then(() => root.animate(
-    { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] },
-    { duration: 550, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', pseudoElement: '::view-transition-new(root)' }
-  ), () => {
+  const timing = { duration: 550, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }
+  // Without the fade that the browser has for both, and that a change of the page keeps
+  const solid = { opacity: [1, 1], mixBlendMode: ['normal', 'normal'] }
+  document.startViewTransition(apply).ready.then(() => {
+    root.animate(solid, { ...timing, pseudoElement: '::view-transition-old(root)' })
+    root.animate(
+      { ...solid, clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${far}px at ${x}px ${y}px)`] },
+      { ...timing, pseudoElement: '::view-transition-new(root)' }
+    )
+  }, () => {
     // A second click ends the first one early. The theme is the right one anyway.
   })
 }
 
-const places = [{ id: 'overview', name: 'Overview', to: '/' }, ...chapters.map(({ id, name }) => ({ id, name, to: `/#${id}` }))]
+/** The chapter whose menu is open. There is one name, so there is one menu. */
+const menu = ref<string>()
+const setMenu = (id: string, isOpen: boolean) => {
+  if (isOpen) menu.value = id
+  // Another one can be open already
+  else if (menu.value === id) menu.value = undefined
+}
+
 const outside = {
   npm: 'https://www.npmjs.com/package/vue-hoverboard',
   GitHub: 'https://github.com/AndrewBogdanovTSS/vue-hoverboard'
 }
-const link = 'block whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-dim transition-colors duration-350 hover:text-strong'
-const active = 'bg-muted text-strong! shadow-[inset_0_0_0_1px_var(--line)]'
 </script>
 
 <template>
@@ -57,17 +68,30 @@ const active = 'bg-muted text-strong! shadow-[inset_0_0_0_1px_var(--line)]'
     <header class="page-header sticky top-0 z-5 border-b border-line/75 bg-page/60 backdrop-blur-[16px] backdrop-saturate-150">
       <div class="h-13 flex items-center gap-3 column">
         <NuxtLink to="/" aria-label="vue-hoverboard" class="inline-flex shrink-0 items-center gap-2.5 text-strong font-semibold">
-          <span class="pulse"><img :src="icon" alt="" class="size-7 rounded-md"></span>
+          <img :src="icon" alt="" class="size-7 rounded-md">
           <span class="hidden sm:inline">vue-<span class="text-primary">hoverboard</span></span>
         </NuxtLink>
-        <nav aria-label="Chapters" class="ml-auto flex gap-0.5 overflow-x-auto [scrollbar-width:none]">
-          <!-- For the router all of these are the same page, so it cannot say which one is current -->
-          <NuxtLink
-            v-for="{ id, name, to } in places" :key="id" :to :class="[link, current === id && active]"
-            :aria-current="current === id ? 'true' : undefined"
-          >
-            {{ name }}
-          </NuxtLink>
+        <nav aria-label="Chapters" class="ml-auto overflow-x-auto [scrollbar-width:none]">
+          <ul class="flex items-center gap-0.5">
+            <!-- On a phone the logo is enough -->
+            <li class="hidden sm:block">
+              <NuxtLink to="/" class="nav-link sm:mx-1" :aria-current="current === 'overview' ? 'true' : undefined">
+                Overview
+              </NuxtLink>
+            </li>
+            <template v-for="chapter in chapters" :key="chapter.id">
+              <!-- The chapters are on the first page itself. For the router that is one page, so it cannot say which one is current. -->
+              <li v-if="isFirst">
+                <NuxtLink :to="`/#${chapter.id}`" class="nav-link sm:mx-1" :aria-current="current === chapter.id ? 'true' : undefined">
+                  {{ chapter.name }}
+                </NuxtLink>
+              </li>
+              <ChapterEntry
+                v-else :chapter :open="menu === chapter.id" class="nav-link sm:mx-1"
+                :aria-current="current === chapter.id ? 'true' : undefined" @update:open="setMenu(chapter.id, $event)"
+              />
+            </template>
+          </ul>
         </nav>
         <button
           type="button" aria-label="Switch between light and dark" @click="switchTheme"
@@ -80,15 +104,15 @@ const active = 'bg-muted text-strong! shadow-[inset_0_0_0_1px_var(--line)]'
     </header>
 
     <div class="grow" :class="{ 'column lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-10': !isFirst }">
-      <nav v-if="!isFirst" aria-label="Examples" class="border-b border-line py-3 lg:sticky lg:top-13 [scrollbar-width:thin] lg:h-[calc(100dvh-3.25rem)] lg:overflow-y-auto lg:border-0 lg:py-8">
-        <div v-for="{ id, name, pages } in chapters" :key="id" class="mt-2 first:mt-0 lg:mt-6">
-          <h2 class="px-3 py-1 kicker text-[12px]!">
+      <!-- A narrow screen has the menus in the header for that -->
+      <nav v-if="!isFirst" aria-label="Examples" class="sticky top-13 hidden h-[calc(100dvh-3.25rem)] overflow-y-auto py-8 [scrollbar-width:thin] lg:block">
+        <div v-for="{ id, name, pages } in chapters" :key="id" class="mt-6 first:mt-0">
+          <h2 class="px-2 py-1 kicker text-[12px]!">
             {{ name }}
           </h2>
-          <!-- One line that scrolls on a narrow screen, so that the example is not far below -->
-          <ul class="flex overflow-x-auto [scrollbar-width:none] lg:block">
+          <ul>
             <li v-for="{ to, title } in pages" :key="to">
-              <NuxtLink :to :class="link" :exact-active-class="active">
+              <NuxtLink :to class="nav-link my-0.5">
                 {{ title }}
               </NuxtLink>
             </li>
@@ -119,15 +143,9 @@ const active = 'bg-muted text-strong! shadow-[inset_0_0_0_1px_var(--line)]'
     transform: scaleX(0); transform-origin: left; animation: progress linear both; animation-timeline: scroll(root);
   }
 }
-/* The light around the icon is an element of its own: the icon has blurs, and Firefox would draw them again for each frame */
-.pulse { position: relative; }
-.pulse::before { content: ''; position: absolute; inset: -4px; border-radius: 10px; background: var(--glow); opacity: 0.2; }
-.pulse img { position: relative; }
 @media (prefers-reduced-motion: no-preference) {
-  .pulse::before { animation: pulse 2.8s ease-in-out infinite; }
   .turn { animation: turn 500ms var(--ease) backwards; }
 }
 @keyframes progress { to { transform: none; } }
-@keyframes pulse { 50% { opacity: 0.07; scale: 1.18; } }
 @keyframes turn { from { transform: rotate(-90deg) scale(0.4); opacity: 0; } }
 </style>

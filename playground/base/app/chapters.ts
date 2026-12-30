@@ -65,7 +65,8 @@ export const chapters: Chapter[] = [
       { to: '/features/layers', title: 'Layers', text: 'A Nuxt layer brings surfaces, and the app replaces them.' },
       { to: '/features/names', title: 'Names', text: 'Any part of the app opens a surface by its name.' },
       { to: '/features/hooks', title: 'Hooks', text: 'Nuxt calls one when a surface opens and one when it closes.' },
-      { to: '/features/focus', title: 'Focus', text: 'The cases where the focus gets lost easily.' }
+      { to: '/features/focus', title: 'Focus', text: 'The cases where the focus gets lost easily.' },
+      { to: '/features/skill', title: 'AI Skill', text: 'What an agent reads before it writes a surface for your app.' }
     ]
   }
 ]

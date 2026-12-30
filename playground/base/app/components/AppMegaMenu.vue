@@ -20,8 +20,8 @@ useFocusReturn(nav)
 </template>
 
 <style scoped>
-.surface-enter-active, .surface-leave-active { transition: opacity 150ms; }
+.surface-enter-active, .surface-leave-active { transition: opacity 300ms ease; }
 .surface-enter-from, .surface-leave-to { opacity: 0; }
-/* When the next menu comes, this one stays below it until that one covers it. So there is no empty moment between them. */
-body:has(nav.surface-enter-active) .surface-leave-active { z-index: 9; transition: opacity 0s 150ms; }
+/* When the next menu comes, this one stays below it until that one is nearly solid. So there is no empty moment between them. */
+body:has(nav.surface-enter-active) .surface-leave-active { z-index: 9; transition: opacity 150ms ease 250ms; }
 </style>

@@ -1,4 +1,7 @@
-/** `v-reveal` lets an element rise when somebody gets to it, once. The animation itself is in `assets/theme.css`. */
+/**
+ * `v-reveal` lets an element rise when somebody gets to it, once. The animation itself is in `assets/theme.css`. Only what
+ * came in the HTML does so: from page to page there is a view transition, and two motions at once are one too many.
+ */
 export default defineNuxtPlugin(({ vueApp }) => {
   let observer: IntersectionObserver | undefined
   const look = (entries: IntersectionObserverEntry[]) => {
@@ -15,8 +18,8 @@ export default defineNuxtPlugin(({ vueApp }) => {
   }
   vueApp.directive<HTMLElement>('reveal', {
     getSSRProps: () => ({ 'data-reveal': '' }),
-    created: (element) => element.setAttribute('data-reveal', ''),
     mounted: (element) => {
+      if (!element.hasAttribute('data-reveal')) return
       observer ??= new IntersectionObserver(look, { rootMargin: '0px 0px -10% 0px' })
       observer.observe(element)
     },

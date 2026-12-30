@@ -14,7 +14,7 @@ export const highlight = () => ({
     if (!id.endsWith(QUERY)) return
     const file = id.slice(0, -QUERY.length)
     const html = await codeToHtml((await readFile(file, 'utf8')).trimEnd(), {
-      lang: file.endsWith('.vue') ? 'vue' : 'ts',
+      lang: file.endsWith('.vue') ? 'vue' : file.endsWith('.md') ? 'md' : 'ts',
       themes: { light: 'github-light', dark: 'github-dark' },
       // Each part has both colors in its style, and `color-scheme` in `theme.css` chooses one
       defaultColor: 'light-dark()'

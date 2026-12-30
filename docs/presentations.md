@@ -779,10 +779,10 @@ useFocusReturn(nav)
 </template>
 
 <style scoped>
-.surface-enter-active, .surface-leave-active { transition: opacity 150ms; }
+.surface-enter-active, .surface-leave-active { transition: opacity 300ms ease; }
 .surface-enter-from, .surface-leave-to { opacity: 0; }
-/* When the next menu comes, this one stays below it until that one covers it. So there is no empty moment between them. */
-body:has(nav.surface-enter-active) .surface-leave-active { z-index: 9; transition: opacity 0s 150ms; }
+/* When the next menu comes, this one stays below it until that one is nearly solid. So there is no empty moment between them. */
+body:has(nav.surface-enter-active) .surface-leave-active { z-index: 9; transition: opacity 150ms ease 250ms; }
 </style>
 ```
 
@@ -834,13 +834,16 @@ const onFocusout = ({ currentTarget, relatedTarget }: FocusEvent) => {
 
 <template>
   <!-- The menu is inside of this element, so the mouse does not leave it on the way from the entry to the menu -->
-  <li class="flex items-center px-3" @pointerenter="onPointer" @pointerleave="onPointer" @focusout="onFocusout">
-    <NuxtLink :to="category.to" class="py-4 font-medium" @click.exact="set(false)">
+  <li class="flex items-center gap-1 p-3" @pointerenter="onPointer" @pointerleave="onPointer" @focusout="onFocusout">
+    <NuxtLink
+      :to="category.to" class="rounded-md px-1 font-medium decoration-2 decoration-primary underline-offset-8" :class="{ underline: isOpen }"
+      @click.exact="set(false)"
+    >
       {{ category.title }}
     </NuxtLink>
     <button
       ref="button" type="button" :aria-label="`More for ${category.title}`" :aria-expanded="isOpen" :aria-controls="id"
-      class="size-8 grid cursor-pointer place-items-center" @click="onClick"
+      class="size-8 grid cursor-pointer place-items-center rounded-md" @click="onClick"
     >
       <PageIcon name="open" class="rotate-90" />
     </button>
@@ -1009,7 +1012,7 @@ const hint = defineSurface(HintText, { presentation: 'tooltip', presentationProp
 
 <template>
   <!-- The hint is inside of this element, so the mouse does not leave it on the way from the button to the hint -->
-  <span class="inline-block" @mouseenter="isOpen = true" @mouseleave="isOpen = false" @focusin="isOpen = true" @focusout="isOpen = false">
+  <span class="inline-flex" @mouseenter="isOpen = true" @mouseleave="isOpen = false" @focusin="isOpen = true" @focusout="isOpen = false">
     <button
       ref="button" type="button" :aria-label="label" :aria-describedby="isOpen ? id : undefined"
       class="size-6 cursor-help border border-neutral-400 rounded-full bg-white text-sm font-semibold dark:border-neutral-600 dark:bg-neutral-800"

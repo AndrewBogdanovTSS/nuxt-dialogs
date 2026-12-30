@@ -26,7 +26,8 @@
   --line: light-dark(#e1e7e4, #1b2244);
   --fg: light-dark(#363e54, #c5d0cb);
   --strong: light-dark(#020420, #e6efea);
-  --dim: light-dark(#586174, #93a19c);
+  /* Not `--dim`: that is the backdrop of `BaseDialog.vue`, and a dialog would give it to its text */
+  --quiet: light-dark(#586174, #93a19c);
   --primary: light-dark(#007f45, #00dc82);
   --on-primary: light-dark(#fff, #020420);
   /* For lines and lights, which nobody has to read. Text on a light page needs the darker `--primary`. */
@@ -57,5 +58,9 @@ body :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 @keyframes rise { from { opacity: 0; transform: translateY(26px); } }
 @keyframes appear { from { opacity: 0; } }
 
-/* `switchTheme` in `app.vue` lets the new theme spread from its button as a circle */
-::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/*
+ * From page to page. One fades into the other, and the name of an example grows out of its card, or goes back into it. The
+ * two are in two fonts, so the first one leaves early, and each fits into the frame that grows.
+ */
+::view-transition-group(title) { animation-duration: 600ms; animation-timing-function: cubic-bezier(0.4, 0, 0.1, 1); }
+::view-transition-old(title), ::view-transition-new(title) { height: 100%; object-fit: contain; object-position: left; animation-duration: 180ms; }

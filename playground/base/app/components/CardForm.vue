@@ -7,9 +7,10 @@ defineEmits<{ resolve: [], dismiss: [] }>()
     <h2 class="text-xl font-semibold">
       Pay by card
     </h2>
-    <div class="mt-4 flex items-end gap-2">
-      <label>
-        Security code
+    <!-- The label has no box of its own, so the hint is in the row of the field, and in its middle -->
+    <div class="grid grid-cols-[1fr_auto] mt-4 items-center gap-x-2">
+      <label class="contents">
+        <span class="col-span-2">Security code</span>
         <input class="field" name="code" autocomplete="off">
       </label>
       <InfoTip label="What is a security code?" text="The three digits on the back of the card." />

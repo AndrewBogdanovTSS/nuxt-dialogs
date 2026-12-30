@@ -1,27 +1,22 @@
 <script setup lang="ts">
-/** The beginning of a chapter: its number, a line above its title, and the title. */
-const { number, level = 'h2' } = defineProps<{ number: number, kicker: string, level?: 'h1' | 'h2' }>()
+import type { StyleValue } from 'vue'
+
+/** The beginning of a chapter: a line above its title, and the title. */
+const { level = 'h2' } = defineProps<{ kicker: string, level?: 'h1' | 'h2', titleStyle?: StyleValue }>()
 </script>
 
 <template>
-  <div v-reveal class="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-x-5">
-    <span class="number" aria-hidden="true">{{ String(number).padStart(2, '0') }}</span>
-    <div>
-      <div class="kicker">
-        {{ kicker }}
-      </div>
-      <component :is="level" class="title">
-        <slot />
-      </component>
+  <div v-reveal>
+    <div class="kicker">
+      {{ kicker }}
     </div>
+    <component :is="level" class="title" :style="titleStyle">
+      <slot />
+    </component>
   </div>
 </template>
 
 <style scoped>
-.number {
-  font: 400 clamp(3rem, 9vw, 6.2rem) / 0.8 'Bruno Ace', sans-serif;
-  color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--glow) 65%, var(--dim));
-}
 .title {
   position: relative; width: fit-content; margin-top: 6px; padding-bottom: 10px;
   font: 400 clamp(1.35rem, 4vw, 2.3rem) / 1.15 'Bruno Ace', 'Outfit Variable', sans-serif;

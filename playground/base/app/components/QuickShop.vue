@@ -9,9 +9,10 @@ const size = ref('M')
     <h2 class="text-xl font-semibold">
       {{ product.name }}
     </h2>
-    <div class="mt-3 flex items-end gap-2">
-      <label class="grow">
-        Size
+    <!-- The label has no box of its own, so the hint is in the row of the field, and in its middle -->
+    <div class="grid grid-cols-[1fr_auto] mt-3 items-center gap-x-2">
+      <label class="contents">
+        <span class="col-span-2">Size</span>
         <select v-model="size" class="field" name="size">
           <option v-for="name in ['S', 'M', 'L', 'XL']" :key="name">{{ name }}</option>
         </select>

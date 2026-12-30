@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
 import { BUTTON } from './static'
-import { address, DIALOG, href, newPage, visit } from './visit'
+import { address, DIALOG, href, newPage, visit, WIDE } from './visit'
 
 const button = (text: string) => `main button:text-is("${text}")`
 
@@ -274,11 +275,8 @@ it('the page about navigation loses its modal on a new page only, and the panel 
 })
 
 it('the page about the Back button closes its panel with it, and nothing stays in the history', async () => {
-  const { page, complaints, open, rests, gone, result } = await visit('features/navigation')
-  const come = async () => {
-    await page.click(`nav a[${href('features/back')}]`)
-    await page.waitForSelector('h1:text-is("Back button")')
-  }
+  const { page, complaints, open, rests, gone, result, go } = await visit('features/navigation')
+  const come = () => go('Features', 'Back button')
   const isBefore = async () => {
     await page.goBack()
     await page.waitForSelector('h1:text-is("Navigation")')
@@ -603,6 +601,23 @@ it('the page about the hooks writes down each surface once', async () => {
   const opened = 'surface:open, colors'
   const closed = 'surface:close, colors'
   expect(await log()).toEqual([opened, `${closed}, resolved`, opened, `${closed}, user`])
+  expect(complaints).toEqual([])
+  await page.close()
+})
+
+it('the page about the skill shows the one of the package, and copies the lines that the README has too', async () => {
+  const { page, complaints, open, gone, result } = await visit('features/skill', WIDE, {
+    newPage: (options) => newPage({ ...options, permissions: ['clipboard-read', 'clipboard-write'] })
+  })
+  const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+  await open()
+  expect(await page.textContent(`${DIALOG} pre`)).toBe(read('skills/vue-hoverboard/SKILL.md').trimEnd())
+  await page.click(`${DIALOG} button:text-is("Copy the lines")`)
+  await gone()
+  expect(await result()).toEqual({ status: 'resolved', value: 'copied' })
+  const lines = (await page.evaluate(() => navigator.clipboard.readText())).replaceAll('\r\n', '\n')
+  expect(lines).toContain('SKILL.md')
+  expect(read('README.md')).toContain(lines)
   expect(complaints).toEqual([])
   await page.close()
 })
