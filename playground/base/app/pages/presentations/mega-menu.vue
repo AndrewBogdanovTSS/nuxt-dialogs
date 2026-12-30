@@ -40,8 +40,8 @@ const result = shallowRef<SurfaceResult>()
       </p>
     </div>
     <p>
-      The closed menus are kept in the page, so their links are in the HTML that a search engine reads. The code of the links waits until
-      somebody touches them.
+      The closed menus are kept in the page, so their links are in the HTML that a search engine reads. The code of the links waits until the
+      menu opens.
     </p>
   </ExamplePage>
 </template>

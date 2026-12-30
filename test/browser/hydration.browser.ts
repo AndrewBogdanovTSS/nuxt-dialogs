@@ -1,4 +1,4 @@
-import { defineAsyncComponent, defineComponent, h, hydrateOnInteraction, ref } from 'vue'
+import { defineAsyncComponent, defineComponent, h, ref, watch } from 'vue'
 import type { Component } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { defineSurface, SurfaceHost, useSurfaceContext } from '../../src/index'
@@ -64,7 +64,7 @@ describe.each<[string, Component | undefined]>([['without a presentation', undef
     expect(setups).toHaveBeenCalledOnce()
   })
 
-  it('a part of a kept surface can wait with its hydration until somebody touches it, also while the surface is open', async () => {
+  it('a part of a kept surface can wait with its hydration until the surface opens', async () => {
     const itemsProp = { items: { type: Array as () => string[], required: true } } as const
     const Links = defineComponent({
       props: itemsProp,
@@ -74,11 +74,13 @@ describe.each<[string, Component | undefined]>([['without a presentation', undef
         return () => h('nav', props.items.map((item) => h('a', { onClick: () => emit('resolve', item) }, item)))
       }
     })
-    const Later = defineAsyncComponent({ loader: () => Promise.resolve(Links), hydrate: hydrateOnInteraction('click') })
     const large = defineSurface(defineComponent({
       props: itemsProp,
       emits: ['resolve'],
       setup(props, { emit }) {
+        const { open } = useSurfaceContext()
+        const hasOpened = new Promise<void>((resolve) => watch(open, (isOpen) => { if (isOpen) resolve() }, { immediate: true }))
+        const Later = defineAsyncComponent({ loader: () => Promise.resolve(Links), hydrate: (hydrate) => { void hasOpened.then(hydrate) } })
         // The same function each time, as in a template. A new one would be a change, and that ends the waiting.
         const onResolve = (item: string) => emit('resolve', item)
         const later = () => h(Later, { items: props.items, onResolve })
@@ -90,11 +92,12 @@ describe.each<[string, Component | undefined]>([['without a presentation', undef
     const element = nav()
     setups.mockClear()
     start()
-    const answer = large.open({ items })
-    await until(() => expect(box()?.style.display).toBe(''))
+    await frame()
     await frame()
     expect(setups).not.toHaveBeenCalled()
-    // Vue does the click again when it has hydrated
+    expect(nav()).toBe(element)
+    const answer = large.open({ items })
+    await until(() => expect(setups).toHaveBeenCalled())
     click('a')
     expect(await answer).toEqual({ status: 'resolved', value: '/shoes' })
     expect(setups).toHaveBeenCalledOnce()

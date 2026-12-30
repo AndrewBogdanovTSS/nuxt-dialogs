@@ -766,31 +766,39 @@ const all = defineSurface(LazyShopMenu, { presentation: 'panel', presentationPro
 
 ### A large menu
 
-A kept menu is in the HTML of each page, and it hydrates together with the page. Its links can wait until somebody touches them. The menu
-itself opens and closes without them, and a click that comes before their code is one on a plain link, which loads the page.
+A kept menu is in the HTML of each page, and it hydrates together with the page. Its links can wait until the menu opens. A click that
+comes before their code is one on a plain link, which loads the page.
 
 [`CategoryMenu.vue`](../playground/base/app/components/CategoryMenu.vue)
 
 ```vue
 <script setup lang="ts">
-/** The links are in the HTML of the server. Their code waits until somebody touches them. */
+/** The links are in the HTML of the server. Their code and their hydration wait until the menu opens. */
+import { LazyCategoryLinks } from '#components'
 import type { Category } from '../categories'
 
 defineProps<{ category: Category }>()
 defineEmits<{ resolve: [title: string], dismiss: [] }>()
+const { open } = useSurfaceContext()
+// Not `open` itself in `hydrate`: Vue would update the links with it, and that ends the waiting
+const hasOpened = new Promise<void>((resolve) => watch(open, (isOpen) => { if (isOpen) resolve() }, { immediate: true }))
+const CategoryLinks = defineAsyncComponent({
+  loader: () => Promise.resolve(LazyCategoryLinks),
+  hydrate: (hydrate) => { hasOpened.then(hydrate) }
+})
 </script>
 
 <template>
-  <LazyCategoryLinks hydrate-on-interaction :category @resolve="$emit('resolve', $event)" />
+  <CategoryLinks :category @resolve="$emit('resolve', $event)" />
 </template>
 ```
 
 - **What waits has to be inside of the content,** as here. A component that `defineSurface()` gets itself hydrates with the page, also when
   it asks for something else. With `presentation: false` it needs an element around it too.
-- **New props end the waiting.** So give it the same object each time, and not one that the template makes.
-- **Without Nuxt,** take `defineAsyncComponent()` of Vue with the option `hydrate`, such as
-  `hydrateOnInteraction(['pointerenter', 'focusin'])`: the second one is for the keyboard. The code loads with the page then, and only
-  the hydration waits.
+- **New props end the waiting,** and Vue makes the links anew. So give it the same object each time, and not one that the template makes.
+- **Do not wait until somebody touches a link,** as `hydrate-on-interaction` of Nuxt does. A finger touches a link and clicks it at once, so
+  its first click loads the page. `hydrate-when` of Nuxt takes the links out of the page until their code is there.
+- **Without Nuxt,** take `defineAsyncComponent(() => import('./CategoryLinks.vue'))` in place of `LazyCategoryLinks`.
 
 ## Tooltip
 

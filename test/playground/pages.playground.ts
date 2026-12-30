@@ -423,8 +423,15 @@ describe('the panel', () => {
 })
 
 describe('the mega menu', () => {
-  const start = async (viewport = WIDE, options: BrowserContextOptions = {}) => {
-    const visited = await visit('presentations/mega-menu', viewport, { newPage: (more) => newPage({ ...more, ...options }) })
+  /** `first` runs in the page before its own scripts. */
+  const start = async (viewport = WIDE, options: BrowserContextOptions = {}, first = () => {}) => {
+    const visited = await visit('presentations/mega-menu', viewport, {
+      newPage: async (more) => {
+        const page = await newPage({ ...more, ...options })
+        await page.addInitScript(first)
+        return page
+      }
+    })
     const { page } = visited
     const entry = (title: string) => page.locator('main header nav > ul > li').filter({ has: page.locator(`> a:text-is("${title}")`) })
     const link = (title: string) => entry(title).locator('> a')
@@ -564,7 +571,7 @@ describe('the mega menu', () => {
   })
 
   it('a finger on the link goes to the category, and one on the button opens the menu', async () => {
-    const { page, complaints, link, button, shows, wait, query } = await start(WIDE, { hasTouch: true })
+    const { page, complaints, link, button, menu, shows, wait, query, isHydrated } = await start(WIDE, { hasTouch: true })
     await link('Women').tap()
     await wait()
     await shows()
@@ -575,28 +582,45 @@ describe('the mega menu', () => {
     await shows('Kids')
     await button('Kids').tap()
     await shows()
+    // A finger gives no sign before it clicks, so the link has to be ready by then
+    let loads = 0
+    page.on('load', () => loads++)
+    await button('Men').tap()
+    await expect.poll(() => isHydrated('Men', 'Boots')).toBe(true)
+    await menu('Men').getByRole('link', { name: 'Boots', exact: true }).tap()
+    await shows()
+    expect(query()).toBe('?category=men&kind=boots')
+    await wait()
+    expect(loads).toBe(0)
     expect(complaints).toEqual([])
     await page.close()
   })
 
-  it('its links wait with their hydration until somebody touches them', async () => {
-    const { page, complaints, link, menu, shows, wait, isHydrated } = await start()
-    await link('Women').hover()
-    await shows('Women')
+  it('its links wait with their hydration until the menu opens, and stay the ones of the server', async () => {
+    const { page, complaints, link, shows, wait, isHydrated } = await start(WIDE, {}, () => {
+      document.addEventListener('DOMContentLoaded', () => {
+        Object.assign(window, { ofServer: [...document.querySelectorAll('main header nav nav a')] })
+      })
+    })
     await wait()
     expect(await isHydrated('Women', 'Boots')).toBe(false)
-    await menu('Women').getByRole('link', { name: 'Boots', exact: true }).hover()
+    await link('Women').hover()
+    await shows('Women')
     await expect.poll(() => isHydrated('Women', 'Boots')).toBe(true)
     expect(await isHydrated('Men', 'Boots')).toBe(false)
+    expect(await page.evaluate(() => {
+      const { ofServer } = window as unknown as { ofServer: Element[] }
+      return [ofServer.length > 0, ofServer.every((one) => one.isConnected)]
+    })).toEqual([true, true])
     expect(complaints).toEqual([])
     await page.close()
   })
 
   it('a click that is faster than the code of the links loads the page of the link', async () => {
     const { page, link, menu, shows, query } = await start()
+    await page.route('**/_nuxt/*.js', (route) => route.abort())
     await link('Women').hover()
     await shows('Women')
-    await page.route('**/_nuxt/*.js', (route) => route.abort())
     await menu('Women').getByRole('link', { name: 'Boots', exact: true }).click()
     await expect.poll(query).toBe('?category=women&kind=boots')
     expect(await page.evaluate(() => (window as { useNuxtApp?: unknown }).useNuxtApp)).toBeUndefined()

@@ -112,9 +112,9 @@ Both
   `useRoute()` opens the surface then. State from a cookie the app has to set after the page has mounted.
 - A presentation cannot teleport to `body` on the server: Nuxt renders only the target `#teleports`.
 - A kept surface adds its content to the HTML of every page it stands on, and its code loads at once. What the user
-  typed stays after it closes. A part of a large content can wait with its hydration until somebody touches it, and with
-  Nuxt its code waits too ([how](../presentations.md#a-large-menu)). The content itself cannot: the package updates it
-  when the page has hydrated.
+  typed stays after it closes. A part of a large content can wait with its hydration and its code until the surface
+  opens ([how](../presentations.md#a-large-menu)). The content itself cannot: the package updates it when the page has
+  hydrated.
 - A mega menu that is a modal drawer on a phone is two surfaces: a kept menu, whose links are in the
   HTML, and a drawer that opens in the browser. One surface would need independent components, and the
   server does not render those.
