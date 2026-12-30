@@ -5,7 +5,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-const PAGES = ['README.md', 'docs/presentations.md', 'docs/testing.md', 'docs/migration.md']
+const PAGES = ['README.md', 'docs/presentations.md', 'docs/testing.md', 'docs/migration.md', 'skills/vue-hoverboard/SKILL.md']
 const path = (name: string) => fileURLToPath(new URL(`../${name}`, import.meta.url))
 const OUT = 'test/examples/generated'
 

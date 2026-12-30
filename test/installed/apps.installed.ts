@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
 import { chromium } from 'playwright'
@@ -36,6 +37,13 @@ const visit = async (address: string) => {
   await page.goto(address)
   return { page, complaints }
 }
+
+it('brings the skill, and every file that the skill names', () => {
+  const skill = readFileSync(join(vue.root, 'node_modules/vue-hoverboard/skills/vue-hoverboard/SKILL.md'), 'utf8')
+  const files = skill.match(/node_modules\/vue-hoverboard\/[\w./-]+/g) ?? []
+  expect(files.length).toBeGreaterThan(0)
+  expect(files.filter((file) => !existsSync(join(vue.root, file)))).toEqual([])
+})
 
 it('works in a Vue app that has nothing of Nuxt', async () => {
   expect(vue.has('@nuxt/kit')).toBe(false)

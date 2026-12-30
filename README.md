@@ -455,6 +455,18 @@ It reports the result of `open()` in an `if`, a loop, `!`, `&&`, `||` and `? :`,
 - **It does not see** a surface that comes from any other file, and no condition in a `<template>`.
 - **In a `.vue` file** ESLint needs `vue-eslint-parser`. `eslint-plugin-vue` and `@nuxt/eslint` bring it.
 
+## For agents
+
+The package brings [a skill](skills/vue-hoverboard/SKILL.md) for an agent that writes the code of your app: what is different from
+other dialog libraries, which window to copy, and what to check at the end. The three guides of `docs/` are in the package too, so
+all of it belongs to the version that you have. An agent may not look into `node_modules` by itself. Name the file in the
+`AGENTS.md` or `CLAUDE.md` of your app:
+
+```md
+Before you add or change a modal, panel, popover, menu, tooltip or banner,
+read `node_modules/vue-hoverboard/skills/vue-hoverboard/SKILL.md`.
+```
+
 ## From `createTemplatePromise`
 
 An app whose dialogs stand on that function of VueUse can move file by file. [docs/migration.md](docs/migration.md) has an adapter
