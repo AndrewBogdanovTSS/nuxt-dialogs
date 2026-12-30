@@ -60,6 +60,7 @@ The least code still has its tests, its types, its page in the playground and it
 | A test of the types that an app gets                      | `test/types/`                                             |
 | What an example of the documentation leaves out           | `test/examples/around/`                                   |
 | A presentation to copy                                    | `playground/base/app/components/`, with its page          |
+| What an agent has to know that uses the package           | `skills/vue-hoverboard/SKILL.md`                          |
 | A choice that is hard to undo                             | `docs/decisions/`                                         |
 
 ### Temporary code

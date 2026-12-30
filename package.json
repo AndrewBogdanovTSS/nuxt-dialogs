@@ -43,7 +43,11 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "docs/migration.md",
+    "docs/presentations.md",
+    "docs/testing.md",
+    "skills"
   ],
   "scripts": {
     "build": "vp pack",
@@ -118,7 +122,7 @@
         "kind": "types",
         "command": "pnpm test:examples",
         "timeoutMs": 60000,
-        "why": "An example that no longer compiles is worse than none. The code of README.md and of docs/presentations.md, docs/testing.md and docs/migration.md, read with the types from dist/."
+        "why": "An example that no longer compiles is worse than none. The code of README.md, of docs/presentations.md, docs/testing.md and docs/migration.md, and of the skill, read with the types from dist/."
       },
       {
         "name": "shown",
