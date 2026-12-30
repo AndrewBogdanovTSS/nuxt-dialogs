@@ -113,6 +113,7 @@ hoverboard: {
 | Panel           | Filters on a phone       | `<dialog>` with `showModal()`                  | Held                               |
 | Side panel      | Help beside the page     | `<dialog>` with `show()`                       | Moves in, can leave                |
 | Banner          | Promo                    | `<aside>` or `<section>` with a label          | Stays on the page                  |
+| Toast           | "Saved", with "Undo"     | `<div>` in a region with the role `log`        | Stays on the page                  |
 | Popover dialog  | Mini-cart, quick shop    | `<dialog popover>`                             | Moves in, can leave                |
 | Mega menu       | Shop navigation          | `<nav>`, its button has `aria-expanded`        | Stays on the button                |
 | Tooltip         | Hint for an icon         | Role `tooltip`, trigger has `aria-describedby` | Stays on the trigger               |

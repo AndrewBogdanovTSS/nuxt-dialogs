@@ -7,5 +7,5 @@ process.env.PLAYGROUND = 'reka-ui'
 
 // The tests of the playground once more, for the one on `reka-ui`. Hot reload is the same in both.
 export default defineConfig({
-  test: { ...config.test, include: ['test/playground/{pages,features,focus,engines,warnings,widgets}.playground.ts'] }
+  test: { ...config.test, include: ['test/playground/{pages,features,focus,engines,warnings,widgets,toast}.playground.ts'] }
 })

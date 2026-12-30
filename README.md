@@ -9,7 +9,7 @@
 
 <h1 align="center">vue-hoverboard</h1>
 
-Every surface above your page, for Vue and Nuxt: modals, panels, banners, popovers, menus and tooltips. Headless and typed.
+Every surface above your page, for Vue and Nuxt: modals, panels, banners, toasts, popovers, menus and tooltips. Headless and typed.
 You open one from anywhere, and `open()` returns a promise with the answer.
 
 ```ts
@@ -231,7 +231,7 @@ chooses does not count: a prop of the panel passes for a modal too. With `modal:
 Nuxt the module writes these types.
 
 [docs/presentations.md](docs/presentations.md) has the element, the role, the focus, the keys and the code of each type:
-adaptive, modal, alert, panel, side panel, banner, popover dialog, mega menu and tooltip.
+adaptive, modal, alert, panel, side panel, banner, toast, popover dialog, mega menu and tooltip.
 
 ### At an element
 
@@ -492,7 +492,7 @@ these is enough.
 **A line in the `AGENTS.md` or `CLAUDE.md` of your app.** It is for every agent that reads such a file:
 
 ```md
-Before you add or change a modal, panel, popover, menu, tooltip or banner,
+Before you add or change a modal, panel, popover, menu, tooltip, banner or toast,
 read `node_modules/vue-hoverboard/skills/vue-hoverboard/SKILL.md`.
 ```
 

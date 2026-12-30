@@ -1,6 +1,6 @@
 ---
 name: vue-hoverboard
-description: Opens modals, dialogs, confirmations, panels, sheets, popovers, menus, tooltips and banners in a Vue or Nuxt app with the package vue-hoverboard (defineSurface, useSurfaces, useSurfaceContext, SurfaceHost). Use it when the app has vue-hoverboard among its dependencies and a task adds, changes, tests or debugs anything that opens above the page, or moves other dialogs to this package.
+description: Opens modals, dialogs, confirmations, panels, sheets, popovers, menus, tooltips, banners and toasts in a Vue or Nuxt app with the package vue-hoverboard (defineSurface, useSurfaces, useSurfaceContext, SurfaceHost). Use it when the app has vue-hoverboard among its dependencies and a task adds, changes, tests or debugs anything that opens above the page, or moves other dialogs to this package.
 license: MIT
 ---
 
@@ -82,7 +82,7 @@ dialog for a screen reader. Every dialog needs one, also when the design shows n
   `presentation`, and give it props with `presentationProps: { title: 'Delete' }`.
 - **At an element,** such as a cart below its button, give the option `anchor` and a presentation for it, such as `popover`.
 - **`mode` says how it joins the others.** `stack` is on top and the default. `replace` takes the place of the top one, for the next step or
-  another form. `detached` is outside of the order, for a banner or a tooltip.
+  another form. `detached` is outside of the order, for a banner, a toast or a tooltip.
 - **A new path closes a surface, and a new query or hash does not.** What has to stay on a new page, such as a banner, takes
   `closeOnNavigation: false`.
 - **On the server `open()` opens nothing** and answers with the reason `ssr`. Call it in a handler or in `onMounted()`.

@@ -38,6 +38,8 @@ declare global {
   const isGuest: { value: boolean }
   /** A recipe of the playground. */
   const useSurfaceInUrl: (list: Record<string, () => { open: () => Promise<unknown>, close: () => void } | undefined>) => unknown
+  const ToastText: DefineComponent<{ text: string, action?: string }, object, object, object, object, object, object, { resolve: () => void }>
+  const restore: () => void
   const items: string[]
   const product: string
 
@@ -59,5 +61,5 @@ declare module 'vue' {
 
 // `modal`, `panel` and `lg` are not here: the README declares them in an example of its own
 declare module 'vue-hoverboard' {
-  interface SurfacePresentations { popover: Window, banner: Window }
+  interface SurfacePresentations { popover: Window, banner: Window, toast: DefineComponent<{ seconds?: number }> }
 }

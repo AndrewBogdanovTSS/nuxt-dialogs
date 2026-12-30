@@ -100,7 +100,7 @@ knows this name. The step `size` fails when a warning is in the code for users.
 - Here: opening, closing, the order, the result, loading, the server and the navigation of any surface.
 - Not here: positions, the keys of menus and lists, effects and opening on hover. The name is about floating
   above the page, not about the mouse.
-- Later, with a record of its own: a toast. It needs a queue and a timer, and it does not wait for an answer.
+- A toast is a presentation like the others. Its queue and its timer are not here (DEC-0012).
 
 ## Consequences
 
