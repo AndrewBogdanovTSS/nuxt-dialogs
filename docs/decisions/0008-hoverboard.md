@@ -43,6 +43,7 @@ tooltips. It works in any Vue 3 app. Nuxt is an option.
 |-----------------------|------------------------------------------------------------------|
 | `vue-hoverboard`      | Any Vue app. It was `nuxt-dialogs/runtime`                       |
 | `vue-hoverboard/nuxt` | The Nuxt module: `modules: ['vue-hoverboard/nuxt']`              |
+| `vue-hoverboard/eslint` | A rule for ESLint, since DEC-0011                              |
 
 `@nuxt/kit` is an optional peer dependency, as in `reka-ui`. A Vue app does not install it, and the package
 brings no dependency along.
@@ -114,6 +115,6 @@ knows this name. The step `size` fails when a warning is in the code for users.
   a direct link to an issue. That ends when somebody makes a repository with the old name. `package.json` has the
   new address, because npm checks it when it publishes with provenance.
 - `vue-hoverboard` was free on npm on 2026-12-27. Nobody has looked for trademarks yet.
-- `test/package.test.ts` holds the package to its two entries, the first one to `vue` alone, and `@nuxt/kit` to
+- `test/package.test.ts` holds the package to its entries, the first one to `vue` alone, and `@nuxt/kit` to
   an optional peer. `test/browser/router.browser.ts` holds the call to this with Vue Router, and `test/vue` does
   so in a whole app without Nuxt: its types, its server and Chromium.

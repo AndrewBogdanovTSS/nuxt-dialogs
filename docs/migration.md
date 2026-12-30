@@ -137,7 +137,8 @@ const ask = async (name: string) => {
 > [!WARNING]
 > **The result is an object now.** `if (await DeleteDialog.start(name))` was right, and `if (await confirmDelete.open({ name }))` is
 > always true. TypeScript does not object, and a refusal then counts as a consent. Check `status` in every place that you move.
-> A lint rule for this is planned in [issue 49](https://github.com/AndrewBogdanovTSS/vue-hoverboard/issues/49).
+> [The rule for ESLint](../README.md#a-rule-for-eslint) finds these conditions
+> ([issue 49](https://github.com/AndrewBogdanovTSS/vue-hoverboard/issues/49)). Turn it on before you move the first dialog.
 
 ### What it was, and what it is now
 

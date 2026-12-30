@@ -1,0 +1,11 @@
+{
+  "name": "vue-hoverboard-fixture-eslint",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@typescript-eslint/parser": "^8.79.0",
+    "eslint": "^10.17.0",
+    "typescript": "^6.0.3",
+    "vue-eslint-parser": "^10.5.1"
+  }
+}

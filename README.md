@@ -159,6 +159,7 @@ The props of `open()` and the type of the answer come from the component.
 | `error` | The component failed before anybody saw it, or can no longer render. `error` has what it threw |
 
 **The answer is always an object, so `if (await filtersPanel.open())` is always true.** Check `status`.
+[A rule for ESLint](#a-rule-for-eslint) finds this mistake.
 
 ## Options
 
@@ -432,6 +433,27 @@ createHoverboard({
 
 Neither needs a mock. [docs/testing.md](docs/testing.md) shows how a story gives a component its real surface, and how a test
 answers for the user.
+
+## A rule for ESLint
+
+TypeScript does not object to `if (await signIn.open())`, and a refusal then counts as a consent. This rule does:
+
+```ts
+// eslint.config.ts
+import hoverboard from 'vue-hoverboard/eslint'
+
+export default [{
+  plugins: { hoverboard },
+  rules: { 'hoverboard/no-result-as-condition': 'error' }
+}]
+```
+
+It reports the result of `open()` in an `if`, a loop, `!`, `&&`, `||` and `? :`, also from a variable and in `.then((ok) => ...)`.
+
+- **It knows a surface** from `defineSurface()` in the same file, from a file `surfaces.ts`, and from `useSurfaces()`. A name that
+  nobody has declared counts too, because Nuxt imports the names of `app/surfaces.ts` by itself.
+- **It does not see** a surface that comes from any other file, and no condition in a `<template>`.
+- **In a `.vue` file** ESLint needs `vue-eslint-parser`. `eslint-plugin-vue` and `@nuxt/eslint` bring it.
 
 ## From `createTemplatePromise`
 
