@@ -459,13 +459,38 @@ It reports the result of `open()` in an `if`, a loop, `!`, `&&`, `||` and `? :`,
 
 The package brings [a skill](skills/vue-hoverboard/SKILL.md) for an agent that writes the code of your app: what is different from
 other dialog libraries, which window to copy, and what to check at the end. The three guides of `docs/` are in the package too, so
-all of it belongs to the version that you have. An agent may not look into `node_modules` by itself. Name the file in the
-`AGENTS.md` or `CLAUDE.md` of your app:
+all of it belongs to the version that you have. An agent may not look into `node_modules` by itself, so show it the way. One of
+these is enough.
+
+**A line in the `AGENTS.md` or `CLAUDE.md` of your app.** It is for every agent that reads such a file:
 
 ```md
 Before you add or change a modal, panel, popover, menu, tooltip or banner,
 read `node_modules/vue-hoverboard/skills/vue-hoverboard/SKILL.md`.
 ```
+
+**A link in `.claude/skills`,** for Claude Code. The skill is then one of the project, and Claude takes it when a task needs it:
+
+```bash
+mkdir -p .claude/skills
+ln -s ../../node_modules/vue-hoverboard/skills/vue-hoverboard .claude/skills/vue-hoverboard
+```
+
+On Windows, with the developer mode on:
+
+```powershell
+cmd /c "mkdir .claude\skills & mklink /D .claude\skills\vue-hoverboard ..\..\node_modules\vue-hoverboard\skills\vue-hoverboard"
+```
+
+**[TanStack Intent](https://tanstack.com/intent/latest/docs/overview),** for an app with skills from more than one package:
+
+```bash
+npm install -D @tanstack/intent
+npx intent install
+```
+
+It asks which packages an agent may use, and writes into `AGENTS.md` how to find their skills. The agent has to be allowed to run
+`intent`.
 
 ## From `createTemplatePromise`
 
