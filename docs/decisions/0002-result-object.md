@@ -44,6 +44,6 @@ type DismissReason = 'user' | 'close' | 'replaced' | 'navigation' | 'unmounted' 
 
 - The result is always truthy, so `if (await open())` is still a mistake. Code that uses the answer
   does not compile without the check, but a surface whose answer is only yes or no stays exposed.
-  The README has to show the `status` check first.
+  The README has to show the `status` check first. The rule for ESLint finds the mistake (DEC-0011).
 - `test/stack.test.ts` and `test/index.test.ts` hold `open()` to this. The type tests in `test/types` hold
   the type of `value` to the component.

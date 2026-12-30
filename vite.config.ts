@@ -122,7 +122,8 @@ export default defineConfig({
   pack: {
     entry: {
       index: 'src/index.ts',
-      nuxt: 'src/nuxt.ts'
+      nuxt: 'src/nuxt.ts',
+      eslint: 'src/eslint.ts'
     },
     format: ['esm'],
     platform: 'neutral',
