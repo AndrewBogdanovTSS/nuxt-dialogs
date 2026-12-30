@@ -388,6 +388,71 @@ describe('what stands at an element', () => {
   })
 })
 
+describe('the panel', () => {
+  const FOOTER = `${DIALOG} footer`
+
+  it('is a sheet at the bottom of a narrow screen, and at the right side of a wide one, also while it is open', async () => {
+    const { page, complaints, open, box, gone, result } = await visit('presentations/panel')
+    await open()
+    expect(await box()).toEqual(SHEET)
+    await page.check('[name=size][value=S]')
+    await page.setViewportSize({ width: breakpoints.lg - 1, height: 760 })
+    await expect.poll(box).toEqual(SHEET)
+    await page.setViewportSize({ width: breakpoints.lg, height: 760 })
+    await expect.poll(box).toEqual({ left: breakpoints.lg - 360, right: 0, bottom: 0 })
+    expect((await page.locator(DIALOG).boundingBox())?.height).toBe(760)
+    expect(await page.isChecked('[name=size][value=S]')).toBe(true)
+    await page.click(`${FOOTER} .button-main`)
+    await gone()
+    expect(await result()).toEqual({ status: 'resolved', value: ['M', 'S'] })
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('takes another side and size from `open()`', async () => {
+    const { page, complaints, rests, box, gone } = await visit('presentations/panel', WIDE)
+    await page.click('main button:text-is("From the left, and larger")')
+    await rests()
+    expect(await box()).toEqual({ left: 0, right: WIDE.width - 512, bottom: 0 })
+    await page.keyboard.press('Escape')
+    await gone()
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it.each([['at the bottom', { width: 400, height: 260 }], ['at the side', { width: 1280, height: 260 }]])('%s, its header and its footer stay while the content scrolls', async (_where, viewport) => {
+    const { page, open, gone, result, label, focused } = await visit('presentations/panel', viewport)
+    await open()
+    // An element inside that scrolls would get it in Chromium
+    await expect.poll(focused).toBe('size')
+    const tops = () => Promise.all([`${DIALOG} h2:not(.sr-only)`, `${DIALOG} [aria-label=Close]`, `${FOOTER} .button-main`, `${DIALOG} legend`]
+      .map(async (part) => (await page.locator(part).boundingBox())?.y ?? NaN))
+    const [heading, close, save, legend] = await tops()
+    expect(await page.textContent(`${DIALOG} h2:not(.sr-only)`)).toContain(await label())
+    // Nothing stands beside the panel, where nobody sees it
+    expect(await page.locator(DIALOG).evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)).toBe(0)
+    await page.locator(`${DIALOG} legend`).hover()
+    await page.mouse.wheel(0, 60)
+    await expect.poll(async () => (await tops())[3]).toBeLessThan(legend ?? 0)
+    expect((await tops()).slice(0, 3)).toEqual([heading, close, save])
+    expect(await page.locator(`${FOOTER} .button-main`).evaluate((button) => {
+      const { x, y, width, height } = button.getBoundingClientRect()
+      return y + height <= innerHeight && document.elementFromPoint(x + width / 2, y + height / 2) === button
+    })).toBe(true)
+    await page.click(`${DIALOG} [aria-label=Close]`)
+    await gone()
+    expect(await result()).toEqual({ status: 'dismissed', reason: 'user' })
+    await page.close()
+  })
+
+  it.each(['independent', 'presentations/popover'])('has one heading, also around a content that has its own elsewhere: /%s', async (name) => {
+    const { page, open } = await visit(name)
+    await open()
+    expect(await page.locator(`${DIALOG} h2:not(.sr-only)`).count()).toBe(1)
+    await page.close()
+  })
+})
+
 describe('a modal in the first HTML', () => {
   it('is visible without any script', async () => {
     const page = await newPage({ javaScriptEnabled: false })
