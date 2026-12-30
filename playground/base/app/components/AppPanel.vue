@@ -6,7 +6,7 @@ type ByWidth<Name extends string> = Name | { base: Name, lg: Name }
 
 const { position = 'right', size = 'md' } = defineProps<{
   /** The heading, and the name of the dialog for a screen reader. */
-  title?: string
+  title: string
   /** The side of the screen that it stands at. */
   position?: ByWidth<Position>
   /** How wide it is at a side, and how high it can get at the bottom. */

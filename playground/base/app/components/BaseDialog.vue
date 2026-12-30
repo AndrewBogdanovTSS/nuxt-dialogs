@@ -2,7 +2,7 @@
 /** What each modal and panel here is made of: the element of the browser, which holds the focus and knows Escape. */
 defineProps<{
   /** The name of the dialog for a screen reader. */
-  title?: string
+  title: string
 }>()
 const emit = defineEmits<{ dismiss: [] }>()
 const { open, opener } = useSurfaceContext()

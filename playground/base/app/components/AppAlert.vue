@@ -1,7 +1,7 @@
 <script setup lang="ts">
 defineProps<{
   /** The name of the dialog for a screen reader. */
-  title?: string
+  title: string
   /** The id of the text in the content that says what happens. A screen reader reads it at once. */
   describedBy?: string
 }>()

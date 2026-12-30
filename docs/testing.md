@@ -39,7 +39,7 @@ import { defineSurface, SurfaceHost } from 'vue-hoverboard'
 import OrderButton from './OrderButton.vue'
 import SurfaceFrame from './SurfaceFrame.vue'
 
-const surface = defineSurface(SurfaceFrame, { presentation: 'modal' })
+const surface = defineSurface(SurfaceFrame, { presentation: 'modal', presentationProps: { title: 'A story' } })
 
 export default { component: OrderButton }
 

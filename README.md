@@ -41,6 +41,8 @@ Every app needs one component for the window around its surfaces. This is a smal
 import { useTemplateRef, watch } from 'vue'
 import { useSurfaceContext } from 'vue-hoverboard'
 
+// The name of the window for a screen reader
+defineProps<{ title: string }>()
 defineEmits<{ dismiss: [] }>()
 const { open } = useSurfaceContext()
 const dialog = useTemplateRef('dialog')
@@ -52,7 +54,7 @@ watch([dialog, open], ([element, isOpen]) => {
 
 <template>
   <!-- The browser asks to close it, for example with Escape. The surface decides. -->
-  <dialog ref="dialog" @cancel.prevent="$emit('dismiss')">
+  <dialog ref="dialog" :aria-label="title" @cancel.prevent="$emit('dismiss')">
     <slot />
   </dialog>
 </template>
@@ -126,7 +128,7 @@ import { defineSurface } from 'vue-hoverboard'
 import Filters from './Filters.vue'
 
 const sizes = ref<string[]>([])
-const filtersPanel = defineSurface(Filters)
+const filtersPanel = defineSurface(Filters, { presentationProps: { title: 'Filters' } })
 
 const choose = async () => {
   const selection = await filtersPanel.open({ sizes: sizes.value })
@@ -139,7 +141,8 @@ const choose = async () => {
 </template>
 ```
 
-The props of `open()` and the type of the answer come from the component.
+The props of `open()` and the type of the answer come from the component. `presentationProps` go to the window. Its `title` is the
+name for a screen reader, and every dialog needs one, also when nobody sees it.
 
 ## The answer
 
@@ -238,7 +241,7 @@ whose anchor is inside a modal renders in that modal.
 ```vue
 <script setup lang="ts">
 const button = useTemplateRef('button')
-const cart = defineSurface(MiniCart, { presentation: 'popover', anchor: button })
+const cart = defineSurface(MiniCart, { presentation: 'popover', presentationProps: { title: 'Cart' }, anchor: button })
 </script>
 
 <template>
@@ -303,7 +306,7 @@ import { defineAsyncComponent } from 'vue'
 import { defineSurface } from 'vue-hoverboard'
 
 // Lazy, because every page loads this file
-export const filtersPanel = defineSurface(defineAsyncComponent(() => import('./Filters.vue')))
+export const filtersPanel = defineSurface(defineAsyncComponent(() => import('./Filters.vue')), { presentationProps: { title: 'Filters' } })
 ```
 
 ```ts
@@ -379,8 +382,8 @@ import { useRoute, useRouter } from 'vue-router'
 import QuickShop from './QuickShop.vue'
 import ShopLinks from './ShopLinks.vue'
 
-const menu = defineSurface(ShopLinks)
-const shop = defineSurface(QuickShop)
+const menu = defineSurface(ShopLinks, { presentationProps: { title: 'Shop' } })
+const shop = defineSurface(QuickShop, { presentationProps: { title: 'Quick shop' } })
 
 // Opens at `?product=1`, and closing it cleans the address
 const route = useRoute()
@@ -412,7 +415,7 @@ An `@flagged` on the `<SurfaceHost>` itself does not reach the content.
 
 ```vue
 <script setup lang="ts">
-const review = defineSurface(ReviewForm)
+const review = defineSurface(ReviewForm, { presentationProps: { title: 'Your review' } })
 const text = ref('')
 const onFlagged = (reason: string) => track('flagged', reason)
 </script>

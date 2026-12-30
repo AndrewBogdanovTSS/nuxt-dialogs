@@ -1,7 +1,7 @@
 <script setup lang="ts">
 defineProps<{
   /** The name of the dialog for a screen reader. */
-  title?: string
+  title: string
 }>()
 </script>
 

@@ -12,7 +12,7 @@ const WIDGETS = '.their-chat'
 defineOptions({ inheritAttrs: false })
 const { closedby = 'any' } = defineProps<{
   /** The name of the dialog for a screen reader. */
-  title?: string
+  title: string
   /** As the attribute of `<dialog>`. With `closerequest`, a click outside does nothing. */
   closedby?: 'any' | 'closerequest'
 }>()

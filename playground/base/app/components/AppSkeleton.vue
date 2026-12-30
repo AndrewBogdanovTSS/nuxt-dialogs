@@ -2,7 +2,7 @@
 /** A modal for `whileLoading: 'show'`: it draws what the user sees until the content is there. */
 defineProps<{
   /** The name of the dialog for a screen reader. */
-  title?: string
+  title: string
 }>()
 const { isLoading } = useSurfaceContext()
 </script>

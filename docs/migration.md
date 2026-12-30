@@ -126,7 +126,7 @@ defineEmits<{ resolve: [], dismiss: [] }>()
 ```
 
 ```ts
-const confirmDelete = defineSurface(ConfirmDelete, { presentation: 'modal' })
+const confirmDelete = defineSurface(ConfirmDelete, { presentation: 'modal', presentationProps: { title: 'Delete' } })
 
 const ask = async (name: string) => {
   const answer = await confirmDelete.open({ name })
