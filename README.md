@@ -480,6 +480,8 @@ createHoverboard({
 
 `content.name` is [the name](#by-name) of the surface, if it has one. It is there however the surface was opened.
 
+In development, Nuxt DevTools have the tab "Surfaces". It shows what is open now, with its props, and how the last surfaces ended.
+
 ## Stories and tests
 
 Neither needs a mock. [docs/testing.md](docs/testing.md) shows how a story gives a component its real surface, and how a test

@@ -141,6 +141,13 @@ describe('an app with server rendering', async () => {
     await page.close()
   })
 
+  it('has nothing of the tab for DevTools', async () => {
+    const { page } = await openPage(url('/'))
+    expect(await page.evaluate(() => '_hoverboard' in ((window as { useNuxtApp?: () => object }).useNuxtApp?.() ?? {}))).toBe(false)
+    expect((await page.request.get(url('/__vue-hoverboard/index.html'))).status()).toBe(404)
+    await page.close()
+  })
+
   it('open() on the server settles with the reason `ssr`', async () => {
     expect(await $fetch<string>('/server')).toMatch(/<output[^>]*>ssr</)
   })

@@ -51,6 +51,7 @@ The least code still has its tests, its types, its page in the playground and it
 | What an app calls, and the types it names                 | `src/index.ts`                                            |
 | Everything behind that, with nothing but `vue`            | `src/core/`                                               |
 | What needs Nuxt                                           | `src/nuxt.ts`                                             |
+| The tab in Nuxt DevTools                                  | `src/devtools.ts`                                         |
 | The rule for ESLint, which imports nothing                | `src/eslint.ts`                                           |
 | A test that needs no page: the stack, the server's HTML   | `test/*.test.ts`                                          |
 | A test of transitions, focus or layout                    | `test/browser/*.browser.ts`                               |
