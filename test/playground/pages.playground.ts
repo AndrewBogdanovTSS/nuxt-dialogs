@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
-import type { Page } from 'playwright'
+import type { BrowserContextOptions, Page } from 'playwright'
 import { describe, expect, it } from 'vite-plus/test'
 import { breakpoints } from '../../playground/base/breakpoints'
 import { BASE, BUTTON, isNative, modals, pages, sourceOf } from './static'
-import { address, DIALOG, href, newPage, visit, WIDE } from './visit'
+import { address, DIALOG, href, NARROW, newPage, visit, WIDE } from './visit'
 
 /** A sheet touches both sides and the bottom, a panel the right side, and a modal nothing. */
 const SHEET = { left: 0, right: 0, bottom: 0 }
@@ -316,37 +316,6 @@ describe('what stands at an element', () => {
     await page.close()
   })
 
-  it('the mega menu has its links in the HTML, leaves the focus on the button, and closes on a new page', async () => {
-    const html = await (await fetch(address('presentations/mega-menu'))).text()
-    expect(/<nav[^>]*aria-label="Shop"[^>]*display:none[\s\S]*?<\/nav>/.exec(html)?.[0]).toContain(href('presentations/side-panel'))
-    const { page, complaints, focused } = await visit('presentations/mega-menu')
-    const menu = page.getByRole('navigation', { name: 'Shop', exact: true })
-    const toggles = async (isOpen: boolean) => {
-      await menu.waitFor({ state: isOpen ? 'visible' : 'hidden' })
-      expect(await page.getAttribute(BUTTON, 'aria-expanded')).toBe(String(isOpen))
-    }
-    expect(await menu.count()).toBe(0)
-    await page.click(BUTTON)
-    await toggles(true)
-    expect(await page.locator(`#${await page.getAttribute(BUTTON, 'aria-controls')}`).isVisible()).toBe(true)
-    expect(await focused()).toBe('Shop')
-    await page.click(BUTTON)
-    await toggles(false)
-    await page.click(BUTTON)
-    await toggles(true)
-    await page.keyboard.press('Tab')
-    expect(await focused()).toBe('Adaptive')
-    await page.keyboard.press('Escape')
-    await toggles(false)
-    expect(await focused()).toBe('Shop')
-    await page.click(BUTTON)
-    await menu.getByRole('link', { name: 'Banner', exact: true }).click()
-    await page.waitForSelector('h1:text-is("Banner")')
-    expect(await menu.count()).toBe(0)
-    expect(complaints).toEqual([])
-    await page.close()
-  })
-
   it('the tooltip shows for the mouse and the keyboard, and the mouse can go to it', async () => {
     const { page, complaints, focused } = await visit('presentations/tooltip', WIDE)
     const hint = page.getByRole('tooltip')
@@ -449,6 +418,204 @@ describe('the panel', () => {
     const { page, open } = await visit(name)
     await open()
     expect(await page.locator(`${DIALOG} h2:not(.sr-only)`).count()).toBe(1)
+    await page.close()
+  })
+})
+
+describe('the mega menu', () => {
+  const start = async (viewport = WIDE, options: BrowserContextOptions = {}) => {
+    const visited = await visit('presentations/mega-menu', viewport, { newPage: (more) => newPage({ ...more, ...options }) })
+    const { page } = visited
+    const entry = (title: string) => page.locator('main header nav > ul > li').filter({ has: page.locator(`> a:text-is("${title}")`) })
+    const link = (title: string) => entry(title).locator('> a')
+    const button = (title: string) => page.getByRole('button', { name: `More for ${title}`, exact: true })
+    const menu = (title: string) => page.getByRole('navigation', { name: title, exact: true })
+    /** Only this menu is open, or none, and the button and the header know it. */
+    const shows = async (title?: string) => {
+      await expect.poll(() => page.locator('main header nav nav').filter({ visible: true }).evaluateAll((menus) => menus.map((one) => one.getAttribute('aria-label'))))
+        .toEqual(title === undefined ? [] : [title])
+      for (const name of ['Women', 'Men', 'Kids']) expect(await button(name).getAttribute('aria-expanded')).toBe(String(name === title))
+      await expect.poll(() => page.locator('main header').evaluate((header) => getComputedStyle(header).backgroundColor === 'rgba(0, 0, 0, 0)')).toBe(title === undefined)
+    }
+    /** Longer than each delay of the mouse. */
+    const wait = () => page.waitForTimeout(400)
+    const query = () => new URL(page.url()).search
+    const label = () => page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent?.trim())
+    /** Vue keeps the listeners of an element under a symbol of that name. */
+    const isHydrated = (title: string, name: string) => page.locator(`main header nav[aria-label="${title}"] a:text-is("${name}")`)
+      .evaluate((element) => Object.getOwnPropertySymbols(element).some(({ description }) => description === '_vei'))
+    /** Goes to a link in the open menu as people do, who need longer for that than its code. */
+    const clickIn = async (title: string, name: string) => {
+      await menu(title).getByRole('link', { name, exact: true }).hover()
+      await expect.poll(() => isHydrated(title, name)).toBe(true)
+      await menu(title).getByRole('link', { name, exact: true }).click()
+    }
+    return { ...visited, link, button, menu, shows, wait, query, label, isHydrated, clickIn }
+  }
+
+  it('has the links of every closed menu in the HTML of the server', async () => {
+    const html = await (await fetch(address('presentations/mega-menu'))).text()
+    for (const title of ['Women', 'Men', 'Kids']) {
+      const closed = new RegExp(`<nav[^>]*aria-label="${title}"[^>]*display:none[\\s\\S]*?</nav>`).exec(html)?.[0]
+      expect(closed).toContain(`?category=${title.toLowerCase()}&amp;kind=boots`)
+      expect(closed).toContain(href('presentations/side-panel'))
+    }
+  })
+
+  it('opens for the mouse, stays while that goes into it, and closes when it has left both', async () => {
+    const { page, complaints, link, button, menu, shows, wait } = await start()
+    await shows()
+    // Somebody who only passes by opens nothing
+    await link('Women').hover()
+    await page.hover('main h1')
+    await wait()
+    await shows()
+    await link('Women').hover()
+    await shows('Women')
+    await button('Women').click()
+    await wait()
+    await shows('Women')
+    await menu('Women').getByRole('link', { name: 'Hats', exact: true }).hover()
+    await wait()
+    await shows('Women')
+    await page.hover('main h1')
+    await shows()
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('has no empty moment on the way to the next entry', async () => {
+    const { page, complaints, link, shows } = await start()
+    await link('Women').hover()
+    await shows('Women')
+    await page.waitForTimeout(200)
+    await page.evaluate(() => {
+      const seen: number[] = []
+      Object.assign(window, { seen })
+      const look = () => {
+        requestAnimationFrame(look)
+        const menus = [...document.querySelectorAll('main header nav nav')].filter((menu) => menu.checkVisibility())
+        seen.push(Math.max(0, ...menus.map((menu) => Number(getComputedStyle(menu).opacity))))
+      }
+      look()
+    })
+    for (const title of ['Men', 'Kids', 'Men']) {
+      await link(title).hover()
+      await shows(title)
+    }
+    const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen)
+    expect(seen.length).toBeGreaterThan(10)
+    // The next one covers it a frame before the end of its transition
+    expect(Math.min(...seen)).toBeGreaterThan(0.95)
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('closes with a link, also when only the query changes, and with one to another page', async () => {
+    const { page, complaints, link, shows, wait, query, result, clickIn } = await start()
+    let loads = 0
+    page.on('load', () => loads++)
+    await link('Women').hover()
+    await shows('Women')
+    await clickIn('Women', 'Boots')
+    await shows()
+    expect(query()).toBe('?category=women&kind=boots')
+    expect(await result()).toEqual({ status: 'resolved', value: 'Boots' })
+    await link('Men').hover()
+    await shows('Men')
+    // The mouse is still there, and the menu does not come back
+    await link('Men').click()
+    await wait()
+    await shows()
+    expect(query()).toBe('?category=men')
+    await link('Kids').hover()
+    await shows('Kids')
+    await clickIn('Kids', 'Delivery')
+    await page.waitForSelector('h1:text-is("Side panel")')
+    expect(loads).toBe(0)
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('opens with its button for the keyboard, and `Escape` gives the focus back', async () => {
+    const { page, complaints, button, shows, label } = await start()
+    await button('Women').focus()
+    await page.keyboard.press('Enter')
+    await shows('Women')
+    expect(await page.locator(`#${await button('Women').getAttribute('aria-controls')}`).isVisible()).toBe(true)
+    expect(await label()).toBe('More for Women')
+    await page.keyboard.press('Enter')
+    await shows()
+    await page.keyboard.press('Enter')
+    await shows('Women')
+    await page.keyboard.press('Tab')
+    expect(await label()).toBe('Dresses')
+    await page.keyboard.press('Escape')
+    await shows()
+    expect(await label()).toBe('More for Women')
+    // Past the last link the menu would cover what has the focus
+    await page.keyboard.press('Enter')
+    await shows('Women')
+    for (let count = 0; count < 16; count++) await page.keyboard.press('Tab')
+    expect(await label()).toBe('Men')
+    await shows()
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('a finger on the link goes to the category, and one on the button opens the menu', async () => {
+    const { page, complaints, link, button, shows, wait, query } = await start(WIDE, { hasTouch: true })
+    await link('Women').tap()
+    await wait()
+    await shows()
+    expect(query()).toBe('?category=women')
+    await button('Men').tap()
+    await shows('Men')
+    await button('Kids').tap()
+    await shows('Kids')
+    await button('Kids').tap()
+    await shows()
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('its links wait with their hydration until somebody touches them', async () => {
+    const { page, complaints, link, menu, shows, wait, isHydrated } = await start()
+    await link('Women').hover()
+    await shows('Women')
+    await wait()
+    expect(await isHydrated('Women', 'Boots')).toBe(false)
+    await menu('Women').getByRole('link', { name: 'Boots', exact: true }).hover()
+    await expect.poll(() => isHydrated('Women', 'Boots')).toBe(true)
+    expect(await isHydrated('Men', 'Boots')).toBe(false)
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('a click that is faster than the code of the links loads the page of the link', async () => {
+    const { page, link, menu, shows, query } = await start()
+    await link('Women').hover()
+    await shows('Women')
+    await page.route('**/_nuxt/*.js', (route) => route.abort())
+    await menu('Women').getByRole('link', { name: 'Boots', exact: true }).click()
+    await expect.poll(query).toBe('?category=women&kind=boots')
+    expect(await page.evaluate(() => (window as { useNuxtApp?: unknown }).useNuxtApp)).toBeUndefined()
+    await page.close()
+  })
+
+  it('is a modal panel on a narrow screen, with the same links', async () => {
+    const { page, complaints, rests, gone, box, focused, query, result } = await start(NARROW)
+    expect(await page.locator('main header nav').filter({ visible: true }).count()).toBe(0)
+    await page.click('main header button:text-is("Menu")')
+    await rests()
+    expect(await box()).toEqual({ left: 0, right: 40, bottom: 0 })
+    await page.click(`${DIALOG} summary:text-is("Women")`)
+    await page.click(`${DIALOG} details[open] a:text-is("Boots")`)
+    await gone()
+    expect(query()).toBe('?category=women&kind=boots')
+    expect(await result()).toEqual({ status: 'resolved', value: 'Boots' })
+    expect(await focused()).toBe('Menu')
+    expect(complaints).toEqual([])
     await page.close()
   })
 })

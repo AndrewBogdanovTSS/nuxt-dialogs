@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { ShopLinks } from '#components'
 import appMegaMenu from '../../components/AppMegaMenu.vue?raw&highlight'
-import shopLinks from '../../components/ShopLinks.vue?raw&highlight'
+import categoryLinks from '../../components/CategoryLinks.vue?raw&highlight'
+import categoryMenu from '../../components/CategoryMenu.vue?raw&highlight'
+import shopHeader from '../../components/ShopHeader.vue?raw&highlight'
+import shopHeaderEntry from '../../components/ShopHeaderEntry.vue?raw&highlight'
+import shopMenu from '../../components/ShopMenu.vue?raw&highlight'
 import atElement from '../../composables/useAtElement.ts?raw&highlight'
 import source from './mega-menu.vue?raw&highlight'
+import type { SurfaceResult } from 'vue-hoverboard'
+import { breakpoints } from '../../../breakpoints'
+import { categories } from '../../categories'
 
-const id = useId()
-const button = useTemplateRef('button')
-// Not lazy: its links are in the HTML of the page
-const menu = defineSurface(ShopLinks, { presentation: 'megaMenu', presentationProps: { title: 'Shop', id }, anchor: button })
-const { result, show } = useResult()
-const toggle = () => menu.isOpen ? menu.close() : show(menu.open())
+const route = useRoute()
+const result = shallowRef<SurfaceResult>()
 </script>
 
 <template>
@@ -22,17 +24,24 @@ const toggle = () => menu.isOpen ? menu.close() : show(menu.open())
       Focus: 'Stays on the button. The links come next with Tab',
       Keys: 'Escape dismisses it'
     }"
-    :sources="{ 'mega-menu.vue': source, 'AppMegaMenu.vue': appMegaMenu, 'useAtElement.ts': atElement, 'ShopLinks.vue': shopLinks }"
+    :sources="{
+      'mega-menu.vue': source, 'ShopHeader.vue': shopHeader, 'ShopHeaderEntry.vue': shopHeaderEntry, 'AppMegaMenu.vue': appMegaMenu,
+      'CategoryMenu.vue': categoryMenu, 'CategoryLinks.vue': categoryLinks, 'ShopMenu.vue': shopMenu, 'useAtElement.ts': atElement
+    }"
   >
     <p>
-      The navigation of a shop. It is kept in the page while it is closed, so its links are in the HTML that a search engine reads.
-      A link to another page closes it.
+      The navigation of a shop. Each entry is a link to its category. The mouse opens its menu, and so does the button next to it, for the
+      keyboard and for a finger. Below {{ breakpoints.lg }} pixels the same links are in a modal panel.
     </p>
-    <div class="relative flex items-center border border-line rounded-md bg-muted p-3">
-      <button ref="button" class="button-main" :aria-expanded="menu.isOpen" :aria-controls="id" @click="toggle">
-        Shop
-      </button>
-      <SurfaceHost :surface="menu" keep-mounted />
+    <div class="min-h-60 rounded-md from-emerald-700 to-sky-900 bg-gradient-to-br">
+      <ShopHeader :categories @result="result = $event" />
+      <p class="p-6 text-2xl text-white font-heading">
+        {{ route.query.category ?? 'everybody' }}{{ route.query.kind ? `, ${route.query.kind}` : '' }}
+      </p>
     </div>
+    <p>
+      The closed menus are kept in the page, so their links are in the HTML that a search engine reads. The code of the links waits until
+      somebody touches them.
+    </p>
   </ExamplePage>
 </template>
