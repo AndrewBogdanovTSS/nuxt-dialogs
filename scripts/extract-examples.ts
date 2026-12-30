@@ -5,7 +5,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-const PAGES = ['README.md', 'docs/presentations.md', 'docs/testing.md']
+const PAGES = ['README.md', 'docs/presentations.md', 'docs/testing.md', 'docs/migration.md']
 const path = (name: string) => fileURLToPath(new URL(`../${name}`, import.meta.url))
 const OUT = 'test/examples/generated'
 
@@ -15,7 +15,8 @@ mkdirSync(path(OUT))
 for (const page of PAGES) {
   const text = readFileSync(path(page), 'utf8').replaceAll('\r\n', '\n')
   for (const { index, 1: language, 2: code = '' } of text.matchAll(/^```(ts|vue|vue-html)\n([\s\S]*?)^```$/gm)) {
-    // `test/docs.test.ts` holds a block below the link to its file to that file, and the playground checks its types
+    // `test/docs.test.ts` holds a block below the link to its file to that file. Its types have a check there: in the
+    // playground, or here in `around/`
     if (/\]\([^)]+\)\n\n$/.test(text.slice(0, index))) continue
     const line = text.slice(0, index).split('\n').length
     const named = /^(?:\/\/|<!--) ([\w.]+)/.exec(code)?.[1]

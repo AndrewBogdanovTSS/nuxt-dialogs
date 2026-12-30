@@ -13,6 +13,7 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
     "resolveJsonModule": true,
+    "paths": { "vue-hoverboard": ["./src/index.ts"] },
     "isolatedModules": true,
     "noEmit": true
   },
