@@ -22,7 +22,7 @@ if (answer.status === 'resolved') save(answer.value) // a string, as `RenameForm
 - **The package keeps the order.** What is on top, what closes on a new page, what replaces what, and what loads when.
 - **The look is yours.** A presentation is a component of your app: the window around the content, with its element, its
   focus and its CSS. [Nine of them](docs/presentations.md) are there to copy.
-- **It needs only Vue,** and adds about 5 kB to an app, with gzip. The Nuxt module is an entry of its own.
+- **It needs only Vue,** and adds about 6 kB to an app, with gzip. The Nuxt module is an entry of its own.
 
 **[Try it in the playground](https://andrewbogdanovtss.github.io/vue-hoverboard/)**. It has a page for each presentation and each feature, with its code.
 
