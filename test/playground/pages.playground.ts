@@ -53,7 +53,10 @@ describe.each(modals)('the modal of /$name', ({ name, role, first }) => {
     expect(await page.textContent(`${DIALOG} h2:not(.sr-only)`)).toContain(label)
     await expect.poll(focused).toBe(first)
     // A screen reader does not find the page behind. The element of the browser does that by itself.
-    if (!isNative) expect(await page.locator('#__nuxt').evaluate((app: HTMLElement) => app.inert || app.ariaHidden === 'true')).toBe(true)
+    // The library leaves the region of the toasts alone, so it hides what is beside that and not the whole app.
+    if (!isNative) {
+      expect(await page.evaluate(() => ['body header', 'main'].map((part) => Boolean(document.querySelector(part)?.closest('[inert], [aria-hidden=true]'))))).toEqual([true, true])
+    }
     for (const key of ['Shift+Tab', ...Array.from({ length: 8 }, () => 'Tab')]) {
       await page.keyboard.press(key)
       // The browser itself, with its address bar, is a stop of the native element

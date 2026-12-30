@@ -18,7 +18,7 @@ const tick = () => {
   const element = toast.value
   if (!element || !open.value) return
   // Nobody hears the page behind a modal dialog, and nobody sees a tab in the background
-  const isNoticed = !document.hidden && !document.querySelector(':modal')
+  const isNoticed = !document.hidden && !document.querySelector(':modal') && !element.closest('[inert]')
   // Whoever reads it or is on its button gets the whole time again
   left = isSaid.value && isNoticed && !element.matches(':hover, :focus-within') ? left - STEP : seconds * 1000
   if (!isSaid.value) isSaid.value = isNoticed && [...element.parentElement?.children ?? []].indexOf(element) < PLACES
