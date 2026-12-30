@@ -42,8 +42,8 @@ export const visit = async (name: string, viewport = NARROW, within: Pick<Browse
   page.setDefaultTimeout(5000)
   const complaints: string[] = []
   page.on('console', (message) => {
-    // WebKit complains about files that Nuxt loads early, for the next page
-    if (['warning', 'error'].includes(message.type()) && !message.text().includes('preloaded using link preload')) complaints.push(message.text())
+    // WebKit and Firefox complain about files that Nuxt loads early, for the next page or on a busy machine
+    if (['warning', 'error'].includes(message.type()) && !/preloaded (?:using|with) link preload/.test(message.text())) complaints.push(message.text())
   })
   page.on('pageerror', (error) => complaints.push(String(error)))
   await page.goto(address(name), { waitUntil: 'load' })
