@@ -23,8 +23,8 @@ describe('the logo', () => {
     for (const path of logos.filter(moving)) {
       const drawing = files[path] ?? ''
       // The hole of the board is around the shadow and does not move with it
-      const shadow = /<g mask="url\(#hb-top\)"><g class="hb-cast"><path /
-      expect(drawing).toMatch(new RegExp(`<g class="hb-shadow">(?:<g [^>]*>)?${shadow.source}`))
+      expect(drawing).toMatch(/<g mask="url\(#hb-top\)"><rect [^>]*><g class="hb-shadow">/)
+      expect(drawing).toContain('hb-cast')
       const floating = [...drawing.matchAll(/<g class="hb-float">(.*?)<\/g><\/g>/g)].map(([, content = '']) => content)
       expect(floating.length).toBeGreaterThan(0)
       for (const content of floating) expect(content).not.toContain('hb-cast')
@@ -32,6 +32,22 @@ describe('the logo', () => {
       expect(loop('flash')).toBe(loop('float'))
       expect(loop('cast')).toBe(loop('float'))
       expect(/@keyframes hb-flash\{(.*?)\}\}/.exec(drawing)?.[1]?.match(/opacity:1\b/g)).toHaveLength(1)
+    }
+  })
+
+  it('has a soft shadow that fades out, and leaves room for its blur', () => {
+    for (const path of logos) {
+      const drawing = files[path] ?? ''
+      const gradients = [...drawing.matchAll(/<(?:linear|radial)Gradient id="(hb-[^"]+)"[^>]*>(.*?)<\/\w+>/g)]
+      expect(gradients.length).toBeGreaterThan(0)
+      for (const [, id, stops] of gradients) {
+        expect(stops).toContain('stop-opacity="0"')
+        expect(drawing).toMatch(new RegExp(`<g filter="url\\(#hb-(?:low|high)\\)">(?:<g class="hb-cast">)?(?:<path [^>]*>)*?<path [^>]*fill="url\\(#${id}\\)"`))
+      }
+      // WebKit cuts what has a mask at the box of its content, without the blur. A rectangle as big as the mask makes the box bigger
+      const area = /<mask id="hb-top"[^>]* (x="[^>]*")>/.exec(drawing)?.[1]
+      expect(area).toBeDefined()
+      expect(drawing).toContain(`<g mask="url(#hb-top)"><rect ${area}/>`)
     }
   })
 
