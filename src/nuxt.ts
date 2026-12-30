@@ -3,7 +3,7 @@ import { dirname, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { NuxtModule } from '@nuxt/schema'
 import {
-  addComponent, addImports, addImportsDir, addPluginTemplate, addRouteMiddleware, addTemplate, addTypeTemplate, defineNuxtModule, findPath
+  addComponent, addImports, addImportsDir, addPluginTemplate, addRouteMiddleware, addTemplate, addTypeTemplate, defineNuxtModule, findPath, useLogger
 } from '@nuxt/kit'
 
 export interface ModuleOptions {
@@ -153,8 +153,19 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
     // As if they were composables, so the one of the highest layer wins. First, because the last of two with the same
     // name wins in one layer, and Nuxt warns: a composable that the app has already stays what it is.
     addImportsDir(surfaces, { prepend: true })
+    const logger = useLogger('vue-hoverboard')
+    /** Nuxt looks for the imports again after each change, and one warning for each name is enough. */
+    const told = new Set<string>()
     nuxt.hook('imports:extend', (imports) => {
-      const own = imports.filter(({ from, name }) => !(surfaces.includes(from) && OF_BROWSER.has(name)))
+      const own = imports.filter(({ from, name }) => {
+        if (!surfaces.includes(from) || !OF_BROWSER.has(name)) return true
+        const where = relative(nuxt.options.rootDir, from).replaceAll('\\', '/')
+        const warning = `The browser has a \`${name}\` too, so the surface \`${name}\` of \`${where}\` is no auto-import. `
+          + `Give it another name, or open it with \`useSurfaces().open('${name}')\``
+        if (!told.has(warning)) logger.warn(warning)
+        told.add(warning)
+        return false
+      })
       imports.splice(0, imports.length, ...own)
     })
 

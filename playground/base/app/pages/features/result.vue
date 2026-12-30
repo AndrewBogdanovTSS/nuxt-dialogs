@@ -4,7 +4,7 @@ import colorPicker from '../../components/ColorPicker.vue?raw&highlight'
 import source from './result.vue?raw&highlight'
 
 const colors = defineSurface(LazyColorPicker, { presentation: 'modal', presentationProps: { title: 'Choose a color' } })
-const confirm = defineSurface(LazyConfirmDelete, {
+const confirmDelete = defineSurface(LazyConfirmDelete, {
   presentation: 'alert',
   presentationProps: { title: 'Delete the address?', describedBy: 'delete-text' }
 })
@@ -22,7 +22,7 @@ const after = (action: () => void) => {
   void choose()
   setTimeout(action, 1000)
 }
-const replace = () => void confirm.open({ name: 'Mariahilfer Strasse 1' }, { mode: 'replace' })
+const replace = () => void confirmDelete.open({ name: 'Mariahilfer Strasse 1' }, { mode: 'replace' })
 </script>
 
 <template>
@@ -35,7 +35,7 @@ const replace = () => void confirm.open({ name: 'Mariahilfer Strasse 1' }, { mod
       <button class="button-main" @click="choose">
         Choose a color
       </button>
-      <button class="button" @click="show(confirm.open({ name: 'Mariahilfer Strasse 1' }))">
+      <button class="button" @click="show(confirmDelete.open({ name: 'Mariahilfer Strasse 1' }))">
         An answer without a value
       </button>
       <button class="button" @click="after(colors.close)">

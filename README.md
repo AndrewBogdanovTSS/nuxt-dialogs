@@ -13,10 +13,10 @@ Every surface above your page, for Vue and Nuxt: modals, panels, banners, popove
 You open one from anywhere, and `open()` returns a promise with the answer.
 
 ```ts
-const rename = defineSurface(RenameForm)
+const filtersPanel = defineSurface(Filters)
 
-const answer = await rename.open({ name: 'Home' })
-if (answer.status === 'resolved') save(answer.value) // a string, as `RenameForm` says
+const selection = await filtersPanel.open()
+if (selection.status === 'resolved') save(selection.value) // an array of strings, as `Filters` says
 ```
 
 - **The package keeps the order.** What is on top, what closes on a new page, what replaces what, and what loads when.
@@ -96,19 +96,21 @@ configuration have types. The router is connected.
 It is a component like any other. It emits `resolve` with the answer, or `dismiss`.
 
 ```vue
-<!-- RenameForm.vue -->
+<!-- Filters.vue -->
 <script setup lang="ts">
 import { ref } from 'vue'
 
-const { name } = defineProps<{ name: string }>()
-defineEmits<{ resolve: [name: string], dismiss: [] }>()
-const text = ref(name)
+const { sizes = [] } = defineProps<{ sizes?: string[] }>()
+defineEmits<{ resolve: [sizes: string[]], dismiss: [] }>()
+const chosen = ref([...sizes])
 </script>
 
 <template>
-  <form @submit.prevent="$emit('resolve', text)">
-    <label>Name <input v-model="text"></label>
-    <button>Save</button>
+  <form @submit.prevent="$emit('resolve', chosen)">
+    <label v-for="size in ['S', 'M', 'L']" :key="size">
+      <input v-model="chosen" type="checkbox" :value="size"> {{ size }}
+    </label>
+    <button>Apply</button>
     <button type="button" @click="$emit('dismiss')">Cancel</button>
   </form>
 </template>
@@ -121,19 +123,19 @@ const text = ref(name)
 <script setup lang="ts">
 import { ref } from 'vue'
 import { defineSurface } from 'vue-hoverboard'
-import RenameForm from './RenameForm.vue'
+import Filters from './Filters.vue'
 
-const name = ref('Home')
-const rename = defineSurface(RenameForm)
+const sizes = ref<string[]>([])
+const filtersPanel = defineSurface(Filters)
 
-const ask = async () => {
-  const answer = await rename.open({ name: name.value })
-  if (answer.status === 'resolved') name.value = answer.value
+const choose = async () => {
+  const selection = await filtersPanel.open({ sizes: sizes.value })
+  if (selection.status === 'resolved') sizes.value = selection.value
 }
 </script>
 
 <template>
-  <button @click="ask">Rename {{ name }}</button>
+  <button @click="choose">Filters ({{ sizes.length }})</button>
 </template>
 ```
 
@@ -156,7 +158,7 @@ The props of `open()` and the type of the answer come from the component.
 | `ssr` | `open()` was called on the server, where nothing opens |
 | `error` | The component failed before anybody saw it, or can no longer render. `error` has what it threw |
 
-**The answer is always an object, so `if (await rename.open())` is always true.** Check `status`.
+**The answer is always an object, so `if (await filtersPanel.open())` is always true.** Check `status`.
 
 ## Options
 
@@ -300,14 +302,14 @@ import { defineAsyncComponent } from 'vue'
 import { defineSurface } from 'vue-hoverboard'
 
 // Lazy, because every page loads this file
-export const rename = defineSurface(defineAsyncComponent(() => import('./RenameForm.vue')))
+export const filtersPanel = defineSurface(defineAsyncComponent(() => import('./Filters.vue')))
 ```
 
 ```ts
 import { useSurfaces } from 'vue-hoverboard'
 
 const { open } = useSurfaces()
-const answer = await open('rename', { name: 'Home' }) // the types are those of `rename`
+const selection = await open('filtersPanel', { sizes: ['M'] }) // the types are those of `filtersPanel`
 ```
 
 - **In a Nuxt app** the file is `app/surfaces.ts`, and the module finds it. The lazy components come from `#components`. A layer
@@ -328,13 +330,14 @@ createHoverboard({ surfaces })
 
 #### Names in a Nuxt app
 
-`rename.open()`, `rename.close()` and `rename.isOpen` work in every component without an import. When several layers have the
-name, it is the surface of the highest one, in the components of the layers below too.
+`filtersPanel.open()`, `filtersPanel.close()` and `filtersPanel.isOpen` work in every component without an import. When several
+layers have the name, it is the surface of the highest one, in the components of the layers below too.
 
-- **An import from the file of a layer**, such as `import { rename } from '../surfaces'`, skips the surface with which the app
-  overrides that name, and the hooks hear no name. Take `import { rename } from '#imports'` where an import has to be.
-- **A name that the browser has**, such as `confirm`, `alert` or `menubar`, is no auto-import. `confirm('Sure?')` stays the
-  function of the browser. Open such a surface with `useSurfaces().open('confirm')`, or give it another name.
+- **An import from the file of a layer**, such as `import { filtersPanel } from '../surfaces'`, skips the surface with which the
+  app overrides that name, and the hooks hear no name. Take `import { filtersPanel } from '#imports'` where an import has to be.
+- **A name that the browser has**, such as `confirm`, `alert` or `menubar`, is no auto-import, and the module warns.
+  `confirm('Sure?')` stays the function of the browser. Give such a surface another name, for example `confirmDelete`. By its
+  name it opens all the same.
 - **A composable with the same name** stays the auto-import, and Nuxt warns. The surface opens by its name all the same.
 
 ## In the page
@@ -444,7 +447,7 @@ the router itself. A Vue app gives it to `createHoverboard({ router })`. Three f
 ### The Back button
 
 ```ts
-const filters = defineSurface(ShopFilters, { presentation: 'panel', closeOnBack: true })
+const filtersPanel = defineSurface(Filters, { presentation: 'panel', closeOnBack: true })
 ```
 
 The Back button of the browser, or its gesture on a phone, now closes the surface, and the address stays the same. For that the
