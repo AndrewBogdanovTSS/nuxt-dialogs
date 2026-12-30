@@ -66,7 +66,8 @@ the imports that Nuxt does for you: the components and functions that you copied
 Adaptive, modal, alert and panel are made of one component, `BaseDialog.vue`.
 
 - **Element:** `<dialog>`, opened with `showModal()`. The browser puts it above everything else.
-- **Name:** the prop `title` is what a screen reader calls it. Always give one.
+- **Name:** the prop `title` is what a screen reader calls it. ARIA asks for a name for every dialog, so the prop is required: Vue
+  warns in development about a surface without one. Nobody has to see the name. Only the panel shows it as its heading.
 - **Focus:** goes to the first field, or to the element with `autofocus`. It stays inside, and returns to the element that
   had it before.
 - **Keys:** `Tab` and `Shift+Tab` move inside. `Escape` dismisses the surface, and the result has the reason `user`.
@@ -85,7 +86,7 @@ Adaptive, modal, alert and panel are made of one component, `BaseDialog.vue`.
 /** What each modal and panel here is made of: the element of the browser, which holds the focus and knows Escape. */
 defineProps<{
   /** The name of the dialog for a screen reader. */
-  title?: string
+  title: string
 }>()
 const emit = defineEmits<{ dismiss: [] }>()
 const { open, opener } = useSurfaceContext()
@@ -204,7 +205,7 @@ screen, also while it is open: a sheet at the bottom of a narrow screen, and a m
 <script setup lang="ts">
 defineProps<{
   /** The name of the dialog for a screen reader. */
-  title?: string
+  title: string
 }>()
 </script>
 
@@ -230,7 +231,7 @@ In the middle of the screen, for something that has to be done first.
 <script setup lang="ts">
 defineProps<{
   /** The name of the dialog for a screen reader. */
-  title?: string
+  title: string
 }>()
 </script>
 
@@ -258,7 +259,7 @@ A question that wants an answer before something is gone. A click outside is no 
 <script setup lang="ts">
 defineProps<{
   /** The name of the dialog for a screen reader. */
-  title?: string
+  title: string
   /** The id of the text in the content that says what happens. A screen reader reads it at once. */
   describedBy?: string
 }>()
@@ -300,7 +301,7 @@ type ByWidth<Name extends string> = Name | { base: Name, lg: Name }
 
 const { position = 'right', size = 'md' } = defineProps<{
   /** The heading, and the name of the dialog for a screen reader. */
-  title?: string
+  title: string
   /** The side of the screen that it stands at. */
   position?: ByWidth<Position>
   /** How wide it is at a side, and how high it can get at the bottom. */
