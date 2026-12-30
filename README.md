@@ -3,7 +3,7 @@
     <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/logo/logo-dark-still.svg">
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/logo/logo-light-still.svg">
     <source media="(prefers-color-scheme: dark)" srcset="docs/logo/logo-dark.svg">
-    <img src="docs/logo/logo-light.svg" alt="A hoverboard, drawn with neon lines" width="260">
+    <img src="docs/logo/logo-light.svg" alt="A hoverboard, drawn with neon lines" width="352">
   </picture>
 </p>
 
