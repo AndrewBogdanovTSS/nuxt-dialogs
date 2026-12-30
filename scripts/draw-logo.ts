@@ -1,7 +1,7 @@
 /**
  * Draws the logo and the icon of the playgrounds: `node scripts/draw-logo.ts`. The logo is a board that flies towards
  * the reader. Every line of it is a neon tube: a wide glow, the color and a light core. On a light page it has no glow.
- * In the version that moves only the board floats. Its shadow stays, and rays of light fly around the board.
+ * In the version that moves the board floats above its shadow, and rays of light fly around it.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 
@@ -143,7 +143,8 @@ const HIT_AT = 62
 
 /**
  * The board floats, ducks and shoots ahead. Then it flies in a stream of rays, one of them hits it, and it comes back.
- * The higher the board, the fainter its shadow.
+ * The higher the board, the fainter and thinner its shadow. The shadow is slower: it falls back under the board when the
+ * board shoots ahead, and then catches up.
  */
 const motion = (x: number, y: number, neon: boolean) => {
   const loop = (name: string, frames: string, rest = '') =>
@@ -153,7 +154,10 @@ const motion = (x: number, y: number, neon: boolean) => {
   // Where the nose points in the picture
   const [tail, nose] = [place(0, WIDTH / 2), place(LENGTH, WIDTH / 2)]
   const angle = Math.atan2(nose.down - tail.down, nose.right - tail.right)
-  const move = (at: string, ahead: number, high: number) => `${at}{transform:translate(${round(cos(angle) * ahead)}px,${round(sin(angle) * ahead - high)}px)}`
+  const shift = (ahead: number, high: number) => `translate(${round(cos(angle) * ahead)}px,${round(sin(angle) * ahead - high)}px)`
+  const move = (at: string, ahead: number, high: number) => `${at}{transform:${shift(ahead, high)}}`
+  const cast = (at: string, ahead: number, high: number, size: number, thick: number) => `${at}{${sized(thick)};transform:${shift(ahead, high)} scale(${size})}`
+  const origin = `transform-origin:${round(x)}px ${round(y)}px;`
   // Closer to the reader the board is bigger
   const lean = (at: string, degrees: number, size: number) => `${at}{transform:rotate(${degrees}deg) scale(${size})}`
   const middle = way(0, 1)
@@ -162,8 +166,11 @@ const motion = (x: number, y: number, neon: boolean) => {
     + loop('float', move('0%,to', 0, 0) + move('22%', 0, 9) + move('42%', -6, 0) + move('55%', 7, 20) + move(`${HIT_AT}%`, 8, 21)
       + move(`${HIT_AT + 1.6}%`, -2, 23) + move(`${HIT_AT + 9}%`, 6, 21) + move('86%', 5, 21))
     + loop('tilt', lean('0%,to', 0, 1) + lean('22%', 0, 1.01) + lean('42%', -1.5, 0.97) + lean('55%', 2.5, 1.08) + lean(`${HIT_AT}%`, 2.5, 1.09)
-      + lean(`${HIT_AT + 1.6}%`, 0.8, 1.05) + lean(`${HIT_AT + 9}%`, 2.2, 1.08) + lean('86%', 1.5, 1.07), `transform-origin:${round(x)}px ${round(y)}px;`)
-    + loop('shadow', '0%,to{opacity:1}22%{opacity:.65}42%{opacity:1}55%{opacity:.36}86%{opacity:.3}')
+      + lean(`${HIT_AT + 1.6}%`, 0.8, 1.05) + lean(`${HIT_AT + 9}%`, 2.2, 1.08) + lean('86%', 1.5, 1.07), origin)
+    + loop('shadow', '0%,to{opacity:1}22%{opacity:.75}42%{opacity:1}55%{opacity:.52}86%{opacity:.46}')
+    + loop('cast', cast('0%,to', 0, 0, 1, 1) + cast('22%', 0, 0, 1, 0.8) + cast('42%', 0, 0, 1, 1.08) + cast('51%', -24, 8, 0.93, 0.75)
+      + cast(`${HIT_AT}%`, 8, 2, 0.97, 0.55) + cast(`${HIT_AT + 4.5}%`, -3, 5, 0.95, 0.5) + cast(`${HIT_AT + 12}%`, 9, 2, 0.97, 0.55)
+      + cast('88%', 7, 2, 0.97, 0.55), `${sized(1)};${origin}`)
     + loop('rays', '0%,45%{opacity:0}51%,86%{opacity:1}94%,to{opacity:0}', 'opacity:0;')
     + loop('flash', `0%,${HIT_AT - 0.3}%{opacity:0}${HIT_AT + 0.6}%{opacity:1}${HIT_AT + 8}%,to{opacity:0}`, 'opacity:0;')
     + loop('hit', `0%,${HIT_AT - 3}%{${dash(NEAR, HIT.long * NEAR)};animation-timing-function:linear}`
@@ -173,11 +180,15 @@ const motion = (x: number, y: number, neon: boolean) => {
     + '@media (prefers-reduced-motion:reduce){[class]{animation:none}}</style>'
 }
 
+const group = (name: string, content: string) => `<g class="hb-${name}">${content}</g>`
 const path = ({ d, behind }: Tube, color: string, width: number) =>
   `<path d="${d}" stroke="${color}" stroke-width="${round(width)}"${behind ? ' mask="url(#hb-top)"' : ''}/>`
-const glowOf = (tubes: Tube[]) => {
+/** The shadow while it moves. The hole of the board is around it, so it stays with the board. The width is a part of the font size. */
+const cast = ({ d }: Tube, color: string, width: number) =>
+  `<g mask="url(#hb-top)">${group('cast', `<path d="${d}" stroke="${color}" stroke-width="${Math.round(width * 10) / 1000}em"/>`)}</g>`
+const glowOf = (tubes: Tube[], draw = path) => {
   const glow = (name: string, grow: number, opacity: number) =>
-    `<g class="hb-${name}" filter="url(#hb-${name})" opacity="${opacity}">${tubes.map((tube) => path(tube, NEON[tube.color][0], tube.width * grow)).join('')}</g>`
+    `<g class="hb-${name}" filter="url(#hb-${name})" opacity="${opacity}">${tubes.map((tube) => draw(tube, NEON[tube.color][0], tube.width * grow)).join('')}</g>`
   return glow('far', 2.1, 0.55) + glow('near', 1.5, 0.8)
 }
 const linesOf = (tubes: Tube[], neon: boolean) => tubes.map((tube) => neon
@@ -185,7 +196,6 @@ const linesOf = (tubes: Tube[], neon: boolean) => tubes.map((tube) => neon
   : path(tube, FLAT[tube.color], tube.width * TUBE)).join('')
 const paint = (tubes: Tube[], neon: boolean) => (neon ? glowOf(tubes) : '') + linesOf(tubes, neon)
 
-const group = (name: string, content: string) => `<g class="hb-${name}">${content}</g>`
 /** What moves with the board. */
 const aboard = (content: string) => group('tilt', group('float', content))
 
@@ -217,9 +227,11 @@ const paintMoving = (tubes: Tube[], neon: boolean) => {
   const wave = flash(WIDTH / 2 + GAP, 58, neon ? `stroke="${NEON.cyan[0]}" stroke-width="11" filter="url(#hb-near)"` : `stroke="${FLAT.cyan}" stroke-width="4" opacity=".5"`)
   const spark = `<g stroke="${neon ? '#fff' : '#ff7cc0'}" stroke-width="${neon ? 7 : 4}">${[[58, 0.35], [42, 0.5], [24, 1]].map(([wide = 0, opacity]) => flash(WIDTH / 2, wide, `opacity="${opacity}"`)).join('')}</g>`
   // The core of the shadow fades twice, so what is left of it is violet and not grey
-  const lines = ({ d, color, width }: Tube) => `${path({ d, color, width, behind: true }, NEON[color][0], width)}${group('shadow', path({ d, color, width, behind: true }, NEON[color][1], width * 0.38))}`
-  return (neon ? group('shadow', glowOf(shadow)) + aboard(glowOf(top)) : '')
-    + group('shadow', neon ? shadow.map(lines).join('') : linesOf(shadow, neon))
+  const lines = (tube: Tube) => neon
+    ? cast(tube, NEON[tube.color][0], tube.width) + group('shadow', cast(tube, NEON[tube.color][1], tube.width * 0.38))
+    : cast(tube, FLAT[tube.color], tube.width * TUBE)
+  return (neon ? group('shadow', glowOf(shadow, cast)) + aboard(glowOf(top)) : '')
+    + group('shadow', shadow.map(lines).join(''))
     + `<g mask="url(#hb-edge)">${aboard(group('flash', wave) + group('rays', paintRays(neon)))}</g>`
     + aboard(linesOf(top, neon) + group('flash', spark))
 }
