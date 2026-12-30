@@ -35,6 +35,22 @@ describe('the logo', () => {
     }
   })
 
+  it('has lines that get thinner in the distance', () => {
+    const place = String.raw`(-?[\d.]+) (-?[\d.]+)`
+    // A straight line: along one side, around its end, and back along the other side
+    const line = new RegExp(String.raw`M${place}L${place}A\S+ \S+ 0 0 0 ${place}L${place}A`, 'g')
+    for (const path of logos) {
+      const lines = [...(files[path] ?? '').matchAll(line)].map((match) => match.slice(1).map(Number))
+      expect(lines.length).toBeGreaterThan(0)
+      for (const [ax = 0, ay = 0, bx = 0, by = 0, cx = 0, cy = 0, dx = 0, dy = 0] of lines) {
+        const [first, last] = [{ down: ay + dy, width: Math.hypot(ax - dx, ay - dy) }, { down: by + cy, width: Math.hypot(bx - cx, by - cy) }]
+        // What is lower in the picture is closer to the reader
+        const [far, near] = first.down < last.down ? [first, last] : [last, first]
+        expect(near.width).toBeGreaterThan(far.width)
+      }
+    }
+  })
+
   it('stands still for a reader who asks for less motion, also when the page has only one version', () => {
     expect(logos.filter(moving)).toEqual(['docs/logo/logo-dark.svg', 'docs/logo/logo-light.svg'])
     for (const path of logos.filter(moving)) expect(files[path]).toContain('@media (prefers-reduced-motion:reduce)')

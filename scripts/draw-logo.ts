@@ -1,13 +1,18 @@
 /**
  * Draws the logo and the icon of the playgrounds: `node scripts/draw-logo.ts`. The logo is a board that flies towards
  * the reader. Every line of it is a neon tube: a wide glow, the color and a light core. On a light page it has no glow.
+ * A line gets thinner in the distance, so it is a filled shape and not a stroke.
  * In the version that moves the board floats above its shadow, and rays of light fly around it.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 
 type Color = 'pink' | 'cyan' | 'green' | 'violet'
-interface Tube { d: string, color: Color, width: number, behind?: boolean }
-interface Drawing { tubes: Tube[], top?: string }
+/** A place in the picture, and how big a thing is there. */
+interface Spot { right: number, down: number, size: number }
+/** The two ends of a line, or the four points of a curve. */
+type Piece = Spot[]
+interface Tube { pieces: Piece[], color: Color, width: number, behind?: boolean }
+interface Drawing { tubes: Tube[], top?: Tube }
 interface Look { neon: boolean, moves?: boolean, night?: boolean, glow?: number }
 
 const NEON: Record<Color, [tube: string, core: string]> = {
@@ -29,12 +34,14 @@ const LENGTH = 279
 const WIDTH = 104
 const THICK = 24
 const NOSE = 52
+/** How big a thing is where a line has the width that it is given. Closer to the reader the line is thicker, and in the distance thinner. */
+const FULL = 1.2
 /** What the camera looks at. It is as far from the nose for every length, so a longer board goes deeper into the distance. */
 const CENTER = LENGTH - 113
 const { sin, cos } = Math
 
 /** A point of the board in the picture, and how big a thing is there: `x` goes to the nose, `y` across the board, and `z` up. */
-const place = (x: number, y: number, z = 0) => {
+const place = (x: number, y: number, z = 0): Spot => {
   const along = x - CENTER
   const across = y - 46
   const side = along * cos(HEADING) * cos(NOSE_UP) + across * sin(HEADING) - z * cos(HEADING) * sin(NOSE_UP)
@@ -47,44 +54,96 @@ const point = (x: number, y: number, z = 0) => {
   const { right, down } = place(x, y, z)
   return `${right} ${down}`
 }
-const line = (...points: [x: number, y: number][]) => `M${points.map(([x, y]) => point(x, y)).join('L')}`
+const line = (...points: [x: number, y: number][]): Piece[] =>
+  points.slice(1).map((end, index) => [points[index] ?? end, end].map(([x, y]) => place(x, y)))
 const arrow = (x: number, deep: number, inset: number, width: number) =>
   line([x, inset], [x + deep, width / 2], [x, width - inset])
 
 /** The outline without a tail: from `far` on the far side, around the nose, to `near` on the near side. */
-const outline = (far: number, near: number, { z = 0, length = LENGTH, width = WIDTH, nose = NOSE } = {}) => {
+const outline = (far: number, near: number, { z = 0, length = LENGTH, width = WIDTH, nose = NOSE } = {}): Piece[] => {
   const round = 0.5523 // makes a quarter of an ellipse of a curve
   const [x, half] = [length - nose, width / 2]
-  const at = (along: number, across: number) => point(along, across, z)
-  return `M${at(far, 0)}L${at(x, 0)}C${at(x + nose * round, 0)} ${at(length, half - half * round)} ${at(length, half)}`
-    + `C${at(length, half + half * round)} ${at(x + nose * round, width)} ${at(x, width)}L${at(near, width)}`
+  const piece = (...points: [along: number, across: number][]): Piece => points.map(([along, across]) => place(along, across, z))
+  return [
+    piece([far, 0], [x, 0]),
+    piece([x, 0], [x + nose * round, 0], [length, half - half * round], [length, half]),
+    piece([length, half], [length, half + half * round], [x + nose * round, width], [x, width]),
+    piece([x, width], [near, width])
+  ]
 }
 
-const top = outline(96, 67)
+/** Two places on a curve that are this close show where it goes. */
+const STEP = 1e-3
+/**
+ * One piece of a tube as a shape with round ends, because a stroke has the same width everywhere. It is what a ball
+ * leaves that rolls from one end to the other and gets smaller on its way. `less` takes the same from the width of every place.
+ */
+const shape = (piece: Piece, width: number, less = 0) => {
+  const curve = piece.length === 4
+  const ball = (t: number) => {
+    const weights = curve ? [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3] : [1 - t, t]
+    const sum = (value: (spot: Spot) => number) => piece.reduce((total, spot, index) => total + value(spot) * (weights[index] ?? 0), 0)
+    return { x: sum(({ right }) => right), y: sum(({ down }) => down), radius: sum(({ size }) => (size / FULL - less) * width / 2) }
+  }
+  // Where the ball touches the edge on one side
+  const edge = (t: number, side: number) => {
+    const [from, { x, y, radius }, to] = [ball(t - STEP), ball(t), ball(t + STEP)]
+    const long = Math.hypot(to.x - from.x, to.y - from.y)
+    const [ahead, down, tilt] = [(to.x - from.x) / long, (to.y - from.y) / long, (from.radius - to.radius) / long]
+    const out = side * Math.sqrt(1 - tilt ** 2)
+    return { x: x + radius * (ahead * tilt - down * out), y: y + radius * (down * tilt + ahead * out) }
+  }
+  const write = (...points: { x: number, y: number }[]) => points.map(({ x, y }) => `${round(x)} ${round(y)}`).join(' ')
+  // The point of a curve that pulls it on from `t`
+  const pull = (t: number, side: number, by: number) => {
+    const [from, { x, y }, to] = [edge(t - STEP, side), edge(t, side), edge(t + STEP, side)]
+    return { x: x + (to.x - from.x) / (2 * STEP) * by, y: y + (to.y - from.y) / (2 * STEP) * by }
+  }
+  const bend = (side: number, from: number, to: number) => {
+    const by = (to - from) / 3
+    return write(pull(from, side, by), pull(to, side, -by), edge(to, side))
+  }
+  const along = (side: number, from: number, to: number) => {
+    const between = (from + to) / 2
+    return curve ? `C${bend(side, from, between)} ${bend(side, between, to)}` : `L${write(edge(to, side))}`
+  }
+  // A radius that is too small becomes half of a circle
+  const end = (t: number, side: number) => `A.1 .1 0 0 0 ${write(edge(t, side))}`
+  return `M${write(edge(0, 1))}${along(1, 0, 1)}${end(1, -1)}${along(-1, 1, 0)}${end(0, 1)}Z`
+}
+const shapes = (pieces: Piece[], width: number, less?: number) => pieces.map((piece) => shape(piece, width, less)).join('')
+
+const top: Tube = { pieces: outline(96, 67), color: 'pink', width: 12 }
 const board: Drawing = {
   top,
   tubes: [
-    { d: outline(160, 67, { z: -THICK }), color: 'violet', width: 9, behind: true },
-    { d: top, color: 'pink', width: 12 },
-    { d: line([62, 0], [40, 0]), color: 'pink', width: 12 },
-    { d: line([32, WIDTH], [10, WIDTH]), color: 'pink', width: 12 },
-    { d: line([47, WIDTH / 3], [153, WIDTH / 3]), color: 'cyan', width: 9.5 },
-    { d: line([12, (WIDTH * 2) / 3], [118, (WIDTH * 2) / 3]), color: 'green', width: 9.5 },
-    { d: arrow(212, 35, 26, WIDTH), color: 'green', width: 10.5 }
+    { pieces: outline(160, 67, { z: -THICK }), color: 'violet', width: 9, behind: true },
+    top,
+    { pieces: line([62, 0], [40, 0]), color: 'pink', width: 12 },
+    { pieces: line([32, WIDTH], [10, WIDTH]), color: 'pink', width: 12 },
+    { pieces: line([47, WIDTH / 3], [153, WIDTH / 3]), color: 'cyan', width: 9.5 },
+    { pieces: line([12, (WIDTH * 2) / 3], [118, (WIDTH * 2) / 3]), color: 'green', width: 9.5 },
+    { pieces: arrow(212, 35, 26, WIDTH), color: 'green', width: 10.5 }
   ]
 }
 /** For 48 pixels and less, where the lines of the board run into each other. */
 const small: Drawing = {
   tubes: [
-    { d: outline(112, 80, { length: 267, width: 122, nose: 60 }), color: 'pink', width: 20 },
-    { d: line([48, 58], [112, 58]), color: 'cyan', width: 18 },
-    { d: arrow(184, 36, 43, 130), color: 'green', width: 18 }
+    { pieces: outline(112, 80, { length: 267, width: 122, nose: 60 }), color: 'pink', width: 20 },
+    { pieces: line([48, 58], [112, 58]), color: 'cyan', width: 18 },
+    { pieces: arrow(184, 36, 43, 130), color: 'green', width: 18 }
   ]
 }
 
+/** The line in the middle of a tube. */
+const middle = (pieces: Piece[]) => pieces.map((piece, index) => {
+  const [first, ...rest] = piece.map(({ right, down }) => `${right} ${down}`)
+  return `${index ? '' : `M${first}`}${rest.length > 1 ? 'C' : 'L'}${rest.join(' ')}`
+}).join('')
+
 const boxOf = ({ tubes }: Drawing) => {
-  const points = tubes.flatMap(({ d }) => [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => [Number(x), Number(y)] as const))
-  const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)]
+  const spots = tubes.flatMap(({ pieces }) => pieces.flat())
+  const [xs, ys] = [spots.map(({ right }) => right), spots.map(({ down }) => down)]
   const [x, y] = [Math.min(...xs), Math.min(...ys)]
   return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
 }
@@ -156,7 +215,7 @@ const motion = (x: number, y: number, neon: boolean) => {
   const angle = Math.atan2(nose.down - tail.down, nose.right - tail.right)
   const shift = (ahead: number, high: number) => `translate(${round(cos(angle) * ahead)}px,${round(sin(angle) * ahead - high)}px)`
   const move = (at: string, ahead: number, high: number) => `${at}{transform:${shift(ahead, high)}}`
-  const cast = (at: string, ahead: number, high: number, size: number, thick: number) => `${at}{${sized(thick)};transform:${shift(ahead, high)} scale(${size})}`
+  const cast = (at: string, ahead: number, high: number, size: number, left: number) => `${at}{${sized(left)};transform:${shift(ahead, high)} scale(${size})}`
   const origin = `transform-origin:${round(x)}px ${round(y)}px;`
   // Closer to the reader the board is bigger
   const lean = (at: string, degrees: number, size: number) => `${at}{transform:rotate(${degrees}deg) scale(${size})}`
@@ -168,9 +227,9 @@ const motion = (x: number, y: number, neon: boolean) => {
     + loop('tilt', lean('0%,to', 0, 1) + lean('22%', 0, 1.01) + lean('42%', -1.5, 0.97) + lean('55%', 2.5, 1.08) + lean(`${HIT_AT}%`, 2.5, 1.09)
       + lean(`${HIT_AT + 1.6}%`, 0.8, 1.05) + lean(`${HIT_AT + 9}%`, 2.2, 1.08) + lean('86%', 1.5, 1.07), origin)
     + loop('shadow', '0%,to{opacity:1}22%{opacity:.75}42%{opacity:1}55%{opacity:.52}86%{opacity:.46}')
-    + loop('cast', cast('0%,to', 0, 0, 1, 1) + cast('22%', 0, 0, 1, 0.8) + cast('42%', 0, 0, 1, 1.08) + cast('51%', -24, 8, 0.93, 0.75)
-      + cast(`${HIT_AT}%`, 8, 2, 0.97, 0.55) + cast(`${HIT_AT + 4.5}%`, -3, 5, 0.95, 0.5) + cast(`${HIT_AT + 12}%`, 9, 2, 0.97, 0.55)
-      + cast('88%', 7, 2, 0.97, 0.55), `${sized(1)};${origin}`)
+    + loop('cast', cast('0%,to', 0, 0, 1, 1) + cast('22%', 0, 0, 1, 0.6) + cast('42%', 0, 0, 1, 1.15) + cast('51%', -24, 8, 0.93, 0.5)
+      + cast(`${HIT_AT}%`, 8, 2, 0.97, 0.1) + cast(`${HIT_AT + 4.5}%`, -3, 5, 0.95, 0) + cast(`${HIT_AT + 12}%`, 9, 2, 0.97, 0.1)
+      + cast('88%', 7, 2, 0.97, 0.1), `${sized(1)};${origin}`)
     + loop('rays', '0%,45%{opacity:0}51%,86%{opacity:1}94%,to{opacity:0}', 'opacity:0;')
     + loop('flash', `0%,${HIT_AT - 0.3}%{opacity:0}${HIT_AT + 0.6}%{opacity:1}${HIT_AT + 8}%,to{opacity:0}`, 'opacity:0;')
     + loop('hit', `0%,${HIT_AT - 3}%{${dash(NEAR, HIT.long * NEAR)};animation-timing-function:linear}`
@@ -181,11 +240,16 @@ const motion = (x: number, y: number, neon: boolean) => {
 }
 
 const group = (name: string, content: string) => `<g class="hb-${name}">${content}</g>`
-const path = ({ d, behind }: Tube, color: string, width: number) =>
-  `<path d="${d}" stroke="${color}" stroke-width="${round(width)}"${behind ? ' mask="url(#hb-top)"' : ''}/>`
-/** The shadow while it moves. The hole of the board is around it, so it stays with the board. The width is a part of the font size. */
-const cast = ({ d }: Tube, color: string, width: number) =>
-  `<g mask="url(#hb-top)">${group('cast', `<path d="${d}" stroke="${color}" stroke-width="${Math.round(width * 10) / 1000}em"/>`)}</g>`
+const path = ({ pieces, behind }: Tube, color: string, width: number) =>
+  `<path d="${shapes(pieces, width)}" fill="${color}"${behind ? ' mask="url(#hb-top)"' : ''}/>`
+/** How much of its width a line of the shadow can lose when the board goes up. */
+const LOSS = 0.45
+/**
+ * The shadow while it moves. The hole of the board is around it, so it stays with the board. What a line can lose is a
+ * stroke around the shape, and its width is a part of the font size.
+ */
+const cast = ({ pieces }: Tube, color: string, width: number) =>
+  `<g mask="url(#hb-top)">${group('cast', `<path d="${shapes(pieces, width, LOSS)}" fill="${color}" stroke="${color}" stroke-width="${Math.round(width * LOSS * 10) / 1000}em"/>`)}</g>`
 const glowOf = (tubes: Tube[], draw = path) => {
   const glow = (name: string, grow: number, opacity: number) =>
     `<g class="hb-${name}" filter="url(#hb-${name})" opacity="${opacity}">${tubes.map((tube) => draw(tube, NEON[tube.color][0], tube.width * grow)).join('')}</g>`
@@ -248,8 +312,7 @@ const svg = (drawing: Drawing, width: number, height: number, size: number, { ne
   const blur = (name: string, deviation: number) =>
     `<filter id="hb-${name}" filterUnits="userSpaceOnUse" ${area}><feGaussianBlur stdDeviation="${round(deviation * glow)}"/></filter>`
   // The lower edge ends a little before the outline of the top
-  const cut = 12 * (neon ? 1 : TUBE) + 3
-  const hole = `<path d="${drawing.top}" fill="#000" stroke="#000" stroke-width="${round(cut)}"/>`
+  const hole = drawing.top && `<g fill="#000" stroke="#000" stroke-width="3"><path d="${middle(drawing.top.pieces)}"/><path d="${shapes(drawing.top.pieces, drawing.top.width * (neon ? 1 : TUBE))}"/></g>`
   // The rays end softly before the edge of the picture
   const inset = 16 / scale
   const [wide, high] = [width / scale, height / scale]
@@ -258,7 +321,7 @@ const svg = (drawing: Drawing, width: number, height: number, size: number, { ne
   const defs = [
     neon && blur('far', 11) + blur('near', 3.6),
     night && '<radialGradient id="hb-night" cx="50%" cy="38%" r="80%"><stop offset="0" stop-color="#1d1238"/><stop offset="1" stop-color="#07060f"/></radialGradient>',
-    drawing.top !== undefined && `<mask id="hb-top" maskUnits="userSpaceOnUse" ${area}><rect ${area} fill="#fff"/>${moves ? aboard(hole) : hole}</mask>`,
+    hole !== undefined && `<mask id="hb-top" maskUnits="userSpaceOnUse" ${area}><rect ${area} fill="#fff"/>${moves ? aboard(hole) : hole}</mask>`,
     moves && `<filter id="hb-soft"><feGaussianBlur stdDeviation="6"/></filter><mask id="hb-edge" maskUnits="userSpaceOnUse" ${picture(0)}><rect ${picture(inset)} rx="30" fill="#fff" filter="url(#hb-soft)"/></mask>`
   ].filter(Boolean).join('')
   const body = `<g transform="translate(${round(x)} ${round(y)}) scale(${round(scale)})">${(moves ? paintMoving : paint)(drawing.tubes, neon)}</g>`
