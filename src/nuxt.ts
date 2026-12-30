@@ -5,6 +5,7 @@ import type { NuxtModule } from '@nuxt/schema'
 import {
   addComponent, addImports, addImportsDir, addPluginTemplate, addRouteMiddleware, addTemplate, addTypeTemplate, defineNuxtModule, findPath, useLogger
 } from '@nuxt/kit'
+import { devtoolsPage, devtoolsPlugin, TAB } from './devtools'
 
 export interface ModuleOptions {
   /**
@@ -185,6 +186,20 @@ const module: NuxtModule<ModuleOptions> = defineNuxtModule<ModuleOptions>({
         return plugin(names, surfaces)
       }
     })
+    // As Nuxt itself decides whether there are DevTools
+    const { devtools } = nuxt.options
+    if (nuxt.options.dev && (typeof devtools === 'object' ? devtools.enabled !== false : devtools)) {
+      addPluginTemplate({ filename: 'vue-hoverboard.devtools.client.mjs', mode: 'client', getContents: () => devtoolsPlugin(ENTRY) })
+      const { dst: page } = addTemplate({ filename: 'vue-hoverboard/index.html', write: true, getContents: () => devtoolsPage })
+      // The types of these two hooks are in packages that this one does not have
+      nuxt.hook('nitro:config' as any, (config: { publicAssets?: object[] }) => {
+        config.publicAssets = [...config.publicAssets ?? [], { baseURL: TAB, dir: dirname(page), maxAge: 0 }]
+      })
+      nuxt.hook('devtools:customTabs' as any, (tabs: object[]) => {
+        const src = `${nuxt.options.app.baseURL.replace(/\/$/, '')}${TAB}/index.html`
+        tabs.push({ name: 'vue-hoverboard', title: 'Surfaces', icon: 'carbon:layers', view: { type: 'iframe', src } })
+      })
+    }
     const { dst } = addTemplate({ filename: 'vue-hoverboard.middleware.mjs', getContents: () => MIDDLEWARE })
     addRouteMiddleware({ name: 'vue-hoverboard', path: dst, global: true }, { prepend: true })
     const typesFile = 'types/vue-hoverboard.d.ts'
