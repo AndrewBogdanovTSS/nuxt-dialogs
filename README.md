@@ -335,8 +335,9 @@ layers have the name, it is the surface of the highest one, in the components of
 
 - **An import from the file of a layer**, such as `import { filtersPanel } from '../surfaces'`, skips the surface with which the
   app overrides that name, and the hooks hear no name. Take `import { filtersPanel } from '#imports'` where an import has to be.
-- **A name that the browser has**, such as `confirm`, `alert` or `menubar`, is no auto-import. `confirm('Sure?')` stays the
-  function of the browser. Open such a surface with `useSurfaces().open('confirm')`, or give it another name.
+- **A name that the browser has**, such as `confirm`, `alert` or `menubar`, is no auto-import, and the module warns.
+  `confirm('Sure?')` stays the function of the browser. Give such a surface another name, for example `confirmDelete`. By its
+  name it opens all the same.
 - **A composable with the same name** stays the auto-import, and Nuxt warns. The surface opens by its name all the same.
 
 ## In the page

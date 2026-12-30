@@ -1,6 +1,6 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { buildNuxt, loadNuxt } from '@nuxt/kit'
+import { buildNuxt, loadNuxt, logger } from '@nuxt/kit'
 import { afterEach, expect, it, vi } from 'vite-plus/test'
 
 /** Builds the fixture with other options for the module, and gives the error. */
@@ -43,7 +43,7 @@ it('in development, Nuxt starts again when a file with named surfaces comes or g
   }
 })
 
-it('in development, a new export is an auto-import at once, and a composable of the same name stays', async () => {
+it('in development, a new export is an auto-import at once, but not with the name of a composable or of the browser', async () => {
   const cwd = fileURLToPath(new URL('../fixtures/basic/.nuxt/test/imports', import.meta.url))
   rmSync(cwd, { recursive: true, force: true })
   mkdirSync(`${cwd}/app/composables`, { recursive: true })
@@ -51,6 +51,12 @@ it('in development, a new export is an auto-import at once, and a composable of 
   writeFileSync(`${cwd}/app/composables/cart.ts`, 'export const cart = 1')
   writeFileSync(`${cwd}/app/surfaces.ts`, 'export const cart = 2')
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+  const warnings: unknown[] = []
+  logger.addReporter({
+    log: ({ tag, args }) => {
+      if (tag === 'vue-hoverboard') warnings.push(...args)
+    }
+  })
   const nuxt = await loadNuxt({ cwd, dev: true, ready: false })
   try {
     let imports: () => Promise<{ name: string, from: string }[]> = () => Promise.resolve([])
@@ -65,6 +71,8 @@ it('in development, a new export is an auto-import at once, and a composable of 
     writeFileSync(`${cwd}/app/surfaces.ts`, 'export const cart = 2, rename = 3, confirm = 4')
     await nuxt.callHook('builder:watch', 'change', 'surfaces.ts')
     expect(await fromApp()).toEqual({ cart: 'composables/cart.ts', rename: 'surfaces.ts' })
+    await nuxt.callHook('builder:watch', 'change', 'surfaces.ts')
+    expect(warnings).toEqual(["The browser has a `confirm` too, so the surface `confirm` of `app/surfaces.ts` is no auto-import. Give it another name, or open it with `useSurfaces().open('confirm')`"])
   }
   finally {
     await nuxt.close()

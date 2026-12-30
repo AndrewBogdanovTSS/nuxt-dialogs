@@ -55,7 +55,7 @@ Before the auto-imports, only `open('filtersPanel')` found the right one, and it
   about the two. What worked before the surface came goes on working. Between two layers the higher one wins, whatever it has.
 - **The browser has the name,** such as `confirm`. The surface is no auto-import then. Otherwise `confirm('Sure?')` would call the
   surface everywhere in the app, and TypeScript would not notice: it sees the function of the browser. The module has a list of
-  these names. The surface still opens by its name.
+  these names, and warns once for each surface that has one. The surface still opens by its name.
 - **The component has a prop with the name of its surface,** such as `product`. In a template both names are in one type, so the
   type of the surface would need itself. `defineSurface()` gives an interface, `SurfaceOf`, which TypeScript opens later.
 - **There is no alias of our own for an explicit import.** `#imports` of Nuxt has the same names, and the same layer wins there.
