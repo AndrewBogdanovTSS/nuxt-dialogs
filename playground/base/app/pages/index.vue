@@ -15,8 +15,8 @@ const copy = async () => {
     <section class="flex flex-col items-center gap-5 text-center">
       <div class="relative">
         <div class="glow absolute inset-0 rounded-full" aria-hidden="true" />
-        <img src="../assets/logo-light.svg" alt="" class="relative w-80 dark:hidden">
-        <img src="../assets/logo-dark.svg" alt="" class="relative hidden w-80 dark:block">
+        <img src="../assets/logo-light.svg" alt="" class="relative w-88 dark:hidden">
+        <img src="../assets/logo-dark.svg" alt="" class="relative hidden w-88 dark:block">
       </div>
       <p class="border border-line rounded-full px-3 py-0.5 text-[13px] text-dim font-medium">
         Vue · Nuxt · Headless · Typed

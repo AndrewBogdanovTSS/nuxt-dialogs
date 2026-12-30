@@ -19,26 +19,33 @@ const TUBE = 0.58
 const round = (value: number) => Math.round(value * 100) / 100
 const rad = (degrees: number) => (degrees * Math.PI) / 180
 
-// The board in space, in degrees and units of its own. The camera is in front of it and above.
-const HEADING = rad(-47)
-const NOSE_UP = rad(9)
-const CAMERA_UP = rad(42)
-const CAMERA_AWAY = 420
-const LENGTH = 226
+// The board in space, in degrees and units of its own. The camera is in front of it, a little above, and close: so the
+// board comes out of the distance.
+const HEADING = rad(-60)
+const NOSE_UP = rad(10)
+const CAMERA_UP = rad(30)
+const CAMERA_AWAY = 270
+const LENGTH = 279
 const WIDTH = 104
 const THICK = 24
 const NOSE = 52
+/** What the camera looks at. It is as far from the nose for every length, so a longer board goes deeper into the distance. */
+const CENTER = LENGTH - 113
 const { sin, cos } = Math
 
-/** Where a point of the board is in the picture: `x` goes to the nose, `y` across the board, and `z` up. */
-const point = (x: number, y: number, z = 0) => {
-  const along = x - LENGTH / 2
+/** A point of the board in the picture, and how big a thing is there: `x` goes to the nose, `y` across the board, and `z` up. */
+const place = (x: number, y: number, z = 0) => {
+  const along = x - CENTER
   const across = y - 46
   const side = along * cos(HEADING) * cos(NOSE_UP) + across * sin(HEADING) - z * cos(HEADING) * sin(NOSE_UP)
   const depth = along * sin(HEADING) * cos(NOSE_UP) - across * cos(HEADING) - z * sin(HEADING) * sin(NOSE_UP)
   const height = along * sin(NOSE_UP) + z * cos(NOSE_UP)
   const size = CAMERA_AWAY / (CAMERA_AWAY + depth * cos(CAMERA_UP) - height * sin(CAMERA_UP))
-  return `${round(-side * size)} ${round(-(height * cos(CAMERA_UP) + depth * sin(CAMERA_UP)) * size)}`
+  return { right: round(-side * size), down: round(-(height * cos(CAMERA_UP) + depth * sin(CAMERA_UP)) * size), size }
+}
+const point = (x: number, y: number, z = 0) => {
+  const { right, down } = place(x, y, z)
+  return `${right} ${down}`
 }
 const line = (...points: [x: number, y: number][]) => `M${points.map(([x, y]) => point(x, y)).join('L')}`
 const arrow = (x: number, deep: number, inset: number, width: number) =>
@@ -53,25 +60,25 @@ const outline = (far: number, near: number, { z = 0, length = LENGTH, width = WI
     + `C${at(length, half + half * round)} ${at(x + nose * round, width)} ${at(x, width)}L${at(near, width)}`
 }
 
-const top = outline(78, 54)
+const top = outline(96, 67)
 const board: Drawing = {
   top,
   tubes: [
-    { d: outline(130, 54, { z: -THICK }), color: 'violet', width: 9, behind: true },
+    { d: outline(160, 67, { z: -THICK }), color: 'violet', width: 9, behind: true },
     { d: top, color: 'pink', width: 12 },
-    { d: line([50, 0], [32, 0]), color: 'pink', width: 12 },
-    { d: line([26, WIDTH], [8, WIDTH]), color: 'pink', width: 12 },
-    { d: line([38, WIDTH / 3], [124, WIDTH / 3]), color: 'cyan', width: 9.5 },
-    { d: line([10, (WIDTH * 2) / 3], [96, (WIDTH * 2) / 3]), color: 'green', width: 9.5 },
-    { d: arrow(164, 32, 26, WIDTH), color: 'green', width: 10.5 }
+    { d: line([62, 0], [40, 0]), color: 'pink', width: 12 },
+    { d: line([32, WIDTH], [10, WIDTH]), color: 'pink', width: 12 },
+    { d: line([47, WIDTH / 3], [153, WIDTH / 3]), color: 'cyan', width: 9.5 },
+    { d: line([12, (WIDTH * 2) / 3], [118, (WIDTH * 2) / 3]), color: 'green', width: 9.5 },
+    { d: arrow(212, 35, 26, WIDTH), color: 'green', width: 10.5 }
   ]
 }
 /** For 48 pixels and less, where the lines of the board run into each other. */
 const small: Drawing = {
   tubes: [
-    { d: outline(66, 34, { length: 214, width: 122, nose: 60 }), color: 'pink', width: 20 },
-    { d: line([2, 61], [62, 61]), color: 'cyan', width: 18 },
-    { d: arrow(122, 38, 30, 122), color: 'green', width: 18 }
+    { d: outline(112, 80, { length: 267, width: 122, nose: 60 }), color: 'pink', width: 20 },
+    { d: line([48, 58], [112, 58]), color: 'cyan', width: 18 },
+    { d: arrow(184, 36, 43, 130), color: 'green', width: 18 }
   ]
 }
 
@@ -82,24 +89,33 @@ const boxOf = ({ tubes }: Drawing) => {
   return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
 }
 
-/** Light that flies past the board. `off` is how far from the middle it comes in, and `long` is how long it is. */
+/**
+ * Light that flies past the board. `off` is how far from the middle it comes in. `width` and `long` are for a ray beside
+ * the board: closer to the reader it is bigger, and in the distance smaller.
+ */
 interface Ray { off: number, color: Color, width: number, long: number }
 /** This one comes in at the middle, hits the nose and splits. It comes once in a loop. */
 const HIT: Ray = { off: 0, color: 'cyan', width: 5, long: 90 }
 /** These fly by all the time: `times` in a loop. `at` is where on its way a ray begins, from 0 to 1. */
 const STREAM: (Ray & { times: number, at: number })[] = [
-  { off: 12, color: 'green', width: 3.8, long: 72, times: 8, at: 0.5 },
-  { off: -13, color: 'violet', width: 3.8, long: 72, times: 8, at: 0.1 },
-  { off: 28, color: 'violet', width: 3.4, long: 60, times: 9, at: 0.15 },
-  { off: -30, color: 'green', width: 3.4, long: 60, times: 9, at: 0.65 },
-  { off: 48, color: 'cyan', width: 3, long: 44, times: 10, at: 0.8 },
-  { off: -52, color: 'cyan', width: 3, long: 44, times: 10, at: 0.35 }
+  { off: 12, color: 'green', width: 3.8, long: 72, times: 9, at: 0.5 },
+  { off: -13, color: 'violet', width: 3.8, long: 72, times: 9, at: 0.1 },
+  { off: 28, color: 'violet', width: 3.4, long: 64, times: 10, at: 0.15 },
+  { off: -30, color: 'green', width: 3.4, long: 64, times: 10, at: 0.65 },
+  { off: 48, color: 'cyan', width: 3, long: 54, times: 11, at: 0.8 },
+  { off: -52, color: 'cyan', width: 3, long: 54, times: 11, at: 0.35 },
+  { off: 76, color: 'green', width: 2.8, long: 46, times: 10, at: 0.4 },
+  { off: -82, color: 'violet', width: 2.8, long: 46, times: 9, at: 0.75 }
 ]
 /** How close a ray comes to the middle of the outline. */
 const GAP = 12
-/** Where a way begins and ends, both outside of the picture. */
-const AHEAD = 150
-const BEHIND = 330
+/** Where a way begins, outside of the picture, and where it ends, in the distance. */
+const AHEAD = 130
+const BEHIND = 420
+/** How big a ray is where its way begins, at the nose, and where its way ends. */
+const [NEAR, HERE, FAR] = [1.9, place(LENGTH, WIDTH / 2).size, place(-BEHIND / 3, WIDTH / 2).size]
+/** The dash and the width of a ray are parts of its font size. So one value makes all of it bigger or smaller. */
+const sized = (size: number) => `font-size:${Math.round(size * 100)}px`
 /** Where a way has a point, seen from the middle of the nose. The steps are small where it bends the most. */
 const ANGLES = [0, 2, 2.5, 3.2, 4, 5, 6.5, 8, 10, 12.5, 15, 17.5, 20, 22.5, 25, ...Array.from({ length: 13 }, (_, index) => 30 + index * 5)]
 
@@ -134,18 +150,25 @@ const motion = (x: number, y: number, neon: boolean) => {
     `.hb-${name}{${rest}animation:hb-${name} ${LOOP}s ease-in-out infinite}@keyframes hb-${name}{${frames}}`
   const breathe = (name: string, from: number, to: number) =>
     `.hb-${name}{animation:hb-${name} 1.9s ease-in-out infinite alternate}@keyframes hb-${name}{from{opacity:${from}}to{opacity:${to}}}`
-  const move = (at: string, right: number, down: number) => `${at}{transform:translate(${right}px,${down}px)}`
+  // Where the nose points in the picture
+  const [tail, nose] = [place(0, WIDTH / 2), place(LENGTH, WIDTH / 2)]
+  const angle = Math.atan2(nose.down - tail.down, nose.right - tail.right)
+  const move = (at: string, ahead: number, high: number) => `${at}{transform:translate(${round(cos(angle) * ahead)}px,${round(sin(angle) * ahead - high)}px)}`
+  // Closer to the reader the board is bigger
+  const lean = (at: string, degrees: number, size: number) => `${at}{transform:rotate(${degrees}deg) scale(${size})}`
   const middle = way(0, 1)
-  const [begin, end] = [`stroke-dashoffset:${HIT.long}px`, `stroke-dashoffset:-${Math.ceil(lengthOf(middle))}px`]
+  const dash = (size: number, offset: number) => `${sized(size)};stroke-dashoffset:${round(offset)}px`
   return '<style>'
-    + loop('float', move('0%,to', 0, 1) + move('22%', 0, -8) + move('42%', 5, 1) + move('55%', -9, -15) + move(`${HIT_AT}%`, -9, -15.5)
-      + move(`${HIT_AT + 1.6}%`, -2, -19) + move(`${HIT_AT + 9}%`, -8, -16.5) + move('86%', -7, -17))
-    + loop('tilt', `0%,to{transform:rotate(0)}42%{transform:rotate(-1.5deg)}55%,${HIT_AT}%{transform:rotate(3deg)}${HIT_AT + 1.6}%{transform:rotate(1.2deg)}${HIT_AT + 9}%{transform:rotate(2.8deg)}86%{transform:rotate(2deg)}`, `transform-origin:${round(x)}px ${round(y)}px;`)
+    + loop('float', move('0%,to', 0, 0) + move('22%', 0, 9) + move('42%', -6, 0) + move('55%', 7, 20) + move(`${HIT_AT}%`, 8, 21)
+      + move(`${HIT_AT + 1.6}%`, -2, 23) + move(`${HIT_AT + 9}%`, 6, 21) + move('86%', 5, 21))
+    + loop('tilt', lean('0%,to', 0, 1) + lean('22%', 0, 1.01) + lean('42%', -1.5, 0.97) + lean('55%', 2.5, 1.08) + lean(`${HIT_AT}%`, 2.5, 1.09)
+      + lean(`${HIT_AT + 1.6}%`, 0.8, 1.05) + lean(`${HIT_AT + 9}%`, 2.2, 1.08) + lean('86%', 1.5, 1.07), `transform-origin:${round(x)}px ${round(y)}px;`)
     + loop('shadow', '0%,to{opacity:1}22%{opacity:.65}42%{opacity:1}55%{opacity:.36}86%{opacity:.3}')
     + loop('rays', '0%,45%{opacity:0}51%,86%{opacity:1}94%,to{opacity:0}', 'opacity:0;')
     + loop('flash', `0%,${HIT_AT - 0.3}%{opacity:0}${HIT_AT + 0.6}%{opacity:1}${HIT_AT + 8}%,to{opacity:0}`, 'opacity:0;')
-    + loop('hit', `0%,${HIT_AT - 3}%{${begin};animation-timing-function:linear}${HIT_AT}%{stroke-dashoffset:${round(HIT.long - lengthOf(middle, 1))}px;animation-timing-function:cubic-bezier(.4,.22,.7,1)}${HIT_AT + 12}%,to{${end}}`)
-    + '.hb-ray{animation:hb-ray 1s linear infinite}@keyframes hb-ray{from{stroke-dashoffset:var(--from)}to{stroke-dashoffset:var(--to)}}'
+    + loop('hit', `0%,${HIT_AT - 3}%{${dash(NEAR, HIT.long * NEAR)};animation-timing-function:linear}`
+      + `${HIT_AT}%{${dash(HERE, HIT.long * HERE - lengthOf(middle, 1))};animation-timing-function:cubic-bezier(.4,.22,.7,1)}${HIT_AT + 12}%,to{${dash(FAR, -Math.ceil(lengthOf(middle)))}}`)
+    + `.hb-ray{animation:hb-ray 1s cubic-bezier(.3,.5,.65,.95) infinite}@keyframes hb-ray{from{${sized(NEAR)};stroke-dashoffset:var(--from)}to{${sized(FAR)};stroke-dashoffset:var(--to)}}`
     + (neon ? breathe('far', 0.35, 0.85) + breathe('near', 0.65, 0.95) : '')
     + '@media (prefers-reduced-motion:reduce){[class]{animation:none}}</style>'
 }
@@ -171,16 +194,16 @@ const paintRays = (neon: boolean) => {
   const ray = ({ off, color, width }: Ray, d: string, attributes: string) => {
     const id = `hb-${off}`
     const line = (stroke: string, wide: number, opacity = 1) =>
-      `<use href="#${id}" stroke="${stroke}" stroke-width="${round(wide)}"${opacity < 1 ? ` opacity="${opacity}"` : ''}/>`
+      `<use href="#${id}" stroke="${stroke}" stroke-width="${Math.round(wide * 10) / 1000}em"${opacity < 1 ? ` opacity="${opacity}"` : ''}/>`
     const [tube, core] = NEON[color]
     const lines = neon ? line(tube, width * 2.7, 0.16) + line(tube, width * 1.7, 0.3) + line(tube, width) + line(core, width * 0.4) : line(FLAT[color], width * TUBE)
     return `<g ${attributes}><defs><path id="${id}" d="${d}"/></defs>${lines}</g>`
   }
-  return ray(HIT, way(0, 1) + way(0, -1), `class="hb-hit" stroke-dasharray="${HIT.long} 999"`) + STREAM.map((one) => {
+  return ray(HIT, way(0, 1) + way(0, -1), `class="hb-hit" stroke-dasharray="${HIT.long / 100}em 9999"`) + STREAM.map((one) => {
     const d = way(Math.abs(one.off), one.off > 0 ? 1 : -1)
     const seconds = LOOP / one.times
-    const style = `--from:${one.long}px;--to:-${Math.ceil(lengthOf(d))}px;animation-duration:${round(seconds)}s;animation-delay:-${round(one.at * seconds)}s`
-    return ray(one, d, `class="hb-ray" stroke-dasharray="${one.long} 999" style="${style}"`)
+    const style = `--from:${round(one.long * NEAR)}px;--to:-${Math.ceil(lengthOf(d))}px;animation-duration:${round(seconds)}s;animation-delay:-${round(one.at * seconds)}s`
+    return ray(one, d, `class="hb-ray" stroke-dasharray="${one.long / 100}em 9999" style="${style}"`)
   }).join('')
 }
 
@@ -234,7 +257,7 @@ const svg = (drawing: Drawing, width: number, height: number, size: number, { ne
 
 /** Every file with its content. The logo has room around it for its glow, its movement and the rays. */
 export const drawings = (): Record<string, string> => {
-  const logo = (look: Look) => svg(board, 400, 268, 240, look)
+  const logo = (look: Look) => svg(board, 440, 290, 250, look)
   const [dark, light] = [logo({ neon: true, moves: true }), logo({ neon: false, moves: true })]
   return {
     'docs/logo/logo-dark.svg': dark,
