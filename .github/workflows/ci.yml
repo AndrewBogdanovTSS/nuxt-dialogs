@@ -47,8 +47,9 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: true
       # For the steps `browser`, `other-browsers`, `nuxt`, `vue`, `installed` and those of the playgrounds. The steps themselves
-      # need no network. WebKit wants some libraries of the system.
-      - run: pnpm exec playwright install --with-deps --only-shell chromium firefox webkit
+      # need no network. On Linux WebKit wants some libraries of the system. On Windows `--with-deps` only installs Media Foundation,
+      # for video and sound, which no test has. That took more than three minutes.
+      - run: pnpm exec playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} --only-shell chromium firefox webkit
       - run: pnpm evidence --all
       # A failed run is evidence too.
       - if: ${{ !cancelled() }}
