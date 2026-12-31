@@ -88,7 +88,7 @@ const endings = [
       <div class="lanes min-w-180 pb-3">
         <ul class="grid grid-cols-4 gap-3" aria-hidden="true">
           <li
-            v-for="(lane, index) in lanes" :key="lane" class="border rounded-md bg-page p-2 text-center text-sm text-strong font-medium"
+            v-for="(lane, index) in lanes" :key="lane" class="border rounded-lg bg-page p-2 text-center text-sm text-strong font-medium"
             :class="index === 0 || index === 3 ? 'border-strong' : 'border-primary'"
           >
             {{ lane }}
@@ -96,7 +96,7 @@ const endings = [
         </ul>
         <ol class="mt-3 text-xs space-y-2">
           <li v-for="(step, index) in steps" :key="index" class="relative grid grid-cols-8">
-            <div :style="{ gridColumn: placeOf(step) }" :class="step.from === step.to ? 'mx-2 border border-line rounded-md bg-muted p-2 text-center' : 'px-3 text-center'">
+            <div :style="{ gridColumn: placeOf(step) }" :class="step.from === step.to ? 'mx-2 border border-line rounded-lg bg-page p-2 text-center' : 'px-3 text-center'">
               <span class="sr-only">{{ lanes[step.from] }}{{ step.from === step.to ? '' : ` to ${lanes[step.to]}` }}: </span>
               <span :class="step.from === step.to ? 'text-dim' : 'text-strong'">{{ step.what }}</span>
               <strong v-if="step.moment" class="ml-1 whitespace-nowrap text-primary! font-mono" :data-moment="step.moment">{{
@@ -109,7 +109,7 @@ const endings = [
       </div>
     </div>
 
-    <h2 class="pt-4 text-xl font-medium">
+    <h2 class="pt-4 text-xl font-heading">
       Many ways to end, one door
     </h2>
     <p>
@@ -118,7 +118,7 @@ const endings = [
     </p>
     <div class="grid items-center gap-3 text-sm md:grid-cols-[minmax(0,3fr)_auto_minmax(0,2fr)]">
       <ul class="space-y-2">
-        <li v-for="{ who, reason } in endings" :key="reason" class="flex items-center justify-between gap-3 border border-line rounded-md px-3 py-2">
+        <li v-for="{ who, reason } in endings" :key="reason" class="flex items-center justify-between gap-3 border border-line rounded-lg bg-page px-3 py-2">
           <span class="text-dim">{{ who }}</span> <code>{{ reason }}</code>
         </li>
       </ul>

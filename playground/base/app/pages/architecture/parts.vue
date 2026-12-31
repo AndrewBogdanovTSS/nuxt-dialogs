@@ -43,7 +43,7 @@ const REPOSITORY = 'https://github.com/AndrewBogdanovTSS/vue-hoverboard/blob/mai
       </template>
     </ol>
 
-    <h2 class="pt-4 text-xl font-medium">
+    <h2 class="pt-4 text-xl font-heading">
       The files
     </h2>
     <p>
@@ -51,15 +51,15 @@ const REPOSITORY = 'https://github.com/AndrewBogdanovTSS/vue-hoverboard/blob/mai
       <code>vue</code>, and only <code>nuxt.ts</code> needs Nuxt.
     </p>
     <div class="grid gap-4 md:grid-cols-2">
-      <section v-for="(own, group) in groups" :key="group" class="border border-line rounded-md p-3">
-        <h3 class="text-sm text-strong font-medium">
+      <section v-for="(own, group) in groups" :key="group" class="border border-line rounded-lg bg-page p-3">
+        <h3 class="text-sm font-medium">
           {{ group }}
         </h3>
         <ul class="mt-2 flex flex-wrap gap-2">
           <li v-for="{ file } in own" :key="file">
             <button
               type="button" :aria-pressed="file === chosen" @click="chosen = file"
-              class="cursor-pointer border rounded-md px-2 py-1 text-left text-sm font-mono transition-colors"
+              class="cursor-pointer border rounded-md px-2 py-1 text-left text-sm font-mono transition-colors duration-350"
               :class="file === chosen ? 'border-primary bg-primary text-on-primary'
                 : current?.uses.includes(file) ? 'border-primary bg-primary/10 text-strong'
                   : users.includes(file) ? 'border-dashed border-strong text-strong' : 'border-line text-dim hover:text-strong'"
@@ -72,7 +72,7 @@ const REPOSITORY = 'https://github.com/AndrewBogdanovTSS/vue-hoverboard/blob/mai
         </ul>
       </section>
     </div>
-    <div v-if="current" role="status" class="rounded-md bg-muted p-4 text-sm space-y-2">
+    <div v-if="current" role="status" class="border border-line rounded-lg bg-page p-4 text-sm space-y-2">
       <p>
         <a :href="`${REPOSITORY}${current.file}`" class="link font-mono">{{ current.file }}</a>
       </p>

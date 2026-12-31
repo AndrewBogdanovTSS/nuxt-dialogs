@@ -82,7 +82,7 @@ const parts = computed<Wrapper[]>(() => [
           Host in the page
         </legend>
         <label v-for="(label, value) in hosts" :key="value" class="mt-2 flex items-center gap-2 text-sm">
-          <input v-model="host" type="radio" name="host" :value class="accent-primary"> {{ label }}
+          <input v-model="host" type="radio" name="host" :value> {{ label }}
         </label>
       </fieldset>
       <fieldset>
@@ -90,7 +90,7 @@ const parts = computed<Wrapper[]>(() => [
           Presentation
         </legend>
         <label v-for="(label, value) in windows" :key="value" class="mt-2 flex items-center gap-2 text-sm">
-          <input v-model="shown" type="radio" name="presentation" :value class="accent-primary"> {{ label }}
+          <input v-model="shown" type="radio" name="presentation" :value> {{ label }}
         </label>
       </fieldset>
     </div>
@@ -104,12 +104,12 @@ const parts = computed<Wrapper[]>(() => [
     </button>
     <SurfaceHost v-if="host !== 'automatic'" :key="shown" :surface="surfaces[shown]" :keep-mounted="host === 'kept'" />
 
-    <h2 class="pt-4 text-xl font-medium">
+    <h2 class="pt-4 text-xl font-heading">
       What goes through them
     </h2>
     <div class="grid gap-4 text-sm md:grid-cols-2">
-      <section class="border border-line rounded-md p-4">
-        <h3 class="flex items-center gap-2 text-strong font-medium">
+      <section class="border border-line rounded-lg bg-page p-4">
+        <h3 class="flex items-center gap-2 font-medium">
           <PageIcon name="arrow" class="rotate-90 text-lg text-primary" /> Down, to your components
         </h3>
         <ul class="mt-3 text-dim space-y-2">
@@ -122,8 +122,8 @@ const parts = computed<Wrapper[]>(() => [
           </li>
         </ul>
       </section>
-      <section class="border border-line rounded-md p-4">
-        <h3 class="flex items-center gap-2 text-strong font-medium">
+      <section class="border border-line rounded-lg bg-page p-4">
+        <h3 class="flex items-center gap-2 font-medium">
           <PageIcon name="arrow" class="text-lg text-primary -rotate-90" /> Up, to the stack
         </h3>
         <ul class="mt-3 text-dim space-y-2">

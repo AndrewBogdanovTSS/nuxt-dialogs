@@ -11,7 +11,7 @@ const looks: Record<Owner, { label: string, border: string }> = {
 </script>
 
 <template>
-  <div class="min-w-0 border rounded-md p-2 text-sm sm:p-3" :class="looks[owner].border" :data-part="name" :data-owner="owner">
+  <div class="min-w-0 border rounded-lg p-2 text-sm sm:p-3" :class="looks[owner].border" :data-part="name" :data-owner="owner">
     <p class="flex flex-wrap items-baseline gap-x-2">
       <strong class="break-words font-medium">{{ name }}</strong>
       <span class="text-xs text-dim">{{ looks[owner].label }}</span>
