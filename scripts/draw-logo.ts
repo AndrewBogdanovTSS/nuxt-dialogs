@@ -1,13 +1,19 @@
 /**
  * Draws the logo and the icon of the playgrounds: `node scripts/draw-logo.ts`. The logo is a board that flies towards
  * the reader. Every line of it is a neon tube: a wide glow, the color and a light core. On a light page it has no glow.
- * In the version that moves only the board floats. Its shadow stays, and rays of light fly around the board.
+ * A line gets thinner in the distance, so it is a filled shape and not a stroke.
+ * Its shadow is a soft line on the ground. In the version that moves the board floats above it, and rays of light fly
+ * around the board.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 
 type Color = 'pink' | 'cyan' | 'green' | 'violet'
-interface Tube { d: string, color: Color, width: number, behind?: boolean }
-interface Drawing { tubes: Tube[], top?: string }
+/** A place in the picture, and how big a thing is there. */
+interface Spot { right: number, down: number, size: number }
+/** The two ends of a line, or the four points of a curve. */
+type Piece = Spot[]
+interface Tube { pieces: Piece[], color: Color, width: number }
+interface Drawing { tubes: Tube[], shadow?: Tube }
 interface Look { neon: boolean, moves?: boolean, night?: boolean, glow?: number }
 
 const NEON: Record<Color, [tube: string, core: string]> = {
@@ -29,12 +35,14 @@ const LENGTH = 279
 const WIDTH = 104
 const THICK = 24
 const NOSE = 52
+/** How big a thing is where a line has the width that it is given. Closer to the reader the line is thicker, and in the distance thinner. */
+const FULL = 1.2
 /** What the camera looks at. It is as far from the nose for every length, so a longer board goes deeper into the distance. */
 const CENTER = LENGTH - 113
 const { sin, cos } = Math
 
 /** A point of the board in the picture, and how big a thing is there: `x` goes to the nose, `y` across the board, and `z` up. */
-const place = (x: number, y: number, z = 0) => {
+const place = (x: number, y: number, z = 0): Spot => {
   const along = x - CENTER
   const across = y - 46
   const side = along * cos(HEADING) * cos(NOSE_UP) + across * sin(HEADING) - z * cos(HEADING) * sin(NOSE_UP)
@@ -47,44 +55,94 @@ const point = (x: number, y: number, z = 0) => {
   const { right, down } = place(x, y, z)
   return `${right} ${down}`
 }
-const line = (...points: [x: number, y: number][]) => `M${points.map(([x, y]) => point(x, y)).join('L')}`
+const line = (...points: [x: number, y: number][]): Piece[] =>
+  points.slice(1).map((end, index) => [points[index] ?? end, end].map(([x, y]) => place(x, y)))
 const arrow = (x: number, deep: number, inset: number, width: number) =>
   line([x, inset], [x + deep, width / 2], [x, width - inset])
 
 /** The outline without a tail: from `far` on the far side, around the nose, to `near` on the near side. */
-const outline = (far: number, near: number, { z = 0, length = LENGTH, width = WIDTH, nose = NOSE } = {}) => {
+const outline = (far: number, near: number, { z = 0, length = LENGTH, width = WIDTH, nose = NOSE } = {}): Piece[] => {
   const round = 0.5523 // makes a quarter of an ellipse of a curve
   const [x, half] = [length - nose, width / 2]
-  const at = (along: number, across: number) => point(along, across, z)
-  return `M${at(far, 0)}L${at(x, 0)}C${at(x + nose * round, 0)} ${at(length, half - half * round)} ${at(length, half)}`
-    + `C${at(length, half + half * round)} ${at(x + nose * round, width)} ${at(x, width)}L${at(near, width)}`
+  const piece = (...points: [along: number, across: number][]): Piece => points.map(([along, across]) => place(along, across, z))
+  return [
+    piece([far, 0], [x, 0]),
+    piece([x, 0], [x + nose * round, 0], [length, half - half * round], [length, half]),
+    piece([length, half], [length, half + half * round], [x + nose * round, width], [x, width]),
+    piece([x, width], [near, width])
+  ]
 }
 
-const top = outline(96, 67)
+/** Two places on a curve that are this close show where it goes. */
+const STEP = 1e-3
+/**
+ * One piece of a tube as a shape with round ends, because a stroke has the same width everywhere. It is what a ball
+ * leaves that rolls from one end to the other and gets smaller on its way.
+ */
+const shape = (piece: Piece, width: number) => {
+  const curve = piece.length === 4
+  const ball = (t: number) => {
+    const weights = curve ? [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3] : [1 - t, t]
+    const sum = (value: (spot: Spot) => number) => piece.reduce((total, spot, index) => total + value(spot) * (weights[index] ?? 0), 0)
+    return { x: sum(({ right }) => right), y: sum(({ down }) => down), radius: sum(({ size }) => (size / FULL) * width / 2) }
+  }
+  // Where the ball touches the edge on one side
+  const edge = (t: number, side: number) => {
+    const [from, { x, y, radius }, to] = [ball(t - STEP), ball(t), ball(t + STEP)]
+    const long = Math.hypot(to.x - from.x, to.y - from.y)
+    const [ahead, down, tilt] = [(to.x - from.x) / long, (to.y - from.y) / long, (from.radius - to.radius) / long]
+    const out = side * Math.sqrt(1 - tilt ** 2)
+    return { x: x + radius * (ahead * tilt - down * out), y: y + radius * (down * tilt + ahead * out) }
+  }
+  const write = (...points: { x: number, y: number }[]) => points.map(({ x, y }) => `${round(x)} ${round(y)}`).join(' ')
+  // The point of a curve that pulls it on from `t`
+  const pull = (t: number, side: number, by: number) => {
+    const [from, { x, y }, to] = [edge(t - STEP, side), edge(t, side), edge(t + STEP, side)]
+    return { x: x + (to.x - from.x) / (2 * STEP) * by, y: y + (to.y - from.y) / (2 * STEP) * by }
+  }
+  const bend = (side: number, from: number, to: number) => {
+    const by = (to - from) / 3
+    return write(pull(from, side, by), pull(to, side, -by), edge(to, side))
+  }
+  const along = (side: number, from: number, to: number) => {
+    const between = (from + to) / 2
+    return curve ? `C${bend(side, from, between)} ${bend(side, between, to)}` : `L${write(edge(to, side))}`
+  }
+  // A radius that is too small becomes half of a circle
+  const end = (t: number, side: number) => `A.1 .1 0 0 0 ${write(edge(t, side))}`
+  return `M${write(edge(0, 1))}${along(1, 0, 1)}${end(1, -1)}${along(-1, 1, 0)}${end(0, 1)}Z`
+}
+const shapes = (pieces: Piece[], width: number) => pieces.map((piece) => shape(piece, width)).join('')
+
 const board: Drawing = {
-  top,
+  shadow: { pieces: outline(160, 67, { z: -THICK }), color: 'violet', width: 10.8 },
   tubes: [
-    { d: outline(160, 67, { z: -THICK }), color: 'violet', width: 9, behind: true },
-    { d: top, color: 'pink', width: 12 },
-    { d: line([62, 0], [40, 0]), color: 'pink', width: 12 },
-    { d: line([32, WIDTH], [10, WIDTH]), color: 'pink', width: 12 },
-    { d: line([47, WIDTH / 3], [153, WIDTH / 3]), color: 'cyan', width: 9.5 },
-    { d: line([12, (WIDTH * 2) / 3], [118, (WIDTH * 2) / 3]), color: 'green', width: 9.5 },
-    { d: arrow(212, 35, 26, WIDTH), color: 'green', width: 10.5 }
+    { pieces: outline(96, 67), color: 'pink', width: 12 },
+    { pieces: line([62, 0], [40, 0]), color: 'pink', width: 12 },
+    { pieces: line([32, WIDTH], [10, WIDTH]), color: 'pink', width: 12 },
+    { pieces: line([47, WIDTH / 3], [153, WIDTH / 3]), color: 'cyan', width: 9.5 },
+    { pieces: line([12, (WIDTH * 2) / 3], [118, (WIDTH * 2) / 3]), color: 'green', width: 9.5 },
+    { pieces: arrow(212, 35, 26, WIDTH), color: 'green', width: 10.5 }
   ]
 }
 /** For 48 pixels and less, where the lines of the board run into each other. */
 const small: Drawing = {
   tubes: [
-    { d: outline(112, 80, { length: 267, width: 122, nose: 60 }), color: 'pink', width: 20 },
-    { d: line([48, 58], [112, 58]), color: 'cyan', width: 18 },
-    { d: arrow(184, 36, 43, 130), color: 'green', width: 18 }
+    { pieces: outline(112, 80, { length: 267, width: 122, nose: 60 }), color: 'pink', width: 20 },
+    { pieces: line([48, 58], [112, 58]), color: 'cyan', width: 18 },
+    { pieces: arrow(184, 36, 43, 130), color: 'green', width: 18 }
   ]
 }
 
-const boxOf = ({ tubes }: Drawing) => {
-  const points = tubes.flatMap(({ d }) => [...d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => [Number(x), Number(y)] as const))
-  const [xs, ys] = [points.map(([x]) => x), points.map(([, y]) => y)]
+/** The line in the middle of a tube. */
+const middle = (pieces: Piece[]) => pieces.map((piece, index) => {
+  const [first, ...rest] = piece.map(({ right, down }) => `${right} ${down}`)
+  return `${index ? '' : `M${first}`}${rest.length > 1 ? 'C' : 'L'}${rest.join(' ')}`
+}).join('')
+
+const boxOf = ({ tubes, shadow }: Drawing) => {
+  const spots = [...tubes, ...(shadow ? [shadow] : [])].flatMap(({ pieces }) => pieces.flat())
+  const [xs, ys] = [spots.map(({ right }) => right), spots.map(({ down }) => down)]
   const [x, y] = [Math.min(...xs), Math.min(...ys)]
   return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
 }
@@ -143,7 +201,27 @@ const HIT_AT = 62
 
 /**
  * The board floats, ducks and shoots ahead. Then it flies in a stream of rays, one of them hits it, and it comes back.
- * The higher the board, the fainter its shadow.
+ * `ahead` is where it is on its way, `high` how far above its place, `lean` how much its nose goes up in degrees, and
+ * `size` how much bigger it is, because it is closer to the reader.
+ */
+const FRAMES: { at: string, ahead: number, high: number, lean: number, size: number }[] = [
+  { at: '0%,to', ahead: 0, high: 0, lean: 0, size: 1 },
+  { at: '22%', ahead: 0, high: 9, lean: 0, size: 1.01 },
+  { at: '42%', ahead: -6, high: 0, lean: -1.5, size: 0.97 },
+  { at: '55%', ahead: 7, high: 20, lean: 2.5, size: 1.08 },
+  { at: `${HIT_AT}%`, ahead: 8, high: 21, lean: 2.5, size: 1.09 },
+  { at: `${HIT_AT + 1.6}%`, ahead: -2, high: 23, lean: 0.8, size: 1.05 },
+  { at: `${HIT_AT + 9}%`, ahead: 6, high: 21, lean: 2.2, size: 1.08 },
+  { at: '86%', ahead: 5, high: 21, lean: 1.5, size: 1.07 }
+]
+/** From this height on the shadow is as soft and as faint as it gets. */
+const HIGH = 20
+/** How much of its color the shadow has lost then. */
+const FADE = 0.45
+
+/**
+ * The light is above the board. So the shadow goes where the board goes, at the same moment, but it stays on the ground:
+ * the height only makes it fainter and softer.
  */
 const motion = (x: number, y: number, neon: boolean) => {
   const loop = (name: string, frames: string, rest = '') =>
@@ -153,17 +231,19 @@ const motion = (x: number, y: number, neon: boolean) => {
   // Where the nose points in the picture
   const [tail, nose] = [place(0, WIDTH / 2), place(LENGTH, WIDTH / 2)]
   const angle = Math.atan2(nose.down - tail.down, nose.right - tail.right)
-  const move = (at: string, ahead: number, high: number) => `${at}{transform:translate(${round(cos(angle) * ahead)}px,${round(sin(angle) * ahead - high)}px)}`
-  // Closer to the reader the board is bigger
-  const lean = (at: string, degrees: number, size: number) => `${at}{transform:rotate(${degrees}deg) scale(${size})}`
+  const shift = (ahead: number, high: number) => `translate(${round(cos(angle) * ahead)}px,${round(sin(angle) * ahead - high)}px)`
+  const origin = `transform-origin:${round(x)}px ${round(y)}px;`
+  const frames = (css: (frame: typeof FRAMES[number]) => string) => FRAMES.map((frame) => `${frame.at}{${css(frame)}}`).join('')
+  const up = (high: number) => Math.min(1, high / HIGH)
   const middle = way(0, 1)
   const dash = (size: number, offset: number) => `${sized(size)};stroke-dashoffset:${round(offset)}px`
   return '<style>'
-    + loop('float', move('0%,to', 0, 0) + move('22%', 0, 9) + move('42%', -6, 0) + move('55%', 7, 20) + move(`${HIT_AT}%`, 8, 21)
-      + move(`${HIT_AT + 1.6}%`, -2, 23) + move(`${HIT_AT + 9}%`, 6, 21) + move('86%', 5, 21))
-    + loop('tilt', lean('0%,to', 0, 1) + lean('22%', 0, 1.01) + lean('42%', -1.5, 0.97) + lean('55%', 2.5, 1.08) + lean(`${HIT_AT}%`, 2.5, 1.09)
-      + lean(`${HIT_AT + 1.6}%`, 0.8, 1.05) + lean(`${HIT_AT + 9}%`, 2.2, 1.08) + lean('86%', 1.5, 1.07), `transform-origin:${round(x)}px ${round(y)}px;`)
-    + loop('shadow', '0%,to{opacity:1}22%{opacity:.65}42%{opacity:1}55%{opacity:.36}86%{opacity:.3}')
+    + loop('float', frames(({ ahead, high }) => `transform:${shift(ahead, high)}`))
+    + loop('tilt', frames(({ lean, size }) => `transform:rotate(${lean}deg) scale(${size})`), origin)
+    + loop('cast', frames(({ ahead, size }) => `transform:scale(${size}) ${shift(ahead, 0)}`), origin)
+    + loop('shadow', frames(({ high }) => `opacity:${round(1 - FADE * up(high))}`))
+    + loop('low', frames(({ high }) => `opacity:${round(1 - up(high))}`))
+    + loop('high', frames(({ high }) => `opacity:${round(up(high))}`), 'opacity:0;')
     + loop('rays', '0%,45%{opacity:0}51%,86%{opacity:1}94%,to{opacity:0}', 'opacity:0;')
     + loop('flash', `0%,${HIT_AT - 0.3}%{opacity:0}${HIT_AT + 0.6}%{opacity:1}${HIT_AT + 8}%,to{opacity:0}`, 'opacity:0;')
     + loop('hit', `0%,${HIT_AT - 3}%{${dash(NEAR, HIT.long * NEAR)};animation-timing-function:linear}`
@@ -173,8 +253,8 @@ const motion = (x: number, y: number, neon: boolean) => {
     + '@media (prefers-reduced-motion:reduce){[class]{animation:none}}</style>'
 }
 
-const path = ({ d, behind }: Tube, color: string, width: number) =>
-  `<path d="${d}" stroke="${color}" stroke-width="${round(width)}"${behind ? ' mask="url(#hb-top)"' : ''}/>`
+const group = (name: string, content: string) => `<g class="hb-${name}">${content}</g>`
+const path = ({ pieces }: Tube, color: string, width: number) => `<path d="${shapes(pieces, width)}" fill="${color}"/>`
 const glowOf = (tubes: Tube[]) => {
   const glow = (name: string, grow: number, opacity: number) =>
     `<g class="hb-${name}" filter="url(#hb-${name})" opacity="${opacity}">${tubes.map((tube) => path(tube, NEON[tube.color][0], tube.width * grow)).join('')}</g>`
@@ -183,11 +263,32 @@ const glowOf = (tubes: Tube[]) => {
 const linesOf = (tubes: Tube[], neon: boolean) => tubes.map((tube) => neon
   ? path(tube, NEON[tube.color][0], tube.width) + path(tube, NEON[tube.color][1], tube.width * 0.38)
   : path(tube, FLAT[tube.color], tube.width * TUBE)).join('')
-const paint = (tubes: Tube[], neon: boolean) => (neon ? glowOf(tubes) : '') + linesOf(tubes, neon)
-
-const group = (name: string, content: string) => `<g class="hb-${name}">${content}</g>`
 /** What moves with the board. */
 const aboard = (content: string) => group('tilt', group('float', content))
+
+/** All of the board, with its tail, at a height. */
+const whole = (z = 0) => `${middle(outline(0, 0, { z }))}Z`
+/** The colors of the shadow: its fill fades out to the middle, and its line to the tail. */
+const fades = ({ color }: Tube, neon: boolean) => {
+  const stops = (...list: [offset: number, opacity: number][]) => list.map(([offset, opacity]) =>
+    `<stop offset="${offset}" stop-color="${neon ? NEON[color][0] : FLAT[color]}" stop-opacity="${round(opacity * (neon ? 1 : 0.8))}"/>`).join('')
+  const ground = (x: number, y = WIDTH / 2) => place(x, y, -THICK)
+  // The circle lies on the ground, so in the picture it is as long and as wide as the board
+  const [center, ahead, beside, nose, tail] = [ground(165), ground(LENGTH + 14), ground(165, WIDTH + 16), ground(LENGTH), ground(25)]
+  const matrix = [ahead.right - center.right, ahead.down - center.down, beside.right - center.right, beside.down - center.down, center.right, center.down]
+  return `<radialGradient id="hb-fill" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="matrix(${matrix.map(round).join(' ')})">${stops([0, 0], [0.5, 0.06], [1, 0.6])}</radialGradient>`
+    + `<linearGradient id="hb-rim" gradientUnits="userSpaceOnUse" x1="${nose.right}" y1="${nose.down}" x2="${tail.right}" y2="${tail.down}">${stops([0, 1], [0.5, 0.8], [1, 0])}</linearGradient>`
+}
+/**
+ * The shadow of the board: a blurred line, and the fill inside of it. While the board is high, a copy with more blur takes
+ * its place. The hole of the board is around all of it, so it stays with the board. `area` is what the blur may cover:
+ * WebKit cuts what has a mask at the box of its content and forgets the blur, so a rectangle makes that box bigger.
+ */
+const paintShadow = ({ pieces, width }: Tube, { neon, moves }: Look, area: string) => {
+  const drawn = `<path d="${whole(-THICK)}" fill="url(#hb-fill)"/><path d="${shapes(pieces, width * (neon ? 1 : 0.75))}" fill="url(#hb-rim)"/>`
+  const blurred = (name: string) => `<g filter="url(#hb-${name})">${moves ? group('cast', drawn) : drawn}</g>`
+  return `<g mask="url(#hb-top)"><rect ${area}/>${moves ? group('shadow', group('low', blurred('low')) + group('high', blurred('high'))) : blurred('low')}</g>`
+}
 
 const paintRays = (neon: boolean) => {
   // A blur for every ray is too much work for each frame, so its glow is two wide lines
@@ -213,19 +314,17 @@ const flash = (radius: number, wide: number, more: string) => {
   return `<path d="M${points.map((angle) => point(LENGTH - NOSE + radius * cos(angle), WIDTH / 2 + radius * sin(angle))).join('L')}" ${more}/>`
 }
 const paintMoving = (tubes: Tube[], neon: boolean) => {
-  const [shadow, top] = [tubes.filter(({ behind }) => behind), tubes.filter(({ behind }) => !behind)]
   const wave = flash(WIDTH / 2 + GAP, 58, neon ? `stroke="${NEON.cyan[0]}" stroke-width="11" filter="url(#hb-near)"` : `stroke="${FLAT.cyan}" stroke-width="4" opacity=".5"`)
   const spark = `<g stroke="${neon ? '#fff' : '#ff7cc0'}" stroke-width="${neon ? 7 : 4}">${[[58, 0.35], [42, 0.5], [24, 1]].map(([wide = 0, opacity]) => flash(WIDTH / 2, wide, `opacity="${opacity}"`)).join('')}</g>`
-  // The core of the shadow fades twice, so what is left of it is violet and not grey
-  const lines = ({ d, color, width }: Tube) => `${path({ d, color, width, behind: true }, NEON[color][0], width)}${group('shadow', path({ d, color, width, behind: true }, NEON[color][1], width * 0.38))}`
-  return (neon ? group('shadow', glowOf(shadow)) + aboard(glowOf(top)) : '')
-    + group('shadow', neon ? shadow.map(lines).join('') : linesOf(shadow, neon))
+  return (neon ? aboard(glowOf(tubes)) : '')
     + `<g mask="url(#hb-edge)">${aboard(group('flash', wave) + group('rays', paintRays(neon)))}</g>`
-    + aboard(linesOf(top, neon) + group('flash', spark))
+    + aboard(linesOf(tubes, neon) + group('flash', spark))
 }
 
 /** One file. The drawing is in the middle, and `size` is how wide it gets. */
-const svg = (drawing: Drawing, width: number, height: number, size: number, { neon, moves = false, night = false, glow = 1 }: Look) => {
+const svg = (drawing: Drawing, width: number, height: number, size: number, look: Look) => {
+  const { neon, moves = false, night = false, glow = 1 } = look
+  const { tubes, shadow } = drawing
   const box = boxOf(drawing)
   const scale = size / box.width
   const x = width / 2 - (box.x + box.width / 2) * scale
@@ -235,9 +334,7 @@ const svg = (drawing: Drawing, width: number, height: number, size: number, { ne
   const area = `x="${Math.floor(box.x - room)}" y="${Math.floor(box.y - room)}" width="${Math.ceil(box.width + room * 2)}" height="${Math.ceil(box.height + room * 2)}"`
   const blur = (name: string, deviation: number) =>
     `<filter id="hb-${name}" filterUnits="userSpaceOnUse" ${area}><feGaussianBlur stdDeviation="${round(deviation * glow)}"/></filter>`
-  // The lower edge ends a little before the outline of the top
-  const cut = 12 * (neon ? 1 : TUBE) + 3
-  const hole = `<path d="${drawing.top}" fill="#000" stroke="#000" stroke-width="${round(cut)}"/>`
+  const hole = `<path d="${whole()}" fill="#000"/>`
   // The rays end softly before the edge of the picture
   const inset = 16 / scale
   const [wide, high] = [width / scale, height / scale]
@@ -246,10 +343,11 @@ const svg = (drawing: Drawing, width: number, height: number, size: number, { ne
   const defs = [
     neon && blur('far', 11) + blur('near', 3.6),
     night && '<radialGradient id="hb-night" cx="50%" cy="38%" r="80%"><stop offset="0" stop-color="#1d1238"/><stop offset="1" stop-color="#07060f"/></radialGradient>',
-    drawing.top !== undefined && `<mask id="hb-top" maskUnits="userSpaceOnUse" ${area}><rect ${area} fill="#fff"/>${moves ? aboard(hole) : hole}</mask>`,
+    shadow && fades(shadow, neon) + blur('low', 2.6) + (moves ? blur('high', 5.5) : '')
+      + `<mask id="hb-top" maskUnits="userSpaceOnUse" ${area}><rect ${area} fill="#fff"/>${moves ? aboard(hole) : hole}</mask>`,
     moves && `<filter id="hb-soft"><feGaussianBlur stdDeviation="6"/></filter><mask id="hb-edge" maskUnits="userSpaceOnUse" ${picture(0)}><rect ${picture(inset)} rx="30" fill="#fff" filter="url(#hb-soft)"/></mask>`
   ].filter(Boolean).join('')
-  const body = `<g transform="translate(${round(x)} ${round(y)}) scale(${round(scale)})">${(moves ? paintMoving : paint)(drawing.tubes, neon)}</g>`
+  const body = `<g transform="translate(${round(x)} ${round(y)}) scale(${round(scale)})">${shadow ? paintShadow(shadow, look, area) : ''}${moves ? paintMoving(tubes, neon) : (neon ? glowOf(tubes) : '') + linesOf(tubes, neon)}</g>`
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}">${moves ? motion(box.x + box.width / 2, box.y + box.height / 2, neon) : ''}<defs>${defs}</defs>`
     + (night ? `<rect width="${width}" height="${height}" rx="56" fill="url(#hb-night)"/>` : '')
     + `<g fill="none" stroke-linecap="round" stroke-linejoin="round">${body}</g></svg>\n`
