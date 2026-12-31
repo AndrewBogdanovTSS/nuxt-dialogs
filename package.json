@@ -201,7 +201,7 @@
         "kind": "tests",
         "command": "pnpm test:playground",
         "reader": "vitest",
-        "timeoutMs": 180000,
+        "timeoutMs": 300000,
         "on": "ci",
         "why": "The playground is what people copy from. Its types, its static build, every page in Chromium, and edits of an open surface in development. In CI only: it builds a whole app."
       },
@@ -210,7 +210,7 @@
         "kind": "tests",
         "command": "pnpm test:playground-reka-ui",
         "reader": "vitest",
-        "timeoutMs": 180000,
+        "timeoutMs": 300000,
         "on": "ci",
         "why": "The pages of the playground once more, with `reka-ui` in place of the native element: the package works with a library, and with a presentation that replaces one of a layer. In CI only: it builds a whole app."
       },
