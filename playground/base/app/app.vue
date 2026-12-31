@@ -58,6 +58,11 @@ const groups = {
     { to: '/features/hooks', title: 'Hooks' },
     { to: '/features/focus', title: 'Focus' },
     ...ownPages
+  ],
+  Architecture: [
+    { to: '/architecture/parts', title: 'Parts' },
+    { to: '/architecture/wrappers', title: 'Wrappers' },
+    { to: '/architecture/life', title: 'Life of a surface' }
   ]
 }
 const outside = {

@@ -4,7 +4,8 @@ import type { SurfaceResult } from 'vue-hoverboard'
 /** One example: what it shows, the result of `open()` and the code. */
 defineProps<{
   title: string
-  result?: SurfaceResult | 'waiting'
+  /** `null` for a page that opens nothing. */
+  result?: SurfaceResult | 'waiting' | null
   /** What a presentation does for people who do not use a mouse. */
   facts?: Record<string, string>
   /** The code by file name, from an import with `?raw&highlight`. What another playground can replace is imported with `~`, so that it shows its own. */
@@ -35,12 +36,14 @@ const textOf = (value: unknown) => JSON.stringify(value, (_key, part: unknown) =
       </div>
     </dl>
 
-    <h2 class="mt-10 text-xl font-medium">
-      What <code>open()</code> returned
-    </h2>
-    <output class="code-block mt-3 block whitespace-pre">{{
-      result === undefined ? 'Nobody has opened it yet' : result === 'waiting' ? 'It is open' : textOf(result)
-    }}</output>
+    <template v-if="result !== null">
+      <h2 class="mt-10 text-xl font-medium">
+        What <code>open()</code> returned
+      </h2>
+      <output class="code-block mt-3 block whitespace-pre">{{
+        result === undefined ? 'Nobody has opened it yet' : result === 'waiting' ? 'It is open' : textOf(result)
+      }}</output>
+    </template>
 
     <h2 class="mt-10 text-xl font-medium">
       Source
