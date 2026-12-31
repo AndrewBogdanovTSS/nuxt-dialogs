@@ -68,5 +68,16 @@ export const chapters: Chapter[] = [
       { to: '/features/focus', title: 'Focus', text: 'The cases where the focus gets lost easily.' },
       { to: '/features/skill', title: 'AI Skill', text: 'What an agent reads before it writes a surface for your app.' }
     ]
+  },
+  {
+    id: 'architecture',
+    name: 'Architecture',
+    title: 'How it works inside',
+    intro: 'What the package is made of, what it puts around your component, and what happens in which order.',
+    pages: [
+      { to: '/architecture/parts', title: 'Parts', text: 'The files of the package, and which one uses which.' },
+      { to: '/architecture/wrappers', title: 'Wrappers', text: 'What stands around your component, for each host and presentation.' },
+      { to: '/architecture/life', title: 'Life of a surface', text: 'Each step from the call to the end, with its real time.' }
+    ]
   }
 ]

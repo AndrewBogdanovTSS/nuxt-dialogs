@@ -4,7 +4,8 @@ import type { SurfaceResult } from 'vue-hoverboard'
 /** One example: what it shows, the result of `open()` and the code. */
 const { result } = defineProps<{
   title: string
-  result?: SurfaceResult | 'waiting'
+  /** `null` for a page that opens nothing. */
+  result?: SurfaceResult | 'waiting' | null
   /** What a presentation does for people who do not use a mouse. */
   facts?: Record<string, string>
   /** The code by file name, from an import with `?raw&highlight`. What another playground can replace is imported with `~`, so that it shows its own. */
@@ -40,11 +41,13 @@ const shown = computed(() => result === undefined ? 'Nobody has opened it yet' :
       </div>
     </dl>
 
-    <h2 v-reveal class="mt-12 text-xl font-heading">
-      What <code>open()</code> returned
-    </h2>
-    <!-- The element stays, so that a screen reader hears the change. What is in it comes in anew. -->
-    <output class="code-block mt-3 block whitespace-pre"><span :key="shown" class="swap">{{ shown }}</span></output>
+    <template v-if="result !== null">
+      <h2 v-reveal class="mt-12 text-xl font-heading">
+        What <code>open()</code> returned
+      </h2>
+      <!-- The element stays, so that a screen reader hears the change. What is in it comes in anew. -->
+      <output class="code-block mt-3 block whitespace-pre"><span :key="shown" class="swap">{{ shown }}</span></output>
+    </template>
 
     <h2 v-reveal class="mt-12 text-xl font-heading">
       Source

@@ -33,6 +33,8 @@ const { styleOf } = useGrowing()
 
 <style scoped>
 .chapter { display: flex; flex-direction: column; gap: 20px; padding-top: clamp(64px, 11vw, 140px); scroll-margin-top: var(--top); }
+/* The page ends soon after it. On a high screen it would not get up to where `ChapterReader.vue` looks, and the header would not name it. */
+.chapter:last-of-type { min-height: calc(62dvh - 140px); }
 
 .tile {
   position: relative; width: 100%; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--muted);
