@@ -27,7 +27,7 @@ export default defineConfig({
     field: 'w-full rounded-lg border border-line bg-page px-3 py-2 text-strong',
     /** A link of the navigation, or a button for its menu. The line below the current one is that of the titles. */
     'nav-link': `relative w-fit flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-md px-2 py-1.5 text-sm text-dim transition-colors duration-350 hover:text-strong focus-visible:-outline-offset-2! aria-expanded:text-strong aria-[current]:text-strong
-      after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-glow after:transition-[scale] after:duration-350 after:content-empty aria-[current]:after:scale-x-100`,
+      after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-glow after:transition-transform after:duration-350 after:content-empty aria-[current]:after:scale-x-100`,
     link: 'text-primary underline decoration-primary/40 underline-offset-4 hover:decoration-primary',
     card: 'rounded-xl border border-line bg-muted p-4 sm:p-6',
     kicker: 'text-[13px] uppercase tracking-[0.14em] text-primary',

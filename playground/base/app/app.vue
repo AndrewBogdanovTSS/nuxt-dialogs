@@ -48,6 +48,17 @@ const switchTheme = ({ currentTarget }: MouseEvent) => {
   })
 }
 
+/** Only what is below the header needs its blur, which costs a computer without a graphics card a lot in every frame. */
+const isOver = ref(false)
+onMounted(() => {
+  const look = () => {
+    isOver.value = scrollY > 0
+  }
+  look()
+  addEventListener('scroll', look, { passive: true })
+  onBeforeUnmount(() => removeEventListener('scroll', look))
+})
+
 /** The chapter whose menu is open. There is one name, so there is one menu. */
 const menu = ref<string>()
 const setMenu = (id: string, isOpen: boolean) => {
@@ -65,7 +76,8 @@ const outside = {
 <template>
   <!-- `clip` and not `hidden`: a light behind the logo cannot make the page wider, and the header still sticks -->
   <div class="min-h-dvh flex flex-col overflow-x-clip">
-    <header class="page-header sticky top-0 z-5 border-b border-line/75 bg-page/60 backdrop-blur-[16px] backdrop-saturate-150">
+    <!-- The logo of the first page is below it from the start -->
+    <header class="page-header sticky top-0 z-5 border-b border-line/75 bg-page/60" :class="{ 'backdrop-blur-[16px] backdrop-saturate-150': isFirst || isOver }">
       <div class="h-13 flex items-center gap-3 column">
         <NuxtLink to="/" aria-label="vue-hoverboard" class="inline-flex shrink-0 items-center gap-2.5 text-strong font-semibold">
           <img :src="icon" alt="" class="size-7 rounded-md">

@@ -611,6 +611,29 @@ describe('the mega menu', () => {
     await page.close()
   })
 
+  it('changes the query without a transition of the page, and goes to another page with one', async () => {
+    const { page, complaints, link, query } = await start()
+    // The address of the host ends with a slash and the one of the link does not, and it is the same page for both
+    expect(new URL(page.url()).pathname).toMatch(/\/$/)
+    await page.evaluate(() => {
+      const begin = document.startViewTransition.bind(document)
+      document.body.dataset.begun = '0'
+      document.startViewTransition = (update) => {
+        document.body.dataset.begun = String(Number(document.body.dataset.begun) + 1)
+        return begin(update)
+      }
+    })
+    const begun = () => page.evaluate(() => document.body.dataset.begun)
+    await link('Women').click()
+    await expect.poll(query).toBe('?category=women')
+    expect(await begun()).toBe('0')
+    await page.locator('nav a[href$="presentations/panel"]').first().click()
+    await page.waitForSelector('h1:text-is("Panel")')
+    expect(await begun()).toBe('1')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
   it('has no empty moment on the way to the next entry', async () => {
     const { page, complaints, link, shows } = await start()
     await link('Women').hover()
