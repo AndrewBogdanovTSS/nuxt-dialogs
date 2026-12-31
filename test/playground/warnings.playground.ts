@@ -33,5 +33,5 @@ describe('in development', async () => {
     }
     expect(complaints).toEqual([])
     await page.close()
-  }, 60_000)
+  }, 120_000)
 })

@@ -19,9 +19,10 @@ const choose = async () => {
     <h2 class="text-xl font-semibold">
       Wrap it as a gift
     </h2>
-    <div class="mt-4 flex items-end gap-2">
-      <label>
-        Text on the card
+    <!-- The label has no box of its own, so the hint is in the row of the field, and in its middle -->
+    <div class="grid grid-cols-[1fr_auto] mt-4 items-center gap-x-2">
+      <label class="contents">
+        <span class="col-span-2">Text on the card</span>
         <input v-model="text" class="field" name="text" autocomplete="off">
       </label>
       <InfoTip label="How long can the text be?" text="Up to three lines." />

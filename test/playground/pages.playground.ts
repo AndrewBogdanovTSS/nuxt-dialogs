@@ -27,12 +27,158 @@ it('the source has colors, and others on a dark page', async () => {
     [...new Set([...document.querySelectorAll('details[open] pre span')].map((part) => getComputedStyle(part).color))])
   const light = await colors()
   expect(light.length).toBeGreaterThan(3)
-  await page.click('header button')
+  await page.getByRole('button', { name: 'Switch between light and dark' }).click()
+  // The browser takes a picture of the light page first
+  await page.waitForSelector('html.dark')
   const dark = await colors()
   expect(dark.length).toBeGreaterThan(3)
   expect(dark.filter((color) => light.includes(color))).toEqual([])
   expect(complaints).toEqual([])
   await page.close()
+})
+
+describe('the first page', () => {
+  const cards = (page: Page) => page.locator('main nav a').evaluateAll((links) => links.map((link) => link.getAttribute('href')))
+  /** The chapter that the header marks. */
+  const current = async (page: Page) => (await page.locator('header nav [aria-current]').allTextContents()).map((name) => name.trim().toLowerCase())
+  const hidden = (page: Page) => page.evaluate(() => [...document.querySelectorAll('main [data-reveal]')].filter((element) => getComputedStyle(element).opacity === '0').length)
+
+  it('has one link to every example, and shows each when somebody gets to it', async () => {
+    const { page, complaints } = await visit('', WIDE)
+    const links = await cards(page)
+    expect(new Set(links)).toEqual(new Set(pages.filter((name) => name !== '').map((name) => `${BASE}${name}`)))
+    expect(links).toHaveLength(pages.length - 1)
+    await expect.poll(() => hidden(page)).toBeGreaterThan(20)
+    for (const chapter of ['strategies', 'presentations', 'features']) {
+      await page.click(`header a[${href(`#${chapter}`)}]`)
+      // The header covers the top of the page, so the chapter begins below it
+      await expect.poll(async () => Math.round((await page.locator(`#${chapter}`).boundingBox())?.y ?? -1), { timeout: 5000 }).toBe(53)
+      await expect.poll(() => current(page)).toEqual([chapter])
+    }
+    await page.locator('main nav a').last().scrollIntoViewIfNeeded()
+    await expect.poll(() => hidden(page)).toBe(0)
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('names one chapter in the header where two of them meet, whichever way somebody came', async () => {
+    const { page, complaints } = await visit('', WIDE)
+    /** Puts the beginning of the chapter at this part of the height of the screen, in one step. */
+    const put = (chapter: string, part: number) => page.evaluate(([id, part]) => {
+      const { top } = document.querySelector(`#${id}`)?.getBoundingClientRect() ?? { top: 0 }
+      scrollBy({ top: top - innerHeight * part, behavior: 'instant' })
+    }, [chapter, part] as const)
+    await put('presentations', 0.3)
+    await expect.poll(() => current(page)).toEqual(['presentations'])
+    // Both are in the middle for a moment, and then the first one leaves again
+    await put('presentations', 0.375)
+    await page.waitForTimeout(100)
+    await put('presentations', 0.3)
+    await page.waitForTimeout(100)
+    expect(await current(page)).toEqual(['presentations'])
+    // Both come at once, and then the second one leaves
+    await put('features', 0.3)
+    await expect.poll(() => current(page)).toEqual(['features'])
+    await put('presentations', 0.375)
+    await page.waitForTimeout(100)
+    await put('presentations', 0.45)
+    await expect.poll(() => current(page)).toEqual(['strategies'])
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('lets the name of an example grow out of its card, and go back into it', async () => {
+    const { page, complaints } = await visit('', WIDE)
+    // What the browser moves in each change of the page. It is over too soon to look at it from here.
+    await page.evaluate(() => {
+      const start = document.startViewTransition.bind(document)
+      document.startViewTransition = (update) => {
+        const transition = start(update)
+        void transition.ready.then(() => {
+          const parts = document.getAnimations().map(({ effect }) => effect instanceof KeyframeEffect ? effect.pseudoElement : null)
+          document.body.dataset.moved = ['old', 'new'].filter((side) => parts.includes(`::view-transition-${side}(title)`)).join(' and ')
+        })
+        return transition
+      }
+    })
+    const moved = () => page.evaluate(() => {
+      const { moved } = document.body.dataset
+      delete document.body.dataset.moved
+      return moved
+    })
+    const card = page.locator('main nav a').nth(4)
+    const name = (await card.textContent())?.trim()
+    await card.click()
+    await expect.poll(moved).toBe('old and new')
+    expect(await page.getByRole('heading', { level: 1 }).textContent()).toBe(name)
+    await page.goBack()
+    await expect.poll(moved).toBe('old and new')
+    // Everything on the first page is there at once, and the place where the reader was too
+    expect(await hidden(page)).toBe(0)
+    await expect.poll(() => card.evaluate((element) => element.getBoundingClientRect().top < innerHeight)).toBe(true)
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it.each([['without a script', { javaScriptEnabled: false }], ['for whoever asks for less motion', { reducedMotion: 'reduce' }]] as const)('shows everything %s', async (_name, options) => {
+    const page = await newPage({ viewport: WIDE, ...options })
+    await page.goto(address(''))
+    await expect.poll(() => hidden(page)).toBe(0)
+    expect(await page.getByRole('heading', { level: 1 }).ariaSnapshot()).toContain(isNative ? 'Every surface above your page' : 'vue-hoverboard with reka-ui')
+    await page.close()
+  })
+})
+
+describe('the menus of the chapters in the header', () => {
+  const start = async (viewport: typeof NARROW, options: BrowserContextOptions = {}) => {
+    const visited = await visit('features/context', viewport, { newPage: (more) => newPage({ ...more, ...options }) })
+    const { page } = visited
+    const button = (name: string) => page.locator('body header').first().getByRole('button', { name, exact: true })
+    /** The names of the open ones, which the buttons know too. */
+    const open = async () => {
+      const names = await page.locator('header nav[aria-label=Chapters] nav').evaluateAll((menus) => menus.map((menu) => menu.getAttribute('aria-label')))
+      const expanded = await page.locator('header nav[aria-label=Chapters] [aria-expanded=true]').allTextContents()
+      return expanded.map((name) => name.trim()).join() === names.join() ? names : [names, expanded]
+    }
+    return { ...visited, button, open }
+  }
+
+  it('open for a finger, one at a time, and lead to every example of the chapter', async () => {
+    const { page, complaints, button, open } = await start(NARROW, { hasTouch: true })
+    await button('Features').tap()
+    await expect.poll(open).toEqual(['Features'])
+    await button('Presentations').tap()
+    await expect.poll(open).toEqual(['Presentations'])
+    const links = await page.locator('header nav nav li a').evaluateAll((all) => all.map((link) => link.getAttribute('href')))
+    expect(links).toEqual(expect.arrayContaining(pages.filter((name) => name.startsWith('presentations/')).map((name) => `${BASE}${name}`)))
+    // It stands below the header, over the whole width
+    expect(await page.locator('header nav nav').boundingBox()).toMatchObject({ x: 0, y: 52, width: NARROW.width })
+    await page.locator('header nav nav').getByRole('link', { name: 'Side panel' }).tap()
+    await page.waitForSelector('h1:text-is("Side panel")')
+    await expect.poll(open).toEqual([])
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('open for the mouse and for the keyboard, and Escape gives the focus back', async () => {
+    const { page, complaints, button, open, focused } = await start(WIDE)
+    await button('Strategies').hover()
+    await expect.poll(open).toEqual(['Strategies'])
+    await button('Presentations').hover()
+    await expect.poll(open).toEqual(['Presentations'])
+    await page.hover('footer')
+    await expect.poll(open).toEqual([])
+    await button('Features').focus()
+    await page.keyboard.press('Enter')
+    await expect.poll(open).toEqual(['Features'])
+    await page.keyboard.press('Tab')
+    await expect.poll(focused).toBe('What a surface can do')
+    await page.keyboard.press('Escape')
+    await expect.poll(open).toEqual([])
+    await expect.poll(focused).toBe('Features')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
 })
 
 it('the browser finds the icon, under the address of the site too', async () => {
@@ -170,15 +316,14 @@ describe('what does not block the page', () => {
   })
 
   it('the banner leaves the focus alone, and stays on another page, under a modal and with `closeTop()`', async () => {
-    const { page, complaints, gone, focused } = await visit('presentations/banner')
+    const { page, complaints, gone, focused, go } = await visit('presentations/banner')
     const banner = page.getByRole('complementary', { name: 'Spring sale', exact: true })
     await page.click(BUTTON)
     await banner.waitFor()
     expect(await focused()).toBe('Show the offer')
     await page.click('main .button:text-is("Close the top surface")')
     await page.keyboard.press('Escape')
-    await page.click(`nav a[${href('presentations/modal')}]`)
-    await page.waitForSelector('h1:text-is("Modal")')
+    await go('Presentations', 'Modal')
     await page.click(BUTTON)
     await page.waitForSelector(DIALOG)
     await page.keyboard.press('Escape')
@@ -494,6 +639,29 @@ describe('the mega menu', () => {
     await page.close()
   })
 
+  it('changes the query without a transition of the page, and goes to another page with one', async () => {
+    const { page, complaints, link, query } = await start()
+    // The address of the host ends with a slash and the one of the link does not, and it is the same page for both
+    expect(new URL(page.url()).pathname).toMatch(/\/$/)
+    await page.evaluate(() => {
+      const begin = document.startViewTransition.bind(document)
+      document.body.dataset.begun = '0'
+      document.startViewTransition = (update) => {
+        document.body.dataset.begun = String(Number(document.body.dataset.begun) + 1)
+        return begin(update)
+      }
+    })
+    const begun = () => page.evaluate(() => document.body.dataset.begun)
+    await link('Women').click()
+    await expect.poll(query).toBe('?category=women')
+    expect(await begun()).toBe('0')
+    await page.locator('nav a[href$="presentations/panel"]').first().click()
+    await page.waitForSelector('h1:text-is("Panel")')
+    expect(await begun()).toBe('1')
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
   it('has no empty moment on the way to the next entry', async () => {
     const { page, complaints, link, shows } = await start()
     await link('Women').hover()
@@ -501,11 +669,14 @@ describe('the mega menu', () => {
     await page.waitForTimeout(200)
     await page.evaluate(() => {
       const seen: number[] = []
-      Object.assign(window, { seen })
+      const above: string[] = []
+      Object.assign(window, { seen, above })
       const look = () => {
         requestAnimationFrame(look)
         const menus = [...document.querySelectorAll('main header nav nav')].filter((menu) => menu.checkVisibility())
         seen.push(Math.max(0, ...menus.map((menu) => Number(getComputedStyle(menu).opacity))))
+        const [last, next] = [true, false].map((isLeaving) => menus.find((menu) => menu.classList.contains('surface-leave-active') === isLeaving))
+        if (last && next && Number(getComputedStyle(last).zIndex) >= Number(getComputedStyle(next).zIndex)) above.push(last.ariaLabel ?? '')
       }
       look()
     })
@@ -513,10 +684,17 @@ describe('the mega menu', () => {
       await link(title).hover()
       await shows(title)
     }
-    const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen)
+    // The last one leaves after the next one is there
+    await page.waitForTimeout(300)
+    const { seen, above } = await page.evaluate(() => {
+      const { seen, above } = window as unknown as { seen: number[], above: string[] }
+      return { seen, above }
+    })
     expect(seen.length).toBeGreaterThan(10)
     // The next one covers it a frame before the end of its transition
     expect(Math.min(...seen)).toBeGreaterThan(0.95)
+    // The one that leaves stays below, also when it is the later one in the page
+    expect(above).toEqual([])
     expect(complaints).toEqual([])
     await page.close()
   })

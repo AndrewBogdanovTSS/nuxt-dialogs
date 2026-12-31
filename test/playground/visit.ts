@@ -51,12 +51,17 @@ export const visit = async (name: string, viewport = NARROW, within: Pick<Browse
   await page.waitForFunction(() => (window as { useNuxtApp?: () => { isHydrating?: boolean } }).useNuxtApp?.().isHydrating === false)
   /**
    * It stands still when its enter transition has ended. Vue takes the class away after the time in the CSS, and on a busy
-   * machine the browser has begun later than that. The backdrop may go on: it does not move.
+   * machine the browser has begun later than that. The backdrop may go on: it does not move. The rest of the page comes in
+   * with a motion of its own, which only counts when the surface stands in it.
    */
   const rests = async () => {
     await page.waitForSelector(DIALOG)
-    await page.waitForFunction(() => !document.querySelector('[class*=surface-enter]') && document.getAnimations()
-      .every(({ effect }) => !(effect instanceof KeyframeEffect) || effect.pseudoElement || effect.getTiming().iterations === Infinity))
+    await page.waitForFunction((dialog) => {
+      const surfaces = [...document.querySelectorAll(dialog)]
+      const moves = (target: Element | null) => surfaces.some((surface) => surface.contains(target) || target?.contains(surface))
+      return !document.querySelector('[class*=surface-enter]') && document.getAnimations()
+        .every(({ effect }) => !(effect instanceof KeyframeEffect) || effect.pseudoElement || effect.getTiming().iterations === Infinity || !moves(effect.target))
+    }, DIALOG)
   }
   const open = async () => {
     await page.click(BUTTON)
@@ -85,7 +90,13 @@ export const visit = async (name: string, viewport = NARROW, within: Pick<Browse
     await page.waitForTimeout(100)
     return Math.abs(await top() - before)
   }
+  /** To another example, through the menu of its chapter in the header. */
+  const go = async (chapter: string, name: string) => {
+    await page.locator('body header').first().getByRole('button', { name: chapter, exact: true }).click()
+    await page.locator('header').getByRole('navigation', { name: chapter, exact: true }).getByRole('link', { name }).click()
+    await page.waitForSelector(`h1:text-is("${name}")`)
+  }
   /** Where the heading of the page begins, which moves when the page gets wider. */
   const heading = async () => (await page.locator('main h1').boundingBox())?.width
-  return { page, complaints, rests, open, box, gone, result, focused, label, isInside, scrolls, heading }
+  return { page, complaints, rests, open, box, gone, result, focused, label, isInside, scrolls, go, heading }
 }

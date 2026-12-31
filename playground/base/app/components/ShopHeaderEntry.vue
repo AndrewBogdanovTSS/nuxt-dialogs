@@ -38,13 +38,16 @@ const onFocusout = ({ currentTarget, relatedTarget }: FocusEvent) => {
 
 <template>
   <!-- The menu is inside of this element, so the mouse does not leave it on the way from the entry to the menu -->
-  <li class="flex items-center px-3" @pointerenter="onPointer" @pointerleave="onPointer" @focusout="onFocusout">
-    <NuxtLink :to="category.to" class="py-4 font-medium" @click.exact="set(false)">
+  <li class="flex items-center gap-1 p-3" @pointerenter="onPointer" @pointerleave="onPointer" @focusout="onFocusout">
+    <NuxtLink
+      :to="category.to" class="rounded-md px-1 font-medium decoration-2 decoration-primary underline-offset-8" :class="{ underline: isOpen }"
+      @click.exact="set(false)"
+    >
       {{ category.title }}
     </NuxtLink>
     <button
       ref="button" type="button" :aria-label="`More for ${category.title}`" :aria-expanded="isOpen" :aria-controls="id"
-      class="size-8 grid cursor-pointer place-items-center" @click="onClick"
+      class="size-8 grid cursor-pointer place-items-center rounded-md" @click="onClick"
     >
       <PageIcon name="open" class="rotate-90" />
     </button>
