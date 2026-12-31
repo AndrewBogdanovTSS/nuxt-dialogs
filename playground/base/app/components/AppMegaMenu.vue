@@ -20,8 +20,12 @@ useFocusReturn(nav)
 </template>
 
 <style scoped>
-.surface-enter-active, .surface-leave-active { transition: opacity 300ms ease; }
+.surface-enter-active { transition: opacity 300ms ease; }
+.surface-leave-active { transition: opacity 300ms ease, z-index 0s 300ms; }
 .surface-enter-from, .surface-leave-to { opacity: 0; }
-/* When the next menu comes, this one stays below it until that one is nearly solid. So there is no empty moment between them. */
-body:has(nav.surface-enter-active) .surface-leave-active { z-index: 9; transition: opacity 150ms ease 250ms; }
+/*
+ * When the next menu comes, this one goes below it at once and leaves when that one is solid. So there is no empty moment
+ * between them. The delay of `z-index` above holds it there when the next one has arrived and this rule ends.
+ */
+body:has(nav.surface-enter-active) .surface-leave-active { z-index: 9; transition: opacity 150ms ease 300ms; }
 </style>

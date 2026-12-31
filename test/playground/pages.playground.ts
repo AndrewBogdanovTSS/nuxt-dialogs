@@ -669,11 +669,14 @@ describe('the mega menu', () => {
     await page.waitForTimeout(200)
     await page.evaluate(() => {
       const seen: number[] = []
-      Object.assign(window, { seen })
+      const above: string[] = []
+      Object.assign(window, { seen, above })
       const look = () => {
         requestAnimationFrame(look)
         const menus = [...document.querySelectorAll('main header nav nav')].filter((menu) => menu.checkVisibility())
         seen.push(Math.max(0, ...menus.map((menu) => Number(getComputedStyle(menu).opacity))))
+        const [last, next] = [true, false].map((isLeaving) => menus.find((menu) => menu.classList.contains('surface-leave-active') === isLeaving))
+        if (last && next && Number(getComputedStyle(last).zIndex) >= Number(getComputedStyle(next).zIndex)) above.push(last.ariaLabel ?? '')
       }
       look()
     })
@@ -681,10 +684,17 @@ describe('the mega menu', () => {
       await link(title).hover()
       await shows(title)
     }
-    const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen)
+    // The last one leaves after the next one is there
+    await page.waitForTimeout(300)
+    const { seen, above } = await page.evaluate(() => {
+      const { seen, above } = window as unknown as { seen: number[], above: string[] }
+      return { seen, above }
+    })
     expect(seen.length).toBeGreaterThan(10)
     // The next one covers it a frame before the end of its transition
     expect(Math.min(...seen)).toBeGreaterThan(0.95)
+    // The one that leaves stays below, also when it is the later one in the page
+    expect(above).toEqual([])
     expect(complaints).toEqual([])
     await page.close()
   })
