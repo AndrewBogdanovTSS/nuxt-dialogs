@@ -4,10 +4,18 @@ const { reading } = useChapters()
 const main = useTemplateRef('main')
 
 onMounted(() => {
+  const all = [...main.value?.querySelectorAll('section[id]') ?? []]
+  const inside = new Set<Element>()
   const observer = new IntersectionObserver((entries) => {
-    for (const { isIntersecting, target } of entries) if (isIntersecting) reading.value = target.id
+    for (const { isIntersecting, target } of entries) {
+      if (isIntersecting) inside.add(target)
+      else inside.delete(target)
+    }
+    // Where two chapters meet, both are inside. The browser tells only what has changed, so the one that stays says nothing.
+    const chapter = all.findLast((one) => inside.has(one))
+    if (chapter) reading.value = chapter.id
   }, { rootMargin: '-35% 0px -60% 0px' })
-  for (const chapter of main.value?.querySelectorAll('section[id]') ?? []) observer.observe(chapter)
+  for (const chapter of all) observer.observe(chapter)
   onBeforeUnmount(() => observer.disconnect())
 })
 </script>

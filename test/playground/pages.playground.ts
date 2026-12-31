@@ -39,6 +39,8 @@ it('the source has colors, and others on a dark page', async () => {
 
 describe('the first page', () => {
   const cards = (page: Page) => page.locator('main nav a').evaluateAll((links) => links.map((link) => link.getAttribute('href')))
+  /** The chapter that the header marks. */
+  const current = async (page: Page) => (await page.locator('header nav [aria-current]').allTextContents()).map((name) => name.trim().toLowerCase())
   const hidden = (page: Page) => page.evaluate(() => [...document.querySelectorAll('main [data-reveal]')].filter((element) => getComputedStyle(element).opacity === '0').length)
 
   it('has one link to every example, and shows each when somebody gets to it', async () => {
@@ -51,10 +53,36 @@ describe('the first page', () => {
       await page.click(`header a[${href(`#${chapter}`)}]`)
       // The header covers the top of the page, so the chapter begins below it
       await expect.poll(async () => Math.round((await page.locator(`#${chapter}`).boundingBox())?.y ?? -1), { timeout: 5000 }).toBe(53)
-      expect(await page.locator('header nav [aria-current]').allTextContents()).toEqual([expect.stringMatching(new RegExp(chapter, 'i'))])
+      await expect.poll(() => current(page)).toEqual([chapter])
     }
     await page.locator('main nav a').last().scrollIntoViewIfNeeded()
     await expect.poll(() => hidden(page)).toBe(0)
+    expect(complaints).toEqual([])
+    await page.close()
+  })
+
+  it('names one chapter in the header where two of them meet, whichever way somebody came', async () => {
+    const { page, complaints } = await visit('', WIDE)
+    /** Puts the beginning of the chapter at this part of the height of the screen, in one step. */
+    const put = (chapter: string, part: number) => page.evaluate(([id, part]) => {
+      const { top } = document.querySelector(`#${id}`)?.getBoundingClientRect() ?? { top: 0 }
+      scrollBy({ top: top - innerHeight * part, behavior: 'instant' })
+    }, [chapter, part] as const)
+    await put('presentations', 0.3)
+    await expect.poll(() => current(page)).toEqual(['presentations'])
+    // Both are in the middle for a moment, and then the first one leaves again
+    await put('presentations', 0.375)
+    await page.waitForTimeout(100)
+    await put('presentations', 0.3)
+    await page.waitForTimeout(100)
+    expect(await current(page)).toEqual(['presentations'])
+    // Both come at once, and then the second one leaves
+    await put('features', 0.3)
+    await expect.poll(() => current(page)).toEqual(['features'])
+    await put('presentations', 0.375)
+    await page.waitForTimeout(100)
+    await put('presentations', 0.45)
+    await expect.poll(() => current(page)).toEqual(['strategies'])
     expect(complaints).toEqual([])
     await page.close()
   })
