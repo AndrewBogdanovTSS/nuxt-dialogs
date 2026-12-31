@@ -1,7 +1,7 @@
 /** The pages that draw how the package works. What they draw is compared with the code in `test/architecture.test.ts` and in `development.playground.ts`. */
 import { describe, expect, it } from 'vite-plus/test'
 import { isNative } from './static'
-import { DIALOG, NARROW, visit, WIDE } from './visit'
+import { DIALOG, href, NARROW, visit, WIDE } from './visit'
 
 it('the page about the parts shows what the chosen file uses, and what uses it', async () => {
   const { page, complaints } = await visit('architecture/parts', WIDE)
@@ -66,5 +66,15 @@ it.each(['parts', 'wrappers', 'life'])('the page /architecture/%s is not wider t
   const right = await page.evaluate(() => Math.max(...[...document.querySelectorAll('main *')]
     .filter((element) => !element.closest('[role=group], pre')).map((element) => element.getBoundingClientRect().right)))
   expect(right).toBeLessThanOrEqual(NARROW.width)
+  await page.close()
+})
+
+it.each([760, 1000, 1300])('the header names the chapter on the first page, also as the last one on a screen of %i pixels', async (height) => {
+  const { page, complaints } = await visit('', { width: 1280, height })
+  await page.click(`header a[${href('#architecture')}]`)
+  const current = async () => (await page.locator('header nav [aria-current]').allTextContents()).map((name) => name.trim())
+  // The page scrolls smoothly over all other chapters
+  await expect.poll(current, { timeout: 5000 }).toEqual(['Architecture'])
+  expect(complaints).toEqual([])
   await page.close()
 })

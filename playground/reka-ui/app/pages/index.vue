@@ -4,11 +4,11 @@ import baseDialog from '~/components/BaseDialog.vue?raw&highlight'
 </script>
 
 <template>
-  <main class="min-w-0 py-8 lg:py-12">
-    <h1 class="text-[clamp(36px,6vw,60px)] font-medium leading-[1.1] tracking-[-0.02em]">
-      vue-hoverboard<br><span class="text-primary">with reka-ui</span>
-    </h1>
-    <div class="mt-6 max-w-[65ch] text-dim leading-relaxed space-y-4">
+  <ChapterReader>
+    <PageHero kicker="The same pages on another library">
+      <template #title>
+        vue-hoverboard<br><span class="text-primary">with reka-ui</span>
+      </template>
       <p>
         The package does not need a library for its dialogs, and it works with the one you have. The pages here are those of the first
         playground. Two components are different, <code>BaseDialog.vue</code> and <code>AppPopover.vue</code>: there they are the element
@@ -22,7 +22,10 @@ import baseDialog from '~/components/BaseDialog.vue?raw&highlight'
         One page is only here: <NuxtLink to="/widgets" class="link">a widget of somebody else above a window</NuxtLink>, such as a chat or a
         cookie banner. Its modal is on <code>focus-trap</code>, because the element <code>&lt;dialog&gt;</code> makes such a widget inert.
       </p>
+    </PageHero>
+    <ExampleChapters />
+    <div class="column">
+      <pre v-for="code in [baseDialog, appPopover]" :key="code" class="code-block mt-8" v-html="code" />
     </div>
-    <pre v-for="code in [baseDialog, appPopover]" :key="code" class="code-block mt-8" v-html="code" />
-  </main>
+  </ChapterReader>
 </template>
